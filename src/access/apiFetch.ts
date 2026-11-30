@@ -148,7 +148,9 @@ async function sendHeld(url: string, init: RequestInit | undefined, first: Refus
       await pause(wait, signal);
       wait = Math.min(wait * 1.6, 30000);
     } else if (held.kind === 'sign-in') {
-      askSignIn(held.need, held.email);
+      // The refusal it came with was asked about in hold(); by the time its turn
+      // comes someone may have signed in, and then it just goes.
+      if (held !== first) askSignIn(held.need, held.email);
       await signedIn(signal);
       wait = 2000;
     }
