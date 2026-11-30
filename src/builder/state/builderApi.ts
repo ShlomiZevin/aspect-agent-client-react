@@ -14,6 +14,7 @@ import type {
   ProjectDoc,
 } from '../types';
 import { apiFetch } from '../../access/apiFetch';
+import type { FieldHandlingResult } from './fieldHandling';
 
 const BASE_URL =
   (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
@@ -770,6 +771,8 @@ export interface ConversationMessage {
   role: 'user' | 'assistant' | 'system';
   content: string;
   createdAt: string;
+  /** Field setup (#1022): this message was acted on (`how`), or what could not be done. */
+  fieldHandling?: { how?: 'hide' | 'remove'; fields?: string[]; at?: string; results?: FieldHandlingResult[] };
 }
 
 // ─── Admin → Conversations: list screen + conversation screen (#922) ──
@@ -1028,6 +1031,8 @@ export interface ConversationMemory {
   /** Ephemeral KB Retriever slots — flat `{ [name]: injectionText }`.
    *  Optional on the wire (older servers omit it). */
   retrieval?: Record<string, string>;
+  /** Fields that were collected but of which nothing is kept (#1022). */
+  collected?: string[];
 }
 
 const EMPTY_BRAIN: ConversationMemory = { memory: {}, thinking: {}, summary: {}, retrieval: {} };
@@ -1037,12 +1042,14 @@ function normalizeBrainResponse(res: {
   thinking?: BrainSection;
   summary?: SummarySection;
   retrieval?: Record<string, string>;
+  collected?: string[];
 }): ConversationMemory {
   return {
     memory:    res.memory    || {},
     thinking:  res.thinking  || {},
     summary:   res.summary   || {},
     retrieval: res.retrieval || {},
+    collected: res.collected || [],
   };
 }
 
@@ -1057,6 +1064,7 @@ export async function fetchConversationMemory(args: {
     thinking: BrainSection;
     summary?: SummarySection;
     retrieval?: Record<string, string>;
+    collected?: string[];
   }>(
     `/api/agents/${args.agentSlug}/conversations/${args.conversationId}/memory?${params}`,
   );
@@ -1084,6 +1092,7 @@ export async function patchConversationMemory(args: {
   const res = await http<{
     memory: BrainSection;
     thinking: BrainSection;
+    collected?: string[];
   }>(
     `/api/agents/${args.agentSlug}/conversations/${args.conversationId}/memory`,
     {

@@ -20,6 +20,10 @@ function Svg({ size = 16, children, ...rest }: P & { children: ReactNode }) {
 export const IconAlert = (p: P) => (
   <Svg {...p}><path d="M10.3 4.2L2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z" /><path d="M12 9.5v4.2" /><path d="M12 17h.01" strokeWidth={2.4} /></Svg>
 );
+/** Rows with a mark — the field setup page. */
+export const IconFields = (p: P) => (
+  <Svg {...p}><rect x="3.5" y="4.5" width="17" height="15" rx="2" /><path d="M3.5 9.5h17M3.5 14.5h17M9 9.5v10" /></Svg>
+);
 export const IconCheckCircle = (p: P) => (
   <Svg {...p}><circle cx="12" cy="12" r="9" /><path d="M8 12.3l2.7 2.7L16.2 9.4" /></Svg>
 );

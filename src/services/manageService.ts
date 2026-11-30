@@ -12,6 +12,7 @@ import { clearToken, getToken } from '../manage/session';
 import type {
   CustomerProblemsResponse, ManageConversation, ManageErrorCode, ManageMe, ManageSignIn, ProblemPeriod,
   ManageUser, ManageUserDetail, ManageUsersResponse, ManageConversationsResponse,
+  FieldSetupChange, FieldSetupResponse,
 } from '../types/manage';
 
 /** ?range=today|week, or ?from=&to= (#1001). */
@@ -124,6 +125,14 @@ export const manageService = {
   /** Turn the user's auto-suspend off (#1002). */
   clearAutoSuspend: (agentSlug: string, userId: number) =>
     request<{ user: ManageUser }>(`/agents/${encodeURIComponent(agentSlug)}/users/${userId}/auto-suspend`, { method: 'DELETE' }),
+
+  /** One agent's field setup (#1022). */
+  getFieldSetup: (agentSlug: string) =>
+    request<FieldSetupResponse>(`/agents/${encodeURIComponent(agentSlug)}/field-setup`),
+
+  /** Change it (every-agent grant only): a new version. 409 code 'changed' when the agent changed since `token` was read. */
+  changeFieldSetup: (agentSlug: string, body: { token: string; changes: FieldSetupChange[] }) =>
+    request<FieldSetupResponse & { saved: boolean }>(`/agents/${encodeURIComponent(agentSlug)}/field-setup`, { method: 'POST', body: JSON.stringify(body) }),
 
   /** Delete the user and their conversations. */
   deleteUser: (agentSlug: string, userId: number) =>

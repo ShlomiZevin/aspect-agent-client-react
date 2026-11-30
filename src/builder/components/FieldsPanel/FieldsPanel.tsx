@@ -610,12 +610,14 @@ interface FieldRowProps {
 
 function FieldRow({ cf, onPick, onDelete, liveValue, showCrewChip, enumNameById, mentions }: FieldRowProps) {
   const {
-    updateConversationMemoryField, previewConversationId,
+    updateConversationMemoryField, previewConversationId, conversationMemory,
     pendingSeeds, setPendingSeed, clearPendingSeed,
   } = useBuilder();
   const src = SOURCE_LABEL[cf.field.source];
   const hasValue = liveValue !== undefined;
-  const canClear = hasValue && previewConversationId !== null;
+  // Collected in this chat, though nothing of it is kept (#1022).
+  const collectedOnly = !hasValue && (conversationMemory.collected ?? []).includes(cf.field.name);
+  const canClear = (hasValue || collectedOnly) && previewConversationId !== null;
   const isCrewScoped = cf.scope === 'crew';
   const extractorCount = cf.extractors.length;
 
@@ -672,6 +674,11 @@ function FieldRow({ cf, onPick, onDelete, liveValue, showCrewChip, enumNameById,
         {hasValue && (
           <span className={styles.liveValue} title="Current value in this conversation">
             = {formatLiveValue(liveValue)}
+          </span>
+        )}
+        {collectedOnly && (
+          <span className={styles.liveValue} title="Collected in this conversation. Its field setup says it is not saved.">
+            collected, not saved
           </span>
         )}
         {canClear && (

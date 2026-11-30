@@ -7,6 +7,7 @@
  *   - expandable to show details
  */
 
+import { resultText, type FieldHandlingResult } from '../../state/fieldHandling';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { getPlugin } from '../../registry/plugins';
 import { useBuilder } from '../../state/BuilderContext';
@@ -82,7 +83,12 @@ export interface AddonRunSnapshot {
    *  fields via the JSON harvest, but an enum-bound field only accepts
    *  its declared values). rawOutput still shows what the model
    *  returned; this section explains why it didn't land in memory. */
-  rejectedWrites?: Array<{ field: string; value: unknown; allowed: string[] }>;
+  rejectedWrites?: Array<{ field: string; value: unknown; allowed: string[]; reason?: string }>;
+  /** Field setup (#1022): what was done with the customer's message for a
+   *  field this run collected. */
+  fieldHandling?: FieldHandlingResult[];
+  /** Field setup removed this run's words (prompt, output, field writes). */
+  blanked?: boolean;
   /** Every {{dc:…}} lookup this run's prompt resolved (#947): the values
    *  selected at that moment and the ones whose content was injected. */
   targetedKb?: TargetedKbLookup[];
@@ -647,6 +653,15 @@ export function AddonRunCard({ run }: Props) {
             </Section>
           )}
 
+          {(run.blanked || (run.fieldHandling?.length ?? 0) > 0) && (
+            <Section title="Field setup">
+              {(run.fieldHandling ?? []).map((r, i) => (
+                <div key={i} className={styles.memoryNote}>{resultText(r)}</div>
+              ))}
+              {run.blanked && <div className={styles.memoryNote}>The words of this run were removed.</div>}
+            </Section>
+          )}
+
           {!kbParsed && (run.targetedKb?.length ?? 0) > 0 && (
             <Section title="Targeted KB">
               <TargetedKbSection lookups={run.targetedKb!} />
@@ -701,8 +716,9 @@ export function AddonRunCard({ run }: Props) {
               {hasWrites && <WritesByDomain writes={writes} />}
               {rejected.map((r, i) => (
                 <div key={i} className={styles.rejectedWrite}>
-                  ✕ <code>{r.field}</code> = {JSON.stringify(r.value)} — rejected,
-                  not one of the field's values ({r.allowed.join(' · ')})
+                  ✕ <code>{r.field}</code> = {JSON.stringify(r.value)} — {r.reason
+                    ? `refused: ${r.reason}`
+                    : `rejected, not one of the field's values (${r.allowed.join(' · ')})`}
                 </div>
               ))}
               {!hasWrites && !hasParseError && rejected.length === 0 && (
@@ -740,7 +756,9 @@ function TargetedKbSection({ lookups }: { lookups: TargetedKbLookup[] }) {
           <div key={i} className={styles.tkbRow}>
             <div className={styles.tkbHead}>
               <code className={styles.writeField}>{token}</code>
-              {l.values.length === 0 ? (
+              {l.withheld ? (
+                <span className={styles.memoryNote}>held back by the field's setup — nothing injected</span>
+              ) : l.values.length === 0 ? (
                 <span className={styles.memoryNote}>no value selected — nothing injected</span>
               ) : (
                 l.values.map(v => (

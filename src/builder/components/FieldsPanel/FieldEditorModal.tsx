@@ -33,6 +33,8 @@ import {
 } from '../../state/choiceList';
 import { ChoiceValuesInput } from './ChoiceValuesInput';
 import { DomainInput } from './DomainInput';
+import { FieldSetupModal, FieldSetupRow } from '../FieldSetup/FieldSetup';
+import { handlingAfterChange } from '../../state/fieldHandling';
 import { MultiChipPicker } from '../Conditions/ConditionsEditor';
 import { formatList, isMultiField, orderByEnum, valuesOf } from '../../state/multiValue';
 import {
@@ -42,7 +44,7 @@ import {
   SPACE_BLOCKED_MESSAGE,
 } from './fieldNameValidation';
 import type { CrewField } from '../../state/useCrewFields';
-import type { EnumTypeDef, FieldSource, FieldType, ID } from '../../types';
+import type { EnumTypeDef, FieldHandling, FieldSource, FieldType, ID } from '../../types';
 import { autoDir } from '../../../utils/textDirection';
 import styles from './AddFieldModal.module.css';
 
@@ -116,6 +118,9 @@ export function FieldEditorModal({ crewField, onClose, agentId, crewId }: Props)
   // "Several values" (#947) — only for Choice / Targeted KB fields.
   const [multiple, setMultiple] = useState(false);
   const [domain, setDomain] = useState('');
+  // Field setup (#1022) — staged here like everything else, written on Save.
+  const [handling, setHandling] = useState<FieldHandling | undefined>(undefined);
+  const [setupOpen, setSetupOpen] = useState(false);
   const [selectedExtractors, setSelectedExtractors] = useState<Set<ID>>(new Set());
   const [editingLive, setEditingLive] = useState(false);
   const [liveDraft, setLiveDraft] = useState('');
@@ -137,6 +142,8 @@ export function FieldEditorModal({ crewField, onClose, agentId, crewId }: Props)
     setChoiceValues(owned ? choiceValuesOf(owned) : []);
     setMultiple(f.multiple === true);
     setDomain(f.domain ?? '');
+    setHandling(f.handling);
+    setSetupOpen(false);
     setSelectedExtractors(new Set(crewField.extractors.map(e => e.instanceId)));
     setEditingLive(false);
     setConnectLater(false);
@@ -170,6 +177,9 @@ export function FieldEditorModal({ crewField, onClose, agentId, crewId }: Props)
     .map(v => v.value);
   const showLive = (v: unknown) => (liveMulti ? formatList(v) : liveValueToString(v));
   const isEnumType = isChoice || type === 'enum';
+  const setupField = { id: original.id, name: name.trim() || original.name, type: isEnumType ? 'enum' as const : type, source, handling };
+  // Collected in this chat, though nothing of it was kept (#1022).
+  const collectedOnly = (conversationMemory.collected ?? []).includes(original.name);
 
   // A field is connected when an extractor is ticked OR some addon's prompt
   // mentions it via {{fieldname:NAME}} (e.g. a Thinker that returns it —
@@ -290,6 +300,7 @@ export function FieldEditorModal({ crewField, onClose, agentId, crewId }: Props)
         domain: domain.trim() || undefined,
         enumType: isChoice ? effectiveEnumType : (type === 'enum' && enumType ? enumType : undefined),
         multiple: isEnumType && multiple ? true : undefined,
+        handling: handlingAfterChange({ type: isChoice ? 'enum' : type, source, handling }),
       },
     );
     // 2. Sync the "extracted by" set.
@@ -377,7 +388,7 @@ export function FieldEditorModal({ crewField, onClose, agentId, crewId }: Props)
               </div>
             ) : (
               <div className={styles.liveValueChip}>
-                {hasLive ? showLive(liveValue) : <em className={styles.liveEmpty}>—</em>}
+                {hasLive ? showLive(liveValue) : <em className={styles.liveEmpty}>{collectedOnly ? 'collected, not saved' : '—'}</em>}
               </div>
             )}
           </div>
@@ -553,6 +564,19 @@ export function FieldEditorModal({ crewField, onClose, agentId, crewId }: Props)
             </div>
           );
         })()}
+
+        <div className={styles.field}>
+          <span className={styles.label}>Field setup</span>
+          <FieldSetupRow field={setupField} onEdit={() => setSetupOpen(true)} />
+          {setupOpen && (
+            <FieldSetupModal
+              fields={[setupField]}
+              startId={original.id}
+              onClose={() => setSetupOpen(false)}
+              onApply={([c]) => setHandling(c.handling)}
+            />
+          )}
+        </div>
 
         <label className={styles.field}>
           <span className={styles.label}>Domain</span>

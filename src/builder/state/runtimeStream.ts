@@ -9,6 +9,7 @@
 import { renewCustomer } from '../../access/apiFetch';
 import { ConversationGoneError, runtimeMessageStream, type LiveBrainPanelData, type ProfilerPanelData } from './builderApi';
 import type { GuardrailVerdict } from '../types';
+import type { FieldHandlingResult } from './fieldHandling';
 
 /** One source a web search returned (task #967). */
 /**
@@ -25,6 +26,8 @@ export interface TargetedKbLookup {
   injected: string[];
   text: string;
   multiple?: true;
+  /** Field setup (#1022): the steps do not get this field whole, so nothing was injected. */
+  withheld?: true;
 }
 
 export interface WebSearchSource { url: string; title: string | null }
@@ -236,6 +239,8 @@ export type RuntimeEvent =
    *  NOT saved and no add-on ran. `message` is the agent's fixed text in the
    *  request's language; `blockId` is null when the record failed. */
   | { type: 'protection.blocked'; conversationId: number; blockId: number | null; detectors: string[]; message: string }
+  /** Field setup (#1022): what was done with the customer's message, when the turn was over. */
+  | { type: 'message.handled'; results: FieldHandlingResult[] }
   | { type: 'done'; totalMs: number };
 
 export interface SendArgs {

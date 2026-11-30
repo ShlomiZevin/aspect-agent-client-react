@@ -10,7 +10,9 @@ import { CustomerProblemsPage } from './pages/CustomerProblemsPage/CustomerProbl
 import { ConversationsPage } from './pages/ConversationsPage/ConversationsPage';
 import { UsersPage } from './pages/UsersPage/UsersPage';
 import { GatePage, GATE_MENU_LABEL, IconGate } from './pages/GatePage';
-import { IconAlert, IconChat, IconUsers } from './icons';
+import { FieldsPage } from './pages/FieldsPage/FieldsPage';
+import { FIELDS_MENU_LABEL } from './pages/FieldsPage/fieldsCopy';
+import { IconAlert, IconChat, IconFields, IconUsers } from './icons';
 import { COPY } from './copy';
 import type { ManageMe } from '../types/manage';
 
@@ -35,5 +37,6 @@ export const MANAGE_PAGES: ManagePageDef[] = [
   { path: 'customer-problems', label: COPY.problemsMenu, Icon: IconAlert, Component: CustomerProblemsPage },
   { path: 'conversations', label: COPY.conversationsMenu, Icon: IconChat, Component: ConversationsPage },
   { path: 'users', label: COPY.usersMenu, Icon: IconUsers, Component: UsersPage },
+  { path: 'fields', label: FIELDS_MENU_LABEL, Icon: IconFields, Component: FieldsPage },
   { path: 'gate', label: GATE_MENU_LABEL, Icon: IconGate, Component: GatePage },
 ];

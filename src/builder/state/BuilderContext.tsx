@@ -851,6 +851,8 @@ interface BuilderState {
      *  card per slot; the prompt assembler substitutes
      *  `{{summary:NAME}}` with `slot.text`. */
     summary?: Record<string, { text: string; watermark: number; ranAt: number }>;
+    /** Collected, though nothing of it is kept (#1022). */
+    collected?: string[];
   };
   refreshConversationMemory: () => void;
   /**
@@ -1244,6 +1246,7 @@ export function BuilderProvider({ agentSlug, ownerUserId, initialDoc, children }
     thinking: Record<string, Record<string, unknown>>;
     summary?: Record<string, { text: string; watermark: number; ranAt: number }>;
     retrieval?: Record<string, string>;
+    collected?: string[];
   }>({ memory: {}, thinking: {}, summary: {}, retrieval: {} });
   const refreshConversationMemory = useCallback(() => {
     // No conv yet → nothing to fetch. Deliberately DO NOT reset the

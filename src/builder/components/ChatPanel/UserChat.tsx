@@ -47,6 +47,7 @@ import { ChatSettingsPopover, useChatSettings } from './ChatSettings';
 import { ReportModal } from '../../../live-chat/components/ReportModal';
 import { checkMessage } from '@protection/detectors.mjs';
 import { detectorNames } from '../../../live-chat/protection';
+import { resultText, type FieldHandlingResult } from '../../state/fieldHandling';
 import { I18N } from '../../../live-chat/i18n';
 import '../../../live-chat/liveChat.css';
 import styles from './ChatPanel.module.css';
@@ -91,6 +92,8 @@ interface Turn {
    *  ('client', nothing was sent) or on the server ('server', nothing was
    *  saved, no add-on ran). `message` is what the customer would see. */
   protection?: { side: 'client' | 'server'; detectors: string[]; message: string };
+  /** Field setup (#1022): what was done with this turn's message. */
+  handled?: FieldHandlingResult[];
 }
 
 interface LiveWebSearch {
@@ -121,6 +124,7 @@ function messagesToTurns(messages: ConversationMessage[]): Turn[] {
         id: `turn_${m.id}`,
         userText: m.content,
         userMessageId: m.id,
+        ...(m.fieldHandling?.results?.length ? { handled: m.fieldHandling.results } : {}),
         assistantText: paired ? paired.content : '',
         assistantMessageId: paired ? paired.id : null,
         runs: [],
@@ -200,6 +204,9 @@ function snapshotFromPersisted(r: PersistedAddonRun): AddonRunSnapshot {
     /** Guardrail verdict (#963). */
     guardrail?: AddonRunSnapshot['guardrail'];
     rejectedWrites?: AddonRunSnapshot['rejectedWrites'];
+    /** Field setup (#1022). */
+    fieldHandling?: AddonRunSnapshot['fieldHandling'];
+    blanked?: boolean;
     /** Targeted KB lookups (#947). */
     targetedKb?: AddonRunSnapshot['targetedKb'];
   };
@@ -224,6 +231,8 @@ function snapshotFromPersisted(r: PersistedAddonRun): AddonRunSnapshot {
     webSearch:    d.webSearch,
     guardrail:    d.guardrail,
     rejectedWrites: d.rejectedWrites,
+    fieldHandling: d.fieldHandling,
+    blanked:      d.blanked,
     targetedKb:   d.targetedKb,
   };
 }
@@ -525,7 +534,9 @@ export function UserChat() {
   // route every event to the SPECIFIC turn that opened this stream
   // instead of "the last turn" — once multiple sends can be in flight
   // simultaneously, "last" is the wrong target for older streams.
-  const makeHandleEvent = (turnId: string) => (e: RuntimeEvent) => {
+  const makeHandleEvent = (turnId: string) => {
+    let streamConvId: number | null = null;
+    return (e: RuntimeEvent) => {
     switch (e.type) {
       case 'protection.blocked':
         // #986: the server stopped it — not saved, no add-on ran. The
@@ -537,6 +548,7 @@ export function UserChat() {
         }
         return;
       case 'conversation':
+        streamConvId = e.conversationId;
         setConversationId(e.conversationId);
         updateTurn(turnId, t => ({ ...t, userMessageId: e.messageId }));
         if (e.currentCrewId !== undefined) setCurrentCrewId(e.currentCrewId);
@@ -732,11 +744,30 @@ export function UserChat() {
         // is a normal outcome, not an error banner.
         updateTurn(turnId, t => ({ ...t, stopped: true }));
         return;
+      case 'message.handled':
+        // Field setup (#1022): say what was done, and show the messages as
+        // they are now. The run cards of this view keep what they streamed
+        // until the conversation is opened again.
+        updateTurn(turnId, t => ({ ...t, handled: e.results }));
+        if (streamConvId !== null) {
+          fetchConversationMessages({ agentSlug: slug, conversationId: streamConvId })
+            .then(list => {
+              const byId = new Map(list.map(m => [m.id, m.content]));
+              setTurns(prev => prev.map(t => ({
+                ...t,
+                userText: (t.userMessageId !== null && byId.get(t.userMessageId)) || t.userText,
+                assistantText: (t.assistantMessageId !== null && byId.get(t.assistantMessageId)) || t.assistantText,
+              })));
+            })
+            .catch(() => { /* the next load shows it */ });
+        }
+        return;
       case 'done':
         refreshConversationMemory();
         reloadConvList();
         return;
     }
+    };
   };
 
   // Task #816: flip the server-side stop flag for this conversation's
@@ -1293,6 +1324,13 @@ function Turn({ turn, rtl, showTimeline, runHidden, awaiting, onExpand, onReport
           Stopped — reply not saved
         </div>
       )}
+      {/* Field setup (#1022): the same system pill, one per field. */}
+      {(turn.handled ?? []).map((r, i) => (
+        <div key={i} className={styles.stopNotice}>
+          <span className={styles.stopNoticeIcon}>🗂</span>
+          Field setup — {resultText(r)}
+        </div>
+      ))}
       {/* Data protection (#986): the same system pill as a Stop, then the
           fixed message exactly as the customer gets it. */}
       {turn.protection && (

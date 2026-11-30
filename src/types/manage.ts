@@ -142,7 +142,8 @@ export interface ManageConversation {
 export type ManageErrorCode =
   | 'signed_out' | 'no_access' | 'no_agent_access' | 'no_agent' | 'not_all'
   | 'no_conversation' | 'google_failed' | 'no_user' | 'user_shared' | 'bad_range'
-  | 'bad_user' | 'user_exists' | 'already_suspended';
+  | 'bad_user' | 'user_exists' | 'already_suspended'
+  | 'changed' | 'read_only' | 'bad_change' | 'no_version';
 
 /**
  * One person of an agent's customer chat (tasks #999, #982) — mirrors
@@ -250,3 +251,39 @@ export interface ManageConversationsResponse {
   /** The problems the rows point at. */
   problems: CustomerProblem[];
 }
+
+// ─── Field setup (#1022) ─────────────────────────────────────────
+
+export interface FieldSetupChoices {
+  steps: 'value' | 'part' | 'code' | 'nothing';
+  save: 'value' | 'steps' | 'none';
+  message: 'keep' | 'hide' | 'remove';
+}
+
+export interface FieldSetupField {
+  field: string;
+  /** The crew that declares it; null = the agent. */
+  crewId: string | null;
+  crewName: string | null;
+  type: string;
+  source: string;
+  /** What really applies, defaults filled in. */
+  handling: FieldSetupChoices;
+  set: boolean;
+  /** False = a pinned field: nothing to set up. */
+  canHandle: boolean;
+  canHide: boolean;
+  /** When a change reaches customers. */
+  live: 'after_publish' | 'at_once';
+}
+
+export interface FieldSetupResponse {
+  agent: { slug: string; name: string };
+  version: number;
+  /** What was read: a change on anything else is refused. */
+  token: string;
+  fields: FieldSetupField[];
+  canEdit: boolean;
+}
+
+export interface FieldSetupChange { field: string; crewId: string | null; handling: FieldSetupChoices | null }
