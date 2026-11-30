@@ -8,7 +8,7 @@ const getBaseURL = (): string =>
     : (import.meta.env.VITE_API_URL || 'https://aspect-agent-server-1018338671074.europe-west1.run.app');
 
 async function api<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${getBaseURL()}/api/hq${endpoint}`, {
+  const res = await apiFetch(`${getBaseURL()}/api/hq${endpoint}`, {
     headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
     ...options,
   });
@@ -60,7 +60,7 @@ export async function dropFile(
   form.append('file', file, file.name);
   form.append('kind', kind);
   if (caption.trim()) form.append('caption', caption.trim());
-  const res = await fetch(`${getBaseURL()}/api/hq/drop/file`, { method: 'POST', body: form });
+  const res = await apiFetch(`${getBaseURL()}/api/hq/drop/file`, { method: 'POST', body: form });
   if (!res.ok) {
     let message = `Upload failed (${res.status})`;
     try { message = (await res.json()).error || message; } catch { /* keep default */ }
@@ -75,7 +75,7 @@ export async function drop(
   onProgress?: (p: DropProgress) => void,
   title?: string,
 ): Promise<DropDone> {
-  const res = await fetch(`${getBaseURL()}/api/hq/drop`, {
+  const res = await apiFetch(`${getBaseURL()}/api/hq/drop`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ input, kind, title }),
@@ -214,7 +214,7 @@ async function streamRun(
   body: unknown,
   onProgress: (p: SyncProgress) => void,
 ): Promise<Record<string, unknown>> {
-  const res = await fetch(`${getBaseURL()}/api/hq${path}`, {
+  const res = await apiFetch(`${getBaseURL()}/api/hq${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body ?? {}),
@@ -296,6 +296,7 @@ import type {
   Worker, WorkerCapabilities, WorkerConversation, WorkerMessage,
   Job, MediaItem, MediaFolder, MediaConversationGroup, WorkerEvent, Report, Lesson, WorkerSpend,
 } from '../types';
+import { apiFetch } from '../../access/apiFetch';
 
 /** What HQ costs to run. Deliberately not on the per-agent admin page. */
 export const getHQUsage = (days = 30) =>
@@ -342,7 +343,7 @@ export async function uploadWorkerFile(
     ? `/workers/${slug}/conversations/${opts.conversationId}/files`
     : `/workers/${slug}/files`;
 
-  const res = await fetch(`${getBaseURL()}/api/hq${path}`, { method: 'POST', body });
+  const res = await apiFetch(`${getBaseURL()}/api/hq${path}`, { method: 'POST', body });
   if (!res.ok) {
     let message = `Upload failed (${res.status})`;
     try { message = (await res.json()).error || message; } catch { /* keep default */ }
@@ -443,6 +444,11 @@ export const listReports = (conversationId?: number) =>
   api<{ reports: Report[] }>(`/reports${conversationId ? `?conversationId=${conversationId}` : ''}`)
     .then(r => r.reports);
 
+/** An address an atom or a citation carries: HQ's own file link needs the file ticket; the rest of the web does not get it. */
+export const hqLink = (url: string, fileUrl: (u: string) => string): string =>
+  (/^\/api\/hq\/media\/\d+\/file$/.test((() => { try { return new URL(url).pathname; } catch { return ''; } })())
+    && url.startsWith(getBaseURL()) ? fileUrl(url) : url);
+
 /** A report is a page you open, not JSON — this is the link to hand someone. */
 export const reportUrl = (id: number) => `${getBaseURL()}/api/hq/reports/${id}/view`;
 
@@ -474,7 +480,7 @@ export async function sendToWorker(
   onEvent: (e: WorkerEvent) => void,
   ownerUserId?: string,
 ): Promise<{ text: string; jobId: number | null; media: MediaItem[]; jobs: Job[]; moved?: ConversationMoved; moveError?: string }> {
-  const res = await fetch(`${getBaseURL()}/api/hq/workers/${slug}/conversations/${conversationId}/message`, {
+  const res = await apiFetch(`${getBaseURL()}/api/hq/workers/${slug}/conversations/${conversationId}/message`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message, ownerUserId }),

@@ -22,6 +22,7 @@ import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { deleteWorkerFile, updateWorkerFile, uploadWorkerFile, workerFileUrl } from '../services/hqApi';
 import type { WorkerCapabilities, WorkerFile } from '../types';
 import styles from './FileDrop.module.css';
+import { useFileUrl } from '../../access/useAccess';
 
 interface Props {
   slug: string;
@@ -60,6 +61,7 @@ export const FileDrop = forwardRef<FileDropHandle, Props>(function FileDrop({
   slug, caps, files, onChange, conversationId = null, compact = false, onBusyChange,
   highlight = [],
 }, ref) {
+  const fileUrl = useFileUrl();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** Which row is being named. Briefcase only. */
@@ -137,7 +139,7 @@ export const FileDrop = forwardRef<FileDropHandle, Props>(function FileDrop({
               >
                 <a
                   className={styles.chipOpen}
-                  href={workerFileUrl(f.id)}
+                  href={fileUrl(workerFileUrl(f.id))}
                   target="_blank"
                   rel="noopener noreferrer"
                   title={`Open ${f.filename}`}
@@ -198,7 +200,7 @@ export const FileDrop = forwardRef<FileDropHandle, Props>(function FileDrop({
                 <span className={styles.meta}>
                   <a
                     className={styles.metaLink}
-                    href={workerFileUrl(f.id)}
+                    href={fileUrl(workerFileUrl(f.id))}
                     target="_blank"
                     rel="noopener noreferrer"
                     title={`Open ${f.filename}`}

@@ -4,6 +4,8 @@ export interface AgentAuthSession {
   userId: string;
   name: string;
   phone: string;
+  /** The customer's proof on every call, where the server asks for one. */
+  token?: string;
 }
 
 export function authStoragePrefix(agentSlug: string): string {
@@ -48,6 +50,28 @@ export function setSession(agentSlug: string, session: AgentAuthSession): void {
   }
   localStorage.setItem(sessionKey(agentSlug), JSON.stringify(session));
   localStorage.setItem(userIdKey(agentSlug), session.userId);
+}
+
+/**
+ * A new token for someone who is already signed in here, with the name and
+ * phone they signed in with — nobody types anything, and the open
+ * conversation stays as it is. null = those no longer open the account.
+ */
+export async function renewToken(agentSlug: string, baseURL?: string): Promise<string | null> {
+  const s = getSession(agentSlug);
+  if (!s || !s.name || !s.phone) return null;
+  const response = await fetch(`${baseURL || getBaseURL()}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: s.name, phone: s.phone, tenant: agentSlug }),
+  });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error(`Login failed: ${response.status}`);
+  const data = await response.json() as AgentAuthSession;
+  // Another person behind the same details: not a renewal.
+  if (data.userId !== s.userId || !data.token) return null;
+  localStorage.setItem(sessionKey(agentSlug), JSON.stringify({ ...s, token: data.token }));
+  return data.token;
 }
 
 export function clearSession(agentSlug: string): void {

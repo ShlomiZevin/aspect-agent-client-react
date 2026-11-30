@@ -6,6 +6,7 @@
  */
 
 import { getBaseURL } from './api';
+import { apiFetch } from '../access/apiFetch';
 
 // ─── Connection & Index Types ────────────────────────────────────────────────
 
@@ -156,7 +157,7 @@ export async function previewChunks(
   formData.append('chunkSize', String(chunkSize));
   formData.append('chunkOverlap', String(chunkOverlap));
 
-  const response = await fetch(`${BASE()}/api/pinecone/preview-chunks`, {
+  const response = await apiFetch(`${BASE()}/api/pinecone/preview-chunks`, {
     method: 'POST',
     body: formData,
   });
@@ -177,7 +178,7 @@ export async function previewEmbeddings(
   formData.append('chunkSize', String(chunkSize));
   formData.append('chunkOverlap', String(chunkOverlap));
 
-  const response = await fetch(`${BASE()}/api/pinecone/preview-embeddings`, {
+  const response = await apiFetch(`${BASE()}/api/pinecone/preview-embeddings`, {
     method: 'POST',
     body: formData,
   });
@@ -202,7 +203,7 @@ export async function indexFile(
   formData.append('chunkSize', String(chunkSize));
   formData.append('chunkOverlap', String(chunkOverlap));
 
-  const response = await fetch(`${BASE()}/api/pinecone/index-file`, {
+  const response = await apiFetch(`${BASE()}/api/pinecone/index-file`, {
     method: 'POST',
     body: formData,
   });
@@ -245,7 +246,7 @@ export async function indexBulk(
       onProgress(i, files.length, batch[0].name);
     }
 
-    const response = await fetch(`${BASE()}/api/pinecone/index-bulk`, {
+    const response = await apiFetch(`${BASE()}/api/pinecone/index-bulk`, {
       method: 'POST',
       body: formData,
     });
@@ -285,7 +286,7 @@ export async function indexBulk(
 }
 
 export async function getIndexStats(): Promise<IndexStats> {
-  const response = await fetch(`${BASE()}/api/pinecone/stats`);
+  const response = await apiFetch(`${BASE()}/api/pinecone/stats`);
   if (!response.ok) throw new Error(`Stats failed: ${response.status}`);
   return response.json();
 }
@@ -298,24 +299,24 @@ export async function listVectors(
   const params = new URLSearchParams({ limit: String(limit) });
   if (fileId !== undefined) params.set('fileId', String(fileId));
 
-  const response = await fetch(`${BASE()}/api/pinecone/namespace/${encodeURIComponent(namespace)}/vectors?${params}`);
+  const response = await apiFetch(`${BASE()}/api/pinecone/namespace/${encodeURIComponent(namespace)}/vectors?${params}`);
   if (!response.ok) throw new Error(`List vectors failed: ${response.status}`);
   return response.json();
 }
 
 export async function deleteFileVectors(kbId: number, fileId: number): Promise<void> {
-  const response = await fetch(`${BASE()}/api/pinecone/file/${kbId}/${fileId}`, { method: 'DELETE' });
+  const response = await apiFetch(`${BASE()}/api/pinecone/file/${kbId}/${fileId}`, { method: 'DELETE' });
   if (!response.ok) throw new Error(`Delete failed: ${response.status}`);
 }
 
 export async function deleteNamespace(kbId: number): Promise<void> {
-  const response = await fetch(`${BASE()}/api/pinecone/namespace/${kbId}`, { method: 'DELETE' });
+  const response = await apiFetch(`${BASE()}/api/pinecone/namespace/${kbId}`, { method: 'DELETE' });
   if (!response.ok) throw new Error(`Delete namespace failed: ${response.status}`);
 }
 
 /** Delete an entire knowledge base by raw namespace name (vectors + DB rows). */
 export async function deleteKB(namespace: string): Promise<void> {
-  const response = await fetch(`${BASE()}/api/pinecone/kb/${encodeURIComponent(namespace)}`, { method: 'DELETE' });
+  const response = await apiFetch(`${BASE()}/api/pinecone/kb/${encodeURIComponent(namespace)}`, { method: 'DELETE' });
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
     throw new Error(err.error || `Delete KB failed: ${response.status}`);
@@ -329,7 +330,7 @@ export async function queryPinecone(
   scoreThreshold: number = 0.3,
   maxTokens: number = 3000
 ): Promise<QueryResponse> {
-  const response = await fetch(`${BASE()}/api/pinecone/query`, {
+  const response = await apiFetch(`${BASE()}/api/pinecone/query`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ namespaces, query, topK, scoreThreshold, maxTokens }),
@@ -344,13 +345,13 @@ export async function queryPinecone(
 // ─── Index Management ────────────────────────────────────────────────────────
 
 export async function getConnectionStatus(): Promise<ConnectionStatus> {
-  const response = await fetch(`${BASE()}/api/pinecone/status`);
+  const response = await apiFetch(`${BASE()}/api/pinecone/status`);
   if (!response.ok) throw new Error(`Status check failed: ${response.status}`);
   return response.json();
 }
 
 export async function listPineconeIndexes(): Promise<IndexListResponse> {
-  const response = await fetch(`${BASE()}/api/pinecone/indexes`);
+  const response = await apiFetch(`${BASE()}/api/pinecone/indexes`);
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
     throw new Error(err.error || `List indexes failed: ${response.status}`);
@@ -365,7 +366,7 @@ export async function createPineconeIndex(
   cloud: string = 'aws',
   region: string = 'us-east-1'
 ): Promise<void> {
-  const response = await fetch(`${BASE()}/api/pinecone/indexes`, {
+  const response = await apiFetch(`${BASE()}/api/pinecone/indexes`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, dimension, metric, cloud, region }),
@@ -377,7 +378,7 @@ export async function createPineconeIndex(
 }
 
 export async function deletePineconeIndex(name: string): Promise<void> {
-  const response = await fetch(`${BASE()}/api/pinecone/indexes/${name}`, { method: 'DELETE' });
+  const response = await apiFetch(`${BASE()}/api/pinecone/indexes/${name}`, { method: 'DELETE' });
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
     throw new Error(err.error || `Delete index failed: ${response.status}`);
@@ -385,7 +386,7 @@ export async function deletePineconeIndex(name: string): Promise<void> {
 }
 
 export async function activatePineconeIndex(name: string): Promise<void> {
-  const response = await fetch(`${BASE()}/api/pinecone/indexes/${name}/activate`, { method: 'POST' });
+  const response = await apiFetch(`${BASE()}/api/pinecone/indexes/${name}/activate`, { method: 'POST' });
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
     throw new Error(err.error || `Activate index failed: ${response.status}`);
@@ -415,7 +416,7 @@ export async function getLibraryFiles(
 ): Promise<{ files: LibraryFile[]; source: string }> {
   const params = new URLSearchParams({ namespace });
   if (indexName) params.set('indexName', indexName);
-  const response = await fetch(`${BASE()}/api/library/files?${params}`);
+  const response = await apiFetch(`${BASE()}/api/library/files?${params}`);
   if (!response.ok) throw new Error(`List files failed: ${response.status}`);
   return response.json();
 }
@@ -429,14 +430,14 @@ export interface LibraryNamespaceStats {
 
 /** Aggregated per-namespace stats (file count, chunks, cost) for the active index. */
 export async function getLibraryStats(): Promise<LibraryNamespaceStats[]> {
-  const response = await fetch(`${BASE()}/api/library/stats`);
+  const response = await apiFetch(`${BASE()}/api/library/stats`);
   if (!response.ok) return [];
   const data = await response.json();
   return data.stats || [];
 }
 
 export async function deleteLibraryFile(id: number): Promise<void> {
-  const response = await fetch(`${BASE()}/api/library/files/${id}`, { method: 'DELETE' });
+  const response = await apiFetch(`${BASE()}/api/library/files/${id}`, { method: 'DELETE' });
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
     throw new Error(err.error || `Delete failed: ${response.status}`);
@@ -468,7 +469,7 @@ export async function getAgentKbs(
   scope: 'linked' | 'all' = 'linked',
 ): Promise<AgentKb[]> {
   const params = new URLSearchParams({ agentId, scope });
-  const response = await fetch(`${BASE()}/api/library/kbs?${params}`);
+  const response = await apiFetch(`${BASE()}/api/library/kbs?${params}`);
   if (!response.ok) return [];
   const data = await response.json();
   return data.kbs || [];
@@ -476,7 +477,7 @@ export async function getAgentKbs(
 
 /** Relate a KB (namespace) to an agent. Idempotent. */
 export async function linkKb(agentId: string, namespace: string): Promise<void> {
-  const response = await fetch(`${BASE()}/api/library/links`, {
+  const response = await apiFetch(`${BASE()}/api/library/links`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ agentId, namespace }),
@@ -489,7 +490,7 @@ export async function linkKb(agentId: string, namespace: string): Promise<void> 
 
 /** Remove a KB↔agent relation. */
 export async function unlinkKb(agentId: string, namespace: string): Promise<void> {
-  const response = await fetch(`${BASE()}/api/library/links`, {
+  const response = await apiFetch(`${BASE()}/api/library/links`, {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ agentId, namespace }),
@@ -504,7 +505,7 @@ export interface LinkedAgent { agentId: string; slug: string; name: string }
 
 /** Agents a KB is linked to (with display names) — for the workbench. */
 export async function getKbAgents(namespace: string): Promise<LinkedAgent[]> {
-  const response = await fetch(`${BASE()}/api/library/namespace/${encodeURIComponent(namespace)}/agents`);
+  const response = await apiFetch(`${BASE()}/api/library/namespace/${encodeURIComponent(namespace)}/agents`);
   if (!response.ok) return [];
   const data = await response.json();
   return data.agents || [];

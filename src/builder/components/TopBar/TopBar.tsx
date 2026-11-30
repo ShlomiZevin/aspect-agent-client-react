@@ -10,11 +10,14 @@ import { PromptGuideModal } from '../PromptGuide/PromptGuideModal';
 import { FolderDraftsModal, IncomingDraftModal, IncomingServerVersionModal } from '../FolderDrafts';
 import { fetchAgentDelisted, fetchAiBundleVersion, setAgentDelisted } from '../../state/builderApi';
 import {
-  isSupported as folderSupported, readBundleVersion, rememberedFolder,
+  isSupported as folderSupported, readBundleVersion, rememberedFolder, writeFolderLink,
 } from '../../state/folderDrafts';
 import { chosenTool } from '../FolderDrafts/aiSetupContent';
 import { BRAIN_INSPECTOR_VISIBLE, useBrain } from '../../state/BrainContext';
 import { useBrainCounts } from '../../state/useBrainSnapshot';
+import { PersonMenu } from '../../../access/PersonMenu';
+import { useAccess } from '../../../access/useAccess';
+import { getMyLink } from '../../../access/myLink';
 import styles from './TopBar.module.css';
 
 interface TopBarProps {
@@ -79,6 +82,23 @@ export function TopBar({ back, place }: TopBarProps = {}) {
     })();
     return () => { cancelled = true; };
   }, [folderOpen]);
+  // A folder set up before personal links (or before this one) holds an
+  // address that no longer works for its assistant: keep it current, quietly.
+  const { me } = useAccess();
+  useEffect(() => {
+    if (!me || !folderSupported()) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const folder = await rememberedFolder();
+        if (!folder || cancelled) return;
+        const { link } = await getMyLink();
+        if (link && !cancelled) await writeFolderLink(folder, link);
+      } catch { /* the folder is a convenience; the link is in the dialog */ }
+    })();
+    return () => { cancelled = true; };
+  }, [me, folderOpen]);
+
   const settingsBtnRef = useRef<HTMLButtonElement>(null);
   const confirm = useConfirm();
   const { dirty } = useAnyDirty();
@@ -143,7 +163,7 @@ export function TopBar({ back, place }: TopBarProps = {}) {
             ? `${aiLabel} on your computer — the folder your draft is saved to`
             : 'Build agents by talking to Claude Code or Codex on your own computer'}
       >
-        🤖 {aiLabel ?? 'Connect my AI'}
+        🤖 {aiLabel ?? (me ? 'My AI link' : 'Connect my AI')}
         {filesStale && <span className={styles.aiDot} aria-label="Files out of date" />}
       </button>
       <button
@@ -178,6 +198,7 @@ export function TopBar({ back, place }: TopBarProps = {}) {
           }}
         />
       </div>
+      <PersonMenu />
       <PromptGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
       <FolderDraftsModal open={folderOpen} onClose={() => setFolderOpen(false)} />
       {/* Mounted here because it must appear wherever the user is — an

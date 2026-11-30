@@ -1,5 +1,6 @@
 import { apiRequest, getBaseURL } from './api';
 import type { DynamicFile, DynamicFileAttachment, TableData } from '../types/dynamicKB';
+import { apiFetch } from '../access/apiFetch';
 
 interface DynamicFileRaw {
   id: number;
@@ -109,7 +110,7 @@ export async function importDoc(file: File): Promise<{ text: string }> {
   const formData = new FormData();
   formData.append('file', file);
   const url = `${getBaseURL()}/api/dynamic-kb/import/doc`;
-  const res = await fetch(url, { method: 'POST', body: formData });
+  const res = await apiFetch(url, { method: 'POST', body: formData });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
@@ -118,7 +119,7 @@ export async function importSpreadsheet(file: File): Promise<{ headers: string[]
   const formData = new FormData();
   formData.append('file', file);
   const url = `${getBaseURL()}/api/dynamic-kb/import/spreadsheet`;
-  const res = await fetch(url, { method: 'POST', body: formData });
+  const res = await apiFetch(url, { method: 'POST', body: formData });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }

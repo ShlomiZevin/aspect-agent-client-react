@@ -1,4 +1,5 @@
 import { getSuperAdminKey } from './superAdminService';
+import { apiFetch } from '../access/apiFetch';
 
 const DEFAULT_BASE_URL = 'https://aspect-agent-server-1018338671074.europe-west1.run.app';
 
@@ -18,7 +19,7 @@ export async function apiRequest<T>(
   const superKey = getSuperAdminKey();
   const extraHeaders: Record<string, string> = superKey ? { 'X-Super-Admin-Key': superKey } : {};
 
-  const response = await fetch(url, {
+  const response = await apiFetch(url, {
     ...options,
     headers: {
       'Content-Type': 'application/json',

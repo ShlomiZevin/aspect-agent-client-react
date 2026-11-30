@@ -1,0 +1,24 @@
+.box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.slot {
+  min-height: 44px;
+  max-width: 100%;
+}
+
+.busy {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.note {
+  margin: 6px 0 0;
+  min-height: 18px;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--text-secondary, #64748b);
+}

@@ -1,0 +1,61 @@
+/* Mirrors the ⚙ popover of the Builder's bar (BuilderSettings.module.css). */
+.wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.btn {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 50%;
+  background: var(--bg-input, #f3f4f6);
+  color: var(--text-primary, #111827);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: 220px;
+  padding: 8px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 8px;
+  background: var(--bg-surface, #fff);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+}
+
+.name {
+  padding: 4px 6px 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary, #111827);
+}
+
+.email {
+  padding: 0 6px 8px;
+  font-size: 11px;
+  color: var(--text-tertiary, #9ca3af);
+  overflow-wrap: anywhere;
+}
+
+.item {
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  text-align: start;
+  color: var(--text-primary, #111827);
+  cursor: pointer;
+}
+
+.item:hover { background: var(--bg-input, #f3f4f6); }

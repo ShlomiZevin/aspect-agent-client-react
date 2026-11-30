@@ -6,7 +6,8 @@
  * the supplied handler.
  */
 
-import { runtimeMessageStream, type LiveBrainPanelData, type ProfilerPanelData } from './builderApi';
+import { renewCustomer } from '../../access/apiFetch';
+import { ConversationGoneError, runtimeMessageStream, type LiveBrainPanelData, type ProfilerPanelData } from './builderApi';
 import type { GuardrailVerdict } from '../types';
 
 /** One source a web search returned (task #967). */
@@ -274,9 +275,11 @@ export interface SendArgs {
  * Send a message and stream events back. Resolves when the
  * server closes the stream (after `done`) or when the signal aborts.
  */
-export async function sendRuntimeMessage(args: SendArgs): Promise<void> {
+export async function sendRuntimeMessage(args: SendArgs, renewed = false): Promise<void> {
   const res = await runtimeMessageStream(args);
   if (!res.ok || !res.body) {
+    const body = res.status === 404 ? await res.json().catch(() => null) as { code?: string } | null : null;
+    if (body?.code === 'conversation_not_found') throw new ConversationGoneError();
     throw new Error(`runtime stream failed: ${res.status}`);
   }
   const reader = res.body.getReader();
@@ -303,6 +306,12 @@ export async function sendRuntimeMessage(args: SendArgs): Promise<void> {
       if (dataLines.length === 0) continue; // comments like `:ok`
       try {
         const parsed = JSON.parse(dataLines.join('\n')) as RuntimeEvent;
+        // The server took this page for one from before customers had tokens
+        // (it has been open since then). It is not: get the token, send again.
+        if (!renewed && parsed.type === 'addon.error' && parsed.error.code === 'refresh_page' && await renewCustomer()) {
+          void reader.cancel().catch(() => {});
+          return sendRuntimeMessage(args, true);
+        }
         args.onEvent(parsed);
       } catch (err) {
         console.warn('[builder] failed to parse SSE frame:', err, dataLines);

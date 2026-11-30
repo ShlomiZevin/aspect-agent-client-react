@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ConversationGoneError,
   createConversation,
   deleteConversation as apiDeleteConversation,
   deleteMessage,
@@ -529,7 +530,7 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
         if (!stillHere()) { outcome = 'gone'; return; }
         let msgs: ConversationMessage[];
         try {
-          msgs = await fetchConversationMessages({ agentSlug: slug, conversationId: r.convId });
+          msgs = await fetchConversationMessages({ agentSlug: slug, conversationId: r.convId, ownerUserId });
         } catch {
           continue; // still offline — try again
         }
@@ -584,7 +585,7 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
       }
       replyDone(r.turnId);
     }
-  }, [slug, updateTurn, replyDone, reloadConvList]);
+  }, [slug, ownerUserId, updateTurn, replyDone, reloadConvList]);
 
   const send = useCallback(async (raw: string) => {
     const text = raw.trim();
@@ -669,7 +670,14 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
       } else if (conversationIdRef.current === sentConvId && !seen.final) {
         // Not when the customer has moved to another conversation meanwhile,
         // nor when the reply was already final (the stream broke in its tail).
-        if (browserError.startsWith('runtime stream failed')) {
+        if (err instanceof ConversationGoneError) {
+          // Deleted meanwhile: the words go back to the box, the next send starts a new one.
+          setTurns([]);
+          setConversationId(null);
+          currentCrewIdRef.current = null;
+          draftBackRef.current?.(text);
+          setError(dictFor(langRef.current).conversationGone);
+        } else if (browserError.startsWith('runtime stream failed')) {
           setError(dictFor(langRef.current).notSent); // the server refused it before the turn began
         } else {
           // The stream broke — the server may well have the message and be
@@ -702,7 +710,7 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
     setLoading(true);
     setError(null);
     try {
-      const msgs = await fetchConversationMessages({ agentSlug: slug, conversationId: id });
+      const msgs = await fetchConversationMessages({ agentSlug: slug, conversationId: id, ownerUserId });
       const loaded = pairMessagesToTurns(msgs);
       setTurns(loaded);
       setConversationId(id);
@@ -752,7 +760,13 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
         resetProfilerPanels();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load conversation');
+      if (err instanceof ConversationGoneError) {
+        // Deleted, or someone else's link: an empty chat that can be used.
+        setTurns([]);
+        setConversationId(null);
+        currentCrewIdRef.current = null;
+        setError(dictFor(langRef.current).conversationGone);
+      } else setError(err instanceof Error ? err.message : 'Failed to load conversation');
     } finally {
       loadingRef.current = false;
       setLoading(false);
@@ -778,6 +792,7 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
   useProactivePush({
     agentSlug: slug,
     conversationId,
+    ownerUserId,
     paused: streamsOpen > 0 || loading,
     onArrived: () => { void refresh(); },
   });
@@ -789,7 +804,7 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
     if (!slug || ids.length === 0) return gone;
     try {
       for (const id of ids) {
-        await apiDeleteConversation({ agentSlug: slug, conversationId: id });
+        await apiDeleteConversation({ agentSlug: slug, conversationId: id, ownerUserId });
         gone.push(id);
       }
     } catch (err) {
@@ -805,7 +820,7 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
     }
     reloadConvList();
     return gone;
-  }, [slug, conversationId, reloadConvList, resetLivePanels, resetProfilerPanels, setConversationId, releaseComposer]);
+  }, [slug, ownerUserId, conversationId, reloadConvList, resetLivePanels, resetProfilerPanels, setConversationId, releaseComposer]);
 
   const renameConversation = useCallback(async (id: number, name: string) => {
     const trimmed = name.trim();
@@ -814,13 +829,13 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
     // reload afterwards reconciles with the server.
     setConvList(prev => prev.map(c => (c.id === id ? { ...c, name: trimmed } : c)));
     try {
-      await apiRenameConversation({ agentSlug: slug, conversationId: id, name: trimmed });
+      await apiRenameConversation({ agentSlug: slug, conversationId: id, name: trimmed, ownerUserId });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Rename failed');
     } finally {
       reloadConvList();
     }
-  }, [slug, reloadConvList]);
+  }, [slug, ownerUserId, reloadConvList]);
 
   const newChat = useCallback(() => {
     setConversationId(null);
@@ -883,7 +898,7 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
     if (conversationId === null || !slug) return;
     try {
       const [messageId, ...alsoMessageIds] = [turn.userMessageId, turn.assistantMessageId].filter((id): id is number => id !== null);
-      if (messageId !== undefined) await deleteMessage({ agentSlug: slug, conversationId, messageId, alsoMessageIds });
+      if (messageId !== undefined) await deleteMessage({ agentSlug: slug, conversationId, messageId, alsoMessageIds, ownerUserId });
       setTurns(prev => prev.filter(t => t.id !== turn.id));
       reloadConvList();
     } catch (err) {
@@ -896,7 +911,7 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
     const anchor = turn.userMessageId ?? turn.assistantMessageId;
     if (anchor === null) return;
     try {
-      await deleteMessage({ agentSlug: slug, conversationId, messageId: anchor, fromHereDown: true });
+      await deleteMessage({ agentSlug: slug, conversationId, messageId: anchor, fromHereDown: true, ownerUserId });
       setTurns(prev => {
         const idx = prev.findIndex(t => t.id === turn.id);
         return idx < 0 ? prev : prev.slice(0, idx);

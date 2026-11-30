@@ -40,6 +40,7 @@ import { ChatSettingsPopover, useChatSettings } from './ChatSettings';
 import { MarkdownBody } from './MarkdownBody';
 import { ApplyPreviewModal } from '../ApplyModal/ApplyPreviewModal';
 import styles from './ChatPanel.module.css';
+import { useFileUrl } from '../../../access/useAccess';
 
 interface Msg {
   /** Server id once known; null for the optimistic local row. */
@@ -85,6 +86,7 @@ const TOOL_LABELS: Record<string, string> = {
 };
 
 export function BuilderChat() {
+  const fileUrl = useFileUrl();
   useModels();
   const { doc, isAgentDirty, isCrewDirty, pendingAlfredApply, previewConversationId } = useBuilder();
   const confirm = useConfirm();
@@ -630,7 +632,7 @@ export function BuilderChat() {
             <span key={f.id} className={styles.pinnedFileChip} title={`${(f.bytes / 1024).toFixed(0)}KB · pinned for the whole chat`}>
               <span className={styles.pinnedFileIcon} aria-hidden>📎</span>
               <a
-                href={chatId !== null ? alfredFileContentUrl(chatId, f.id) : undefined}
+                href={chatId !== null ? fileUrl(alfredFileContentUrl(chatId, f.id)) : undefined}
                 target="_blank"
                 rel="noreferrer"
                 className={styles.pinnedFileName}

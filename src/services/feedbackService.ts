@@ -5,6 +5,7 @@
  */
 
 import type { FeedbackMessage, FeedbackTag, FeedbackStats } from '../types/feedback';
+import { apiFetch } from '../access/apiFetch';
 
 // ─── API Helpers ─────────────────────────────────────────────────────
 
@@ -14,7 +15,7 @@ async function apiRequest<T>(
   baseURL: string
 ): Promise<T> {
   const url = `${baseURL}${endpoint}`;
-  const response = await fetch(url, {
+  const response = await apiFetch(url, {
     ...options,
     headers: {
       'Content-Type': 'application/json',

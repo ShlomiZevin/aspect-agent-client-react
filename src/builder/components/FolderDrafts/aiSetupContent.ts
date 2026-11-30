@@ -190,7 +190,7 @@ Some orientation:
 
 - ./aspect-agent-server/ holds the platform's own source code. That is the real code that runs the agents — read it rather than guessing how something behaves.
 - I am working on the agent "{{AGENT}}". Its current version is ./drafts/{{SLUG}}.json. If that file is not there, pull the agent from the API the way the instructions describe and write it yourself — tell me you did that, but do not send me back to the Builder to create it.
-- My builder id is in ./.lybi/config.json. You need it for the API calls described in the instructions.
+- My builder id, and my personal Lybi link if there is one, are in ./.lybi/config.json. You need them for the API calls described in the instructions. The link is like a password: never copy it into any other file, message or commit.
 
 How we work together:
 

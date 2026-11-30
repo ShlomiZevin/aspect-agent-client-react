@@ -13,13 +13,14 @@ import type {
   ID,
   ProjectDoc,
 } from '../types';
+import { apiFetch } from '../../access/apiFetch';
 
 const BASE_URL =
   (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
   'https://aspect-agent-server-1018338671074.europe-west1.run.app';
 
 async function http<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await apiFetch(`${BASE_URL}${path}`, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
@@ -32,6 +33,14 @@ async function http<T>(path: string, init?: RequestInit): Promise<T> {
   }
   return res.json() as Promise<T>;
 }
+
+/** The conversation is not there any more, or is not this person's. */
+export class ConversationGoneError extends Error {
+  constructor() { super('This conversation no longer exists.'); this.name = 'ConversationGoneError'; }
+}
+
+/** `?ownerUserId=` — who is asking, on calls that carry no body. */
+const asOwner = (ownerUserId?: string) => (ownerUserId ? `?ownerUserId=${encodeURIComponent(ownerUserId)}` : '');
 
 // ─── Live Brain (customer surface + builder preview) ──────────────
 
@@ -409,6 +418,32 @@ export async function deleteProject(args: {
 
 // ─── Project load + bootstrap ─────────────────────────────────────
 
+/** What a customer's page knows about an agent — GET /api/agents/:slug/chat. */
+export interface ChatInfo {
+  name: string;
+  ready: boolean;
+  defaultCrewId: string | null;
+  crews: { id: string; name: string }[];
+  protection: {
+    agentBody: Pick<AgentBody, 'dataProtection' | 'defaultCrewId'>;
+    crewBodies: Record<string, Pick<CrewBody, 'dataProtection'>>;
+  };
+}
+
+/**
+ * null = no such agent. `undefined` = this server does not have the route (no
+ * access lock there): the page reads the project document, as it always did.
+ */
+export async function fetchChatInfo(agentSlug: string): Promise<ChatInfo | null | undefined> {
+  const res = await apiFetch(`${BASE_URL}/api/agents/${encodeURIComponent(agentSlug)}/chat`);
+  if (res.status === 404) {
+    const body = await res.json().catch(() => null) as { code?: string } | null;
+    return body?.code === 'no_agent' ? null : undefined;
+  }
+  if (!res.ok) throw new Error(`fetchChatInfo ${res.status}`);
+  return res.json();
+}
+
 export async function fetchProject(args: {
   agentSlug: string;
   ownerUserId: string;
@@ -417,7 +452,7 @@ export async function fetchProject(args: {
     agentSlug: args.agentSlug,
     ownerUserId: args.ownerUserId,
   });
-  const res = await fetch(`${BASE_URL}/api/builder/projects?${params}`);
+  const res = await apiFetch(`${BASE_URL}/api/builder/projects?${params}`);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`fetchProject ${res.status}`);
   const doc = (await res.json()) as ProjectDoc;
@@ -449,7 +484,7 @@ export interface AgentHead {
 }
 
 export async function fetchAgentHead(agentSlug: string): Promise<AgentHead | null> {
-  const res = await fetch(`${BASE_URL}/api/builder/projects/head?${new URLSearchParams({ agentSlug })}`);
+  const res = await apiFetch(`${BASE_URL}/api/builder/projects/head?${new URLSearchParams({ agentSlug })}`);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`fetchAgentHead ${res.status}`);
   return res.json();
@@ -535,7 +570,7 @@ export async function setAgentViewingApi(agentId: ID, versionId: ID) {
  * to surface the message to the user.
  */
 export async function deleteAgentVersionApi(agentId: ID, versionId: ID): Promise<void> {
-  const res = await fetch(`${BASE_URL}/api/builder/agents/${agentId}/versions/${versionId}`, {
+  const res = await apiFetch(`${BASE_URL}/api/builder/agents/${agentId}/versions/${versionId}`, {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
   });
@@ -633,7 +668,7 @@ export async function setCrewViewingApi(crewId: ID, versionId: ID) {
  * Delete a crew version. Same 409+code semantics as the agent variant.
  */
 export async function deleteCrewVersionApi(crewId: ID, versionId: ID): Promise<void> {
-  const res = await fetch(`${BASE_URL}/api/builder/crews/${crewId}/versions/${versionId}`, {
+  const res = await apiFetch(`${BASE_URL}/api/builder/crews/${crewId}/versions/${versionId}`, {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
   });
@@ -690,8 +725,9 @@ export async function renameConversation(args: {
   agentSlug: string;
   conversationId: number;
   name: string;
+  ownerUserId?: string;
 }): Promise<void> {
-  await http(`/api/agents/${args.agentSlug}/conversations/${args.conversationId}`, {
+  await http(`/api/agents/${args.agentSlug}/conversations/${args.conversationId}${asOwner(args.ownerUserId)}`, {
     method: 'PATCH',
     body: JSON.stringify({ name: args.name }),
   });
@@ -852,10 +888,13 @@ export async function getAddonRun(args: { agentSlug: string; runId: string }): P
 export async function fetchConversationMessages(args: {
   agentSlug: string;
   conversationId: number;
+  /** A customer page says who is asking; the Builder's session says it for the Builder. */
+  ownerUserId?: string;
 }): Promise<ConversationMessage[]> {
-  const res = await http<{ messages: ConversationMessage[] }>(
-    `/api/agents/${args.agentSlug}/conversations/${args.conversationId}/messages`,
+  const res = await http<{ messages: ConversationMessage[]; code?: string }>(
+    `/api/agents/${args.agentSlug}/conversations/${args.conversationId}/messages${asOwner(args.ownerUserId)}`,
   );
+  if (res.code === 'conversation_not_found') throw new ConversationGoneError();
   return res.messages;
 }
 
@@ -930,8 +969,9 @@ export async function exportConversation(args: {
 export async function deleteConversation(args: {
   agentSlug: string;
   conversationId: number;
+  ownerUserId?: string;
 }): Promise<void> {
-  await httpDelete(`/api/agents/${args.agentSlug}/conversations/${args.conversationId}`);
+  await httpDelete(`/api/agents/${args.agentSlug}/conversations/${args.conversationId}${asOwner(args.ownerUserId)}`);
 }
 
 /** `alsoMessageIds`: the other half of the turn — one operation on the server (#1029). */
@@ -941,9 +981,10 @@ export async function deleteMessage(args: {
   messageId: number;
   alsoMessageIds?: number[];
   fromHereDown?: boolean;
+  ownerUserId?: string;
 }): Promise<void> {
   await httpDelete(
-    `/api/agents/${args.agentSlug}/conversations/${args.conversationId}/messages/${args.messageId}`,
+    `/api/agents/${args.agentSlug}/conversations/${args.conversationId}/messages/${args.messageId}${asOwner(args.ownerUserId)}`,
     { fromHereDown: !!args.fromHereDown, alsoMessageIds: args.alsoMessageIds ?? [] },
   );
 }
@@ -1612,7 +1653,7 @@ export function runtimeMessageStream(args: {
    *  Absent → the full stream (Builder, /live, embed). */
   surface?: 'go';
 }): Promise<Response> {
-  return fetch(
+  return apiFetch(
     `${BASE_URL}/api/agents/${args.agentSlug}/conversations/${args.conversationId}/messages`,
     {
       method: 'POST',
@@ -1822,7 +1863,7 @@ export function alfredMessageStream(args: {
   /** The on-screen working copies — Alfred talks about the DRAFT. */
   workingBodies?: ApplyWorkingBodies;
 }): Promise<Response> {
-  return fetch(
+  return apiFetch(
     `${BASE_URL}/api/builder/alfred/chats/${args.chatId}/messages`,
     {
       method:  'POST',
@@ -1892,7 +1933,7 @@ export async function uploadAlfredFile(args: {
 }): Promise<{ file: AlfredPinnedFile; files: AlfredPinnedFile[] }> {
   const form = new FormData();
   form.append('file', args.file);
-  const res = await fetch(`${BASE_URL}/api/builder/alfred/chats/${args.chatId}/files`, {
+  const res = await apiFetch(`${BASE_URL}/api/builder/alfred/chats/${args.chatId}/files`, {
     method: 'POST',
     body: form,
   });
@@ -1934,7 +1975,7 @@ export async function listSpecFiles(agentId: string): Promise<SpecFile[]> {
 export async function uploadSpecFile(agentId: string, file: File): Promise<SpecFile> {
   const form = new FormData();
   form.append('file', file);
-  const res = await fetch(`${BASE_URL}/api/builder/agents/${encodeURIComponent(agentId)}/spec-files`, {
+  const res = await apiFetch(`${BASE_URL}/api/builder/agents/${encodeURIComponent(agentId)}/spec-files`, {
     method: 'POST',
     body: form,
   });
@@ -1966,7 +2007,7 @@ export async function saveTkbNotes(agentId: string, enumId: string, notes: strin
 export async function uploadTkbFile(agentId: string, enumId: string, file: File): Promise<SpecFile> {
   const form = new FormData();
   form.append('file', file);
-  const res = await fetch(
+  const res = await apiFetch(
     `${BASE_URL}/api/builder/agents/${encodeURIComponent(agentId)}/tkb/${encodeURIComponent(enumId)}/files`,
     { method: 'POST', body: form },
   );

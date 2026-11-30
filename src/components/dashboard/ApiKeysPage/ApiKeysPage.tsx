@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import styles from './ApiKeysPage.module.css';
+import { apiFetch } from '../../../access/apiFetch';
 
 interface Props {
   baseURL?: string;
@@ -63,7 +64,7 @@ export function ApiKeysPage({ baseURL = '', embedded = false }: Props) {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${baseURL}/api/admin/provider-config`);
+      const res = await apiFetch(`${baseURL}/api/admin/provider-config`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setConfigs(await res.json());
     } catch (e: unknown) {
@@ -91,7 +92,7 @@ export function ApiKeysPage({ baseURL = '', embedded = false }: Props) {
     setSaving(true);
     setSaveError(null);
     try {
-      const res = await fetch(`${baseURL}/api/admin/provider-config/${key}`, {
+      const res = await apiFetch(`${baseURL}/api/admin/provider-config/${key}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ value: editValue }),
@@ -113,7 +114,7 @@ export function ApiKeysPage({ baseURL = '', embedded = false }: Props) {
   const deleteOverride = async (key: string) => {
     if (!confirm(`Remove DB override for "${KEY_LABELS[key] || key}"? Will fall back to env var.`)) return;
     try {
-      const res = await fetch(`${baseURL}/api/admin/provider-config/${key}`, { method: 'DELETE' });
+      const res = await apiFetch(`${baseURL}/api/admin/provider-config/${key}`, { method: 'DELETE' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       await load();
     } catch (e: unknown) {

@@ -1,0 +1,167 @@
+/* "My AI link". Built from the Builder's own tokens (styles/variables.css),
+   the same anatomy as the cards of "Work with your AI". The one strong colour
+   is on Copy link. */
+
+.box {
+  padding: 16px;
+  border: 2px solid var(--primary-color, #2563eb);
+  border-radius: var(--radius-md, 12px);
+  background: var(--surface, #fff);
+}
+
+.title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary, #1a202c);
+}
+
+.lead {
+  margin: 4px 0 12px;
+  font-size: var(--font-size-sm, 13px);
+  line-height: 1.5;
+  color: var(--text-secondary, #64748b);
+}
+
+.linkRow {
+  display: flex;
+  min-width: 0;
+}
+
+.link {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-inline-end: none;
+  border-radius: var(--radius-sm, 8px) 0 0 var(--radius-sm, 8px);
+  background: var(--surface-light, #f0f2f5);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--font-size-xs, 12px);
+  line-height: 1.5;
+  color: var(--text-primary, #1a202c);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: all;
+}
+
+.copyMain,
+.copy {
+  position: relative;
+  flex-shrink: 0;
+  font: inherit;
+  font-size: var(--font-size-sm, 13px);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.copyMain {
+  padding: 0 18px;
+  border: 1px solid var(--primary-color, #2563eb);
+  border-radius: 0 var(--radius-sm, 8px) var(--radius-sm, 8px) 0;
+  background: var(--primary-color, #2563eb);
+  color: #fff;
+}
+
+.copyMain:hover:not(:disabled) {
+  background: var(--primary-hover, #1d4ed8);
+}
+
+.copy {
+  padding: 7px 12px;
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--surface, #fff);
+  color: var(--primary-color, #2563eb);
+}
+
+.copy:hover:not(:disabled) {
+  background: var(--surface-light, #f0f2f5);
+}
+
+.copyMain:disabled,
+.copy:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.hidden { visibility: hidden; }
+
+.over,
+.hiddenOver {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.hiddenOver { visibility: hidden; }
+
+.yours {
+  margin: 8px 0 0;
+  font-size: var(--font-size-xs, 12px);
+  line-height: 1.5;
+  color: var(--text-secondary, #64748b);
+}
+
+.yours b {
+  color: color-mix(in srgb, var(--warning-color, #f59e0b) 70%, #000);
+}
+
+.steps {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border, #e2e8f0);
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border, #e2e8f0);
+}
+
+.stepText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--font-size-xs, 12px);
+  line-height: 1.5;
+  color: var(--text-secondary, #64748b);
+}
+
+.stepText b {
+  font-size: var(--font-size-sm, 13px);
+  color: var(--text-primary, #1a202c);
+}
+
+/* Fixed height: a question or an error swaps in where the state was. */
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  margin-top: 6px;
+  font-size: var(--font-size-xs, 12px);
+  color: var(--text-muted, #94a3b8);
+}
+
+.foot span { flex: 1; }
+
+.text {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--primary-color, #2563eb);
+  cursor: pointer;
+}
+
+.text:disabled { opacity: 0.5; cursor: default; }
+
+.error { color: var(--error-color, #ef4444); }

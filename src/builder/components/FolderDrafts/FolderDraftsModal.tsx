@@ -36,6 +36,9 @@ import {
   chosenTool, MCP_NOTE, MCP_URL, rememberTool, STARTING_PROMPT, STEPS, TIPS, TOOLS,
   type WizardTool,
 } from './aiSetupContent';
+import { MyAiLink } from '../../../access/MyAiLink';
+import { getMyLink } from '../../../access/myLink';
+import { useAccess } from '../../../access/useAccess';
 import styles from './FolderDraftsModal.module.css';
 
 interface Props {
@@ -94,6 +97,8 @@ const IconTools = () => (
 
 export function FolderDraftsModal({ open, onClose }: Props) {
   const { doc } = useBuilder();
+  const { mode, me } = useAccess();
+  const locked = mode === 'on' || mode === 'report';
   const agent = doc.agents[0];
   const slug  = agent?.slug || '';
 
@@ -162,6 +167,7 @@ export function FolderDraftsModal({ open, onClose }: Props) {
     // folder must not be left without the agent it is for.
     if (slug) await ensureFolderDraft(handle, slug, doc);
 
+    const link = me ? (await getMyLink()).link : null;
     const bundle = await fetchAiBundle();
     const shipped = bundle.files.find(f => f.path.endsWith('AGENT_BUILDING_INSTRUCTIONS.md'));
     const files = [
@@ -169,7 +175,7 @@ export function FolderDraftsModal({ open, onClose }: Props) {
       // files by exactly these names.
       ...bundle.files.map(f => ({ path: `aspect-agent-server/${f.path}`, content: f.content })),
       { path: tool.filename, content: shipped?.content ?? INSTRUCTIONS },
-      { path: '.lybi/config.json', content: JSON.stringify({ ownerUserId: owner }, null, 2) },
+      { path: '.lybi/config.json', content: JSON.stringify({ ownerUserId: owner, ...(link ? { link } : {}) }, null, 2) },
     ];
 
     await writeBundle(handle, files, bundle.version,
@@ -241,6 +247,10 @@ export function FolderDraftsModal({ open, onClose }: Props) {
       title="Work with your AI"
       width={640}
     >
+      {/* Each person's own link — it needs no folder and no special browser,
+          so it stands above both. */}
+      {locked && <MyAiLink />}
+      {locked && <div className={styles.or}><span>or work from a folder on your computer</span></div>}
       {!isSupported() ? (
         <p className={styles.p}>
           This needs Chrome or Edge — they are the only browsers that let a page
@@ -254,7 +264,7 @@ export function FolderDraftsModal({ open, onClose }: Props) {
               the folder — its state, its message line, its setup — then
               follows as one uninterrupted group under a single "or", instead
               of the link card splitting the folder story in two. */}
-          <section className={`${styles.card} ${styles.cardLink}`}>
+          {!locked && <section className={`${styles.card} ${styles.cardLink}`}>
             <span className={`${styles.cardIcon} ${styles.iconPrimary}`} aria-hidden="true">
               <IconLink />
             </span>
@@ -270,9 +280,9 @@ export function FolderDraftsModal({ open, onClose }: Props) {
                 </button>
               </div>
             </div>
-          </section>
+          </section>}
 
-          <div className={styles.or}><span>or work from a folder on your computer</span></div>
+          {!locked && <div className={styles.or}><span>or work from a folder on your computer</span></div>}
 
           <section className={cardClass}>
             <span className={`${styles.cardIcon} ${statusIcon}`} aria-hidden="true">

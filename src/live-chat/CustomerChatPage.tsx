@@ -13,17 +13,23 @@
  * the user's externalId as the conversation owner, so their chats
  * appear under their user in the admin drill-down.
  *
- * Demo-grade auth by design: session in localStorage, no tokens.
+ * Where the server has the access lock, every call carries the customer's
+ * token (POST /api/auth/login gave it). A page without one — signed in before
+ * there were tokens, or an old one — asks for it by itself, with the name and
+ * phone it keeps; the customer sees nothing.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   clearSession,
   getSession,
   login,
+  renewToken,
   type AgentAuthSession,
 } from '../services/agentAuthService';
+import { setCustomerAuth } from '../access/apiFetch';
+import { loadAccess } from '../access/store';
 import { I18N, dirOf, type Lang } from './i18n';
 import { LiveChatPage } from './LiveChatPage';
 import './liveChat.css';
@@ -45,7 +51,7 @@ export function CustomerChatPage() {
   const [session, setSessionState] = useState<AgentAuthSession | null>(() => getSession(slug));
   const [name, setName] = useState('');
   const [pass, setPass] = useState('');
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<'details' | 'account' | null>(null);
   const [busy, setBusy] = useState(false);
 
   const lang = storedLang();
@@ -66,12 +72,12 @@ export function CustomerChatPage() {
     e.preventDefault();
     if (busy || !name.trim() || !pass.trim()) return;
     setBusy(true);
-    setError(false);
+    setError(null);
     try {
       const s = await login(slug, name.trim(), pass.trim());
       setSessionState(s);
     } catch {
-      setError(true);
+      setError('details');
     } finally {
       setBusy(false);
     }
@@ -83,6 +89,31 @@ export function CustomerChatPage() {
     setName('');
     setPass('');
   };
+
+  // The calls of this page prove who the customer is (src/access/apiFetch.ts).
+  // A layout effect: in place before the chat below makes its first call.
+  const userId = session?.userId;
+  useLayoutEffect(() => {
+    if (!userId) return;
+    let asking: Promise<boolean> | null = null;
+    const refresh = () => {
+      asking = asking ?? renewToken(slug).then(t => !!t, () => false).finally(() => { asking = null; });
+      return asking;
+    };
+    setCustomerAuth({
+      getToken: () => getSession(slug)?.token ?? null,
+      refresh,
+      onLost: why => {
+        clearSession(slug);
+        setSessionState(null);
+        setError(why === 'account_not_found' ? 'account' : 'details');
+      },
+    });
+    // Ready before it is asked for: the day the server starts asking, this
+    // page already has it. Nothing where there is no lock.
+    if (!getSession(slug)?.token) void loadAccess().then(mode => { if (mode !== 'off') void refresh(); });
+    return () => setCustomerAuth(null);
+  }, [slug, userId]);
 
   if (session) {
     return (
@@ -128,7 +159,7 @@ export function CustomerChatPage() {
               autoComplete="current-password"
             />
           </div>
-          {error && <div className="login-error">{t.loginError}</div>}
+          {error && <div className="login-error">{error === 'account' ? t.accountGone : t.loginError}</div>}
           <button
             type="submit"
             className="btn primary login-btn"

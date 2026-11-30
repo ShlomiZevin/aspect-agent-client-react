@@ -36,6 +36,9 @@ import {
 import { emptyProject } from '../builder/state/BuilderContext';
 import { Modal } from '../builder/components/Modal/Modal';
 import { ConfirmProvider, useConfirm } from '../builder/components/Confirm/Confirm';
+import { MyAiLink } from '../access/MyAiLink';
+import { PersonMenu } from '../access/PersonMenu';
+import { useAccess } from '../access/useAccess';
 import styles from './BuilderHomePage.module.css';
 
 const OWNER_KEY = 'builder:ownerUserId';
@@ -148,6 +151,8 @@ function HomeContent() {
   // Current folder we're inside (null = top level).
   const [openWorkspaceId, setOpenWorkspaceId] = useState<string | null>(null);
 
+  const { mode } = useAccess();
+  const [aiLinkOpen, setAiLinkOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [wsCreateOpen, setWsCreateOpen]         = useState(false);
   const [wsRenameTarget, setWsRenameTarget]     = useState<WorkspaceItem | null>(null);
@@ -419,6 +424,13 @@ function HomeContent() {
         <header className={styles.header}>
           <h1 className={styles.title}><span aria-hidden>🛠</span> Your agents</h1>
           <div className={styles.headerActions}>
+            {(mode === 'on' || mode === 'report') && (
+              <button type="button" className={styles.secondaryBtn} onClick={() => setAiLinkOpen(true)}>🤖 My AI link</button>
+            )}
+            <PersonMenu />
+            <Modal open={aiLinkOpen} onClose={() => setAiLinkOpen(false)} title="Work with your AI" width={640}>
+              <MyAiLink />
+            </Modal>
             {tab === 'live' && (
               <button type="button" className={styles.secondaryBtn} onClick={() => setWsCreateOpen(true)}>
                 {KIND_ICON[createFolderKind]} New {KIND_LABEL[createFolderKind].toLowerCase()}

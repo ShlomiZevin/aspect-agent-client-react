@@ -14,6 +14,7 @@ import type {
   CrewExportResponse
 } from '../types/crew';
 import type { TransitionLogicConfig } from '../types/chat';
+import { apiFetch } from '../access/apiFetch';
 
 /**
  * Get all crew members for an agent
@@ -27,7 +28,7 @@ export async function getAgentCrew(
   baseURL: string
 ): Promise<CrewMember[]> {
   try {
-    const response = await fetch(`${baseURL}/api/agents/${encodeURIComponent(agentName)}/crew`);
+    const response = await apiFetch(`${baseURL}/api/agents/${encodeURIComponent(agentName)}/crew`);
 
     if (!response.ok) {
       throw new Error(`Failed to fetch crew: ${response.statusText}`);
@@ -59,7 +60,7 @@ export async function getCrewMember(
   baseURL: string
 ): Promise<CrewMemberConfig | null> {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${baseURL}/api/agents/${encodeURIComponent(agentName)}/crew-members/${encodeURIComponent(crewName)}`
     );
 
@@ -92,7 +93,7 @@ export async function createCrewMember(
   baseURL: string
 ): Promise<CrewMemberConfig | null> {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${baseURL}/api/agents/${encodeURIComponent(agentName)}/crew-members`,
       {
         method: 'POST',
@@ -132,7 +133,7 @@ export async function updateCrewMember(
   baseURL: string
 ): Promise<CrewMemberConfig | null> {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${baseURL}/api/agents/${encodeURIComponent(agentName)}/crew-members/${encodeURIComponent(crewName)}`,
       {
         method: 'PATCH',
@@ -170,7 +171,7 @@ export async function deleteCrewMember(
   baseURL: string
 ): Promise<boolean> {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${baseURL}/api/agents/${encodeURIComponent(agentName)}/crew-members/${encodeURIComponent(crewName)}`,
       {
         method: 'DELETE'
@@ -202,7 +203,7 @@ export async function generateCrewMember(
   baseURL: string
 ): Promise<CrewGenerateResponse> {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${baseURL}/api/agents/${encodeURIComponent(agentName)}/crew-members/generate`,
       {
         method: 'POST',
@@ -249,7 +250,7 @@ export async function getCrewTransitionLogic(
   baseURL: string
 ): Promise<TransitionLogicConfig | null> {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${baseURL}/api/agents/${encodeURIComponent(agentName)}/crew-members/${encodeURIComponent(crewName)}/transition-logic`
     );
 
@@ -279,7 +280,7 @@ export async function exportCrewMember(
   baseURL: string
 ): Promise<CrewExportResponse> {
   try {
-    const response = await fetch(
+    const response = await apiFetch(
       `${baseURL}/api/agents/${encodeURIComponent(agentName)}/crew-members/${encodeURIComponent(crewName)}/export`,
       {
         method: 'POST'

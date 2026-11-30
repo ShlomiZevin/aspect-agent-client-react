@@ -11,13 +11,14 @@
  */
 
 import type { AgentTrigger } from '../types';
+import { apiFetch } from '../../access/apiFetch';
 
 const BASE_URL =
   (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
   'https://aspect-agent-server-1018338671074.europe-west1.run.app';
 
 async function http<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await apiFetch(`${BASE_URL}${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) },
   });
@@ -288,7 +289,7 @@ export async function testFire(args: {
   onEvent: (ev: { type: string; [k: string]: unknown }) => void;
   signal?: AbortSignal;
 }): Promise<void> {
-  const res = await fetch(
+  const res = await apiFetch(
     `${BASE_URL}/api/agents/${args.agentSlug}/conversations/${args.conversationId}/proactive`,
     {
       method: 'POST',

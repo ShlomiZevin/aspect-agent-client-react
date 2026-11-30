@@ -35,7 +35,8 @@ import type {
   ProjectDoc,
   TalkerConfig,
 } from '../types';
-import { clearDraft, loadDraft, saveDraft, normalizeMainStepFlags } from './draftStorage';
+import { clearDraft, isUnsent, loadDraft, markUnsent, saveDraft, normalizeMainStepFlags } from './draftStorage';
+import { hasHeldWrites, subscribeAccess } from '../../access/store';
 import {
   deleteDraft, draftModifiedAt, isSupported as folderSupported, readDraft,
   rememberedFolder, writeDraft,
@@ -925,8 +926,17 @@ export function BuilderProvider({ agentSlug, ownerUserId, initialDoc, children }
   // other browsers/users with no way to refetch.
   const [doc, setDoc] = useState<ProjectDoc>(() => {
     const draft = loadDraft(agentSlug);
+    // Closed while a save was still waiting for sign-in: the draft's content
+    // over the server's versions, so it shows as what it is — unsaved.
+    if (draft && isUnsent(agentSlug)) return mergeFolderContent(initialDoc, draft);
     return draft && draftHasUnsavedWork(draft) ? draft : initialDoc;
   });
+
+  // See markUnsent: kept in step with the saves waiting on this page.
+  useEffect(() => {
+    markUnsent(agentSlug, hasHeldWrites());
+    return subscribeAccess(() => markUnsent(agentSlug, hasHeldWrites()));
+  }, [agentSlug]);
 
   // Mirror `doc` in a ref so mutations can compute the next state
   // synchronously from the current state, *before* calling setDoc.

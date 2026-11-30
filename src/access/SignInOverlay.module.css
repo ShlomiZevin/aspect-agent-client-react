@@ -1,0 +1,32 @@
+/* Stand-in look — see SignInOverlay.tsx. */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.card {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px 28px 14px;
+  border-radius: 12px;
+  background: #fff;
+  text-align: center;
+  outline: none;
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.sub {
+  margin: 0 0 18px;
+  font-size: 14px;
+  color: #475569;
+}
