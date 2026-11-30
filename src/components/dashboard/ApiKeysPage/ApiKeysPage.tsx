@@ -31,7 +31,20 @@ const KEY_LABELS: Record<string, string> = {
   zolstock_openai_api_key: 'ZolStock — OpenAI (Talking)',
   superhist_anthropic_api_key: 'SuperHist — Anthropic (Thinking)',
   superhist_openai_api_key: 'SuperHist — OpenAI (Talking)',
+  thestock_anthropic_api_key: 'TheStock — Anthropic (Thinking)',
+  thestock_openai_api_key: 'TheStock — OpenAI (Talking)',
+  hypertoy_anthropic_api_key: 'HyperToy — Anthropic (Thinking)',
+  hypertoy_openai_api_key: 'HyperToy — OpenAI (Talking)',
+  tevanaot_anthropic_api_key: 'Teva Naot — Anthropic (Thinking)',
+  tevanaot_openai_api_key: 'Teva Naot — OpenAI (Talking)',
+  zer4u_anthropic_api_key: 'Zer4U — Anthropic (Thinking)',
+  zer4u_openai_api_key: 'Zer4U — OpenAI (Talking)',
+  realestate_anthropic_api_key: 'Real Estate — Anthropic (Thinking)',
+  realestate_openai_api_key: 'Real Estate — OpenAI (Talking)',
 };
+
+// Must match PER_CUSTOMER_SCOPES in the server's provider-config.service.js.
+const PER_CUSTOMER_SCOPES = ['zolstock', 'superhist', 'thestock', 'hypertoy', 'tevanaot', 'zer4u', 'realestate'];
 
 const KEY_GROUPS = [
   { label: 'OpenAI', keys: ['openai_api_key', 'openai_admin_api_key', 'openai_org_id', 'openai_project_id'] },
@@ -39,7 +52,7 @@ const KEY_GROUPS = [
   { label: 'Google', keys: ['gemini_api_key', 'gcp_billing_project_id', 'gcp_billing_dataset', 'gcp_billing_service_account_json'] },
   {
     label: 'Per-Customer',
-    keys: ['zolstock_anthropic_api_key', 'zolstock_openai_api_key', 'superhist_anthropic_api_key', 'superhist_openai_api_key'],
+    keys: PER_CUSTOMER_SCOPES.flatMap(scope => [`${scope}_anthropic_api_key`, `${scope}_openai_api_key`]),
   },
 ];
 
