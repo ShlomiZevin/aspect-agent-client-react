@@ -42,6 +42,8 @@ export interface AccessState {
   heldWrites: number;
   /** The server could not check the sign-in; calls wait and retry by themselves. */
   unavailable: boolean;
+  /** Something of this page has been read: there is a page to stand over. */
+  loaded: boolean;
 }
 
 // What this browser last learnt, so a page's very first calls already carry
@@ -61,7 +63,7 @@ function rememberMode(mode: AccessMode): void {
 }
 
 let state: AccessState = {
-  mode: lastMode(), clientId: '', me: null, need: null, refusedEmail: null, heldReads: 0, heldWrites: 0, unavailable: false,
+  mode: lastMode(), clientId: '', me: null, need: null, refusedEmail: null, heldReads: 0, heldWrites: 0, unavailable: false, loaded: false,
 };
 const listeners = new Set<() => void>();
 

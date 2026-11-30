@@ -427,7 +427,6 @@ function HomeContent() {
             {(mode === 'on' || mode === 'report') && (
               <button type="button" className={styles.secondaryBtn} onClick={() => setAiLinkOpen(true)}>🤖 My AI link</button>
             )}
-            <PersonMenu />
             <Modal open={aiLinkOpen} onClose={() => setAiLinkOpen(false)} title="Work with your AI" width={640}>
               <MyAiLink />
             </Modal>
@@ -439,6 +438,7 @@ function HomeContent() {
             <button type="button" className={styles.primaryBtn} onClick={() => setCreateOpen(true)}>
               + New agent
             </button>
+            <PersonMenu />
           </div>
         </header>
 

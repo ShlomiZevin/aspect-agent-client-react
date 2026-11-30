@@ -11,7 +11,7 @@ import { useAccess } from './useAccess';
 import styles from './PersonMenu.module.css';
 
 export function PersonMenu() {
-  const { me } = useAccess();
+  const { me, mode } = useAccess();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
@@ -27,7 +27,8 @@ export function PersonMenu() {
     };
   }, [open]);
 
-  if (!me) return null;
+  // Its room is kept where there is a sign-in, so signing in moves nothing beside it.
+  if (!me) return mode === 'on' || mode === 'report' ? <span className={styles.room} aria-hidden /> : null;
 
   const everywhere = async () => {
     setOpen(false);

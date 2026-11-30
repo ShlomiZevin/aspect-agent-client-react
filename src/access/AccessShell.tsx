@@ -8,7 +8,7 @@
  * is all.
  */
 
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { loadAccess, loadMe } from './store';
 import { watchOtherTabs } from './apiFetch';
 import { useAccess } from './useAccess';
@@ -16,7 +16,15 @@ import { SignInOverlay } from './SignInOverlay';
 import { SignInReminder } from './SignInReminder';
 
 export function AccessShell({ children }: { children: ReactNode }) {
-  const { mode, me, need } = useAccess();
+  const { mode, me, need, unavailable } = useAccess();
+
+  // A blink of the server is not worth a window over the page.
+  const [waitedLong, setWaitedLong] = useState(false);
+  useEffect(() => {
+    if (!unavailable) return;
+    const t = window.setTimeout(() => setWaitedLong(true), 4000);
+    return () => { window.clearTimeout(t); setWaitedLong(false); };
+  }, [unavailable]);
 
   useEffect(() => {
     void loadAccess().then(m => {
@@ -29,8 +37,8 @@ export function AccessShell({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
-      {need !== null && <SignInOverlay />}
-      {need === null && (mode === 'report' || mode === 'on') && <SignInReminder signedIn={me !== null} />}
+      {(need !== null || waitedLong) && <SignInOverlay />}
+      {need === null && !waitedLong && (mode === 'report' || mode === 'on') && <SignInReminder signedIn={me !== null} />}
     </>
   );
 }

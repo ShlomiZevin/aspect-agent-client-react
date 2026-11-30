@@ -1,32 +1,146 @@
-/* Stand-in look — see SignInOverlay.tsx. */
+/* Over the open page: one plain card for every state. Same surface, radius
+   and shadow as the Builder's Modal, above everything on the page. */
 .scrim {
   position: fixed;
   inset: 0;
   z-index: 100000;
   display: grid;
   place-items: center;
-  padding: 16px;
-  background: rgba(15, 23, 42, 0.35);
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.38);
 }
 
 .card {
   width: 100%;
-  max-width: 420px;
-  padding: 28px 28px 14px;
+  max-width: 560px;
+  max-height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 40px 40px 26px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--bg-surface, #fff);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
   text-align: center;
   outline: none;
 }
 
+/* Two lines of room: a long address must not make the card taller than
+   "Sign in to keep going" did. */
 .title {
-  margin: 0 0 8px;
-  font-size: 18px;
+  display: grid;
+  place-items: center;
+  min-height: 64px;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+  color: var(--text-primary, #111827);
   overflow-wrap: anywhere;
 }
 
-.sub {
-  margin: 0 0 18px;
-  font-size: 14px;
-  color: #475569;
+.text {
+  box-sizing: border-box;
+  min-height: 67px;
+  margin: 14px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-color, #e5e7eb);
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--text-secondary, #4b5563);
+}
+
+/* Google's button, its message line, or the spinner: the same room. */
+.action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 70px;
+  margin-top: 22px;
+}
+
+.spinner {
+  width: 28px;
+  height: 28px;
+  margin-top: 8px;
+  border: 3px solid var(--border-color, #e5e7eb);
+  border-top-color: #6366f1;
+  border-radius: 50%;
+  animation: turn 0.9s linear infinite;
+}
+
+@keyframes turn {
+  to { transform: rotate(360deg); }
+}
+
+/* ── The first screen ─────────────────────────────────────────────── */
+
+.first {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 24px;
+  background:
+    radial-gradient(60vw 46vw at 84% 14%, rgba(236, 160, 190, 0.28), transparent 62%),
+    radial-gradient(70vw 50vw at -6% 78%, rgba(150, 90, 220, 0.42), transparent 62%),
+    radial-gradient(80vw 60vw at 60% 120%, rgba(120, 60, 180, 0.4), transparent 60%),
+    #2a0530;
+}
+
+/* Our spiral, as the light in the room. */
+.sweep {
+  position: absolute;
+  top: -22vmin;
+  right: -16vmin;
+  width: 92vmin;
+  height: 92vmin;
+  opacity: 0.3;
+  filter: blur(3px);
+  pointer-events: none;
+}
+
+.firstBox {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 560px;
+  text-align: center;
+  outline: none;
+}
+
+.mark {
+  width: 128px;
+  height: 128px;
+  filter: brightness(1.45);
+}
+
+.name {
+  margin: 20px 0 0;
+  font-size: clamp(38px, 6vw, 60px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  color: #fdf5ee;
+}
+
+.firstText {
+  min-height: 54px;
+  margin: 12px 0 26px;
+  font-size: 20px;
+  line-height: 27px;
+  color: #f3e9f5;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 3s; }
+}
+
+@media (max-width: 560px) {
+  .card { padding: 28px 22px 18px; }
+  .title { font-size: 20px; line-height: 28px; }
 }

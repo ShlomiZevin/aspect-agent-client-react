@@ -1,4 +1,6 @@
 .box {
+  position: relative;
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -21,4 +23,26 @@
   line-height: 18px;
   text-align: center;
   color: var(--text-secondary, #64748b);
+}
+
+.dark .note {
+  color: #f3e9f5;
+}
+
+.noteNone { display: none; }
+
+.noteOver {
+  position: absolute;
+  bottom: calc(100% + 16px);
+  left: 50%;
+  width: max-content;
+  max-width: 320px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #1f2937;
+  font-size: 12px;
+  line-height: 18px;
+  color: #fff;
+  transform: translateX(-50%);
 }

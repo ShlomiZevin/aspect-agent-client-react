@@ -40,6 +40,13 @@ export function setCustomerAuth(auth: CustomerAuth | null): void { customer = au
 export const renewCustomer = async (): Promise<boolean> => (customer ? customer.refresh() : false);
 
 const STAFF_PAGE = /^\/(?:builder|hq|lybi\/hq)(?:\/|$)|^\/[^/]+\/(?:builder|dashboard)(?:\/|$)/;
+// Read by every page whoever looks at it (the board, its notices): not a sign that THIS page has loaded.
+const SHARED = /^\/api\/(?:access|models|tasks|assignees|notifications|comments|board|agenda-comments|doc-comments|page-comments)(?:\/|$)/;
+function markLoaded(url: string): void {
+  if (getAccess().loaded) return;
+  try { if (!SHARED.test(new URL(url, window.location.href).pathname)) setAccess({ loaded: true }); } catch { /* not an address */ }
+}
+
 /** A page with AccessShell around it: the only ones where sign-in can open, so the only ones where a call may wait for it. */
 export const onStaffPage = (): boolean => STAFF_PAGE.test(window.location.pathname);
 
@@ -164,7 +171,11 @@ async function sendHeld(url: string, init: RequestInit | undefined, first: Refus
       continue;
     }
     const refusal = await refusalOf(res);
-    if (!refusal) { setAccess({ unavailable: false }); return res; }
+    if (!refusal) {
+      setAccess({ unavailable: false });
+      if (res.ok) markLoaded(url);
+      return res;
+    }
     held = refusal;
   }
 }
@@ -263,6 +274,7 @@ export async function apiFetch(url: string, init?: RequestInit): Promise<Respons
 async function answer(url: string, init: RequestInit | undefined, elsewhere: boolean, call?: { no: number; decided: () => void }): Promise<Response> {
   const res = await fetch(url, withAuth(init));
   const refusal = await refusalOf(res);
+  if (!refusal && res.ok && !elsewhere) markLoaded(url);
   if (!refusal || elsewhere) return res;
 
   setAccessRoot(url);

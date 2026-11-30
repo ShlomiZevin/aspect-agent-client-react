@@ -84,7 +84,7 @@ export function TopBar({ back, place }: TopBarProps = {}) {
   }, [folderOpen]);
   // A folder set up before personal links (or before this one) holds an
   // address that no longer works for its assistant: keep it current, quietly.
-  const { me } = useAccess();
+  const { me, mode } = useAccess();
   useEffect(() => {
     if (!me || !folderSupported()) return;
     let cancelled = false;
@@ -163,7 +163,7 @@ export function TopBar({ back, place }: TopBarProps = {}) {
             ? `${aiLabel} on your computer — the folder your draft is saved to`
             : 'Build agents by talking to Claude Code or Codex on your own computer'}
       >
-        🤖 {aiLabel ?? (me ? 'My AI link' : 'Connect my AI')}
+        🤖 {aiLabel ?? (mode === 'on' || mode === 'report' ? 'My AI link' : 'Connect my AI')}
         {filesStale && <span className={styles.aiDot} aria-label="Files out of date" />}
       </button>
       <button

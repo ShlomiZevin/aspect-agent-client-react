@@ -4,6 +4,12 @@
   display: inline-flex;
 }
 
+.room {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+}
+
 .btn {
   width: 28px;
   height: 28px;

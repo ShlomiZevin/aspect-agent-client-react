@@ -1,10 +1,9 @@
 /**
- * A word before it is needed, floating over a corner so nothing moves:
+ * A word before it is needed: a bar floating over the bottom of the page, so
+ * nothing on it moves and nothing of the top bar is covered.
  *   - before the lock is turned on (report): sign in now, or later;
  *   - the last day of a sign-in: the same, so it does not end mid-edit.
  * "Later" keeps quiet until tomorrow.
- *
- * STAND-IN LOOK: waiting for a pick of the design.
  */
 
 import { useEffect, useState } from 'react';
@@ -34,11 +33,13 @@ export function SignInReminder({ signedIn }: { signedIn: boolean }) {
     setLater(true);
   };
   return (
-    <aside className={styles.card} data-testid="sign-in-reminder">
-      <b>{ending ? 'Your sign-in ends today' : 'Soon the Builder will ask you to sign in'}</b>
-      <span>{ending ? 'Sign in again now, and it won’t stop you later.' : 'Sign in now, it takes a few seconds.'}</span>
-      <GoogleButton width={240} />
-      <button type="button" onClick={onLater}>Later</button>
+    <aside className={styles.bar} data-testid="sign-in-reminder">
+      <div className={styles.text}>
+        <b>{ending ? 'Your sign-in ends today' : 'Soon the Builder will ask you to sign in'}</b>
+        <span>{ending ? 'Sign in again now, and it won’t stop you later' : 'Sign in now, it takes a few seconds'}</span>
+      </div>
+      <GoogleButton width={230} compact />
+      <button type="button" className={styles.later} onClick={onLater}>Later</button>
     </aside>
   );
 }
