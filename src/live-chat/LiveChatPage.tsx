@@ -248,9 +248,9 @@ export function LiveChatPage({ restricted = false, ownerUserIdOverride, onLogout
   }, [navigate, slug, base, embed]);
 
   const onDeleteConversations = useCallback(async (ids: number[]) => {
-    const activeDeleted = chat.conversationId !== null && ids.includes(chat.conversationId);
-    await chat.deleteConversations(ids);
-    if (activeDeleted) {
+    const active = chat.conversationId;
+    const gone = await chat.deleteConversations(ids);
+    if (active !== null && gone.includes(active)) {
       // The active chat is gone — reset the URL so a refresh doesn't
       // try to load a deleted conversation.
       loadedRef.current = null;

@@ -916,17 +916,19 @@ export function UserChat() {
   };
 
   const onDeleteManyFromHistory = async (ids: number[]) => {
+    const gone: number[] = [];
     try {
       // Sequential — the endpoint is per-conversation; a handful of
       // rows doesn't justify parallel fan-out.
       for (const id of ids) {
         await deleteConversation({ agentSlug: slug, conversationId: id });
+        gone.push(id);
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Delete failed');
     }
-    setConvList(prev => prev.filter(c => !ids.includes(c.id)));
-    if (conversationId !== null && ids.includes(conversationId)) onNewChat();
+    setConvList(prev => prev.filter(c => !gone.includes(c.id)));
+    if (conversationId !== null && gone.includes(conversationId)) onNewChat();
   };
 
   // ── Per-message delete (debug controls) ───────────────────────────
@@ -935,18 +937,14 @@ export function UserChat() {
     if (conversationId === null) return;
     const ok = await confirm({
       title: 'Delete this message?',
-      message: 'Removes just this message (and its addon runs).',
+      message: 'Removes just this message and its add-on runs. Fields, summaries and panels stay.',
       confirmLabel: 'Delete',
       danger: true,
     });
     if (!ok) return;
     try {
-      if (turn.userMessageId !== null) {
-        await deleteMessage({ agentSlug: slug, conversationId, messageId: turn.userMessageId });
-      }
-      if (turn.assistantMessageId !== null) {
-        await deleteMessage({ agentSlug: slug, conversationId, messageId: turn.assistantMessageId });
-      }
+      const [messageId, ...alsoMessageIds] = [turn.userMessageId, turn.assistantMessageId].filter((id): id is number => id !== null);
+      if (messageId !== undefined) await deleteMessage({ agentSlug: slug, conversationId, messageId, alsoMessageIds });
       setTurns(prev => prev.filter(t => t.id !== turn.id));
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Delete failed');
@@ -959,7 +957,7 @@ export function UserChat() {
     if (anchor === null) return;
     const ok = await confirm({
       title: 'Delete from here down?',
-      message: 'Removes this message and every message after it (with their addon runs).',
+      message: 'Removes this message and every message after it, with their add-on runs. Fields, summaries and panels stay.',
       confirmLabel: 'Delete from here',
       danger: true,
     });

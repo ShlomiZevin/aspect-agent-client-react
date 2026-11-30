@@ -931,24 +931,35 @@ export async function deleteConversation(args: {
   agentSlug: string;
   conversationId: number;
 }): Promise<void> {
-  await http(`/api/agents/${args.agentSlug}/conversations/${args.conversationId}`, {
-    method: 'DELETE',
-  });
+  await httpDelete(`/api/agents/${args.agentSlug}/conversations/${args.conversationId}`);
 }
 
+/** `alsoMessageIds`: the other half of the turn — one operation on the server (#1029). */
 export async function deleteMessage(args: {
   agentSlug: string;
   conversationId: number;
   messageId: number;
+  alsoMessageIds?: number[];
   fromHereDown?: boolean;
 }): Promise<void> {
-  await http(
+  await httpDelete(
     `/api/agents/${args.agentSlug}/conversations/${args.conversationId}/messages/${args.messageId}`,
-    {
-      method: 'DELETE',
-      body: JSON.stringify({ fromHereDown: !!args.fromHereDown }),
-    },
+    { fromHereDown: !!args.fromHereDown, alsoMessageIds: args.alsoMessageIds ?? [] },
   );
+}
+
+/** Admin → Users: the person and everything about them (#1029). */
+export async function deleteAgentUser(args: { agentSlug: string; userId: number }): Promise<void> {
+  await httpDelete(`/api/agents/${encodeURIComponent(args.agentSlug)}/admin/users/${args.userId}`);
+}
+
+/** A delete that did not happen must never look like one that did — `http` lets a 404 through. */
+async function httpDelete(path: string, body?: unknown): Promise<void> {
+  const res = await http<{ error?: string }>(path, {
+    method: 'DELETE',
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  if (typeof res.error === 'string') throw new Error(res.error);
 }
 
 /**

@@ -207,7 +207,8 @@ export interface UseLiveChat {
   /** The customer's one tap "blocked by mistake" on a stopped turn (#986). */
   reportBlockMistake: (turn: LiveTurn) => Promise<void>;
   renameConversation: (id: number, name: string) => Promise<void>;
-  deleteConversations: (ids: number[]) => Promise<void>;
+  /** Resolves to the ids that really were deleted. */
+  deleteConversations: (ids: number[]) => Promise<number[]>;
   newChat: () => void;
   refresh: () => Promise<void>;
   loadConversation: (id: number) => Promise<void>;
@@ -784,16 +785,18 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
   /** Delete one or more conversations. If the active one is among
    *  them, the chat resets to a fresh (unsaved) state. */
   const deleteConversations = useCallback(async (ids: number[]) => {
-    if (!slug || ids.length === 0) return;
+    const gone: number[] = [];
+    if (!slug || ids.length === 0) return gone;
     try {
       for (const id of ids) {
         await apiDeleteConversation({ agentSlug: slug, conversationId: id });
+        gone.push(id);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Delete failed');
     }
-    setConvList(prev => prev.filter(c => !ids.includes(c.id)));
-    if (conversationId !== null && ids.includes(conversationId)) {
+    setConvList(prev => prev.filter(c => !gone.includes(c.id)));
+    if (conversationId !== null && gone.includes(conversationId)) {
       setConversationId(null);
       setTurns([]);
       releaseComposer();
@@ -801,6 +804,7 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
       resetProfilerPanels();
     }
     reloadConvList();
+    return gone;
   }, [slug, conversationId, reloadConvList, resetLivePanels, resetProfilerPanels, setConversationId, releaseComposer]);
 
   const renameConversation = useCallback(async (id: number, name: string) => {
@@ -878,12 +882,8 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
   const deleteTurn = useCallback(async (turn: LiveTurn) => {
     if (conversationId === null || !slug) return;
     try {
-      if (turn.userMessageId !== null) {
-        await deleteMessage({ agentSlug: slug, conversationId, messageId: turn.userMessageId });
-      }
-      if (turn.assistantMessageId !== null) {
-        await deleteMessage({ agentSlug: slug, conversationId, messageId: turn.assistantMessageId });
-      }
+      const [messageId, ...alsoMessageIds] = [turn.userMessageId, turn.assistantMessageId].filter((id): id is number => id !== null);
+      if (messageId !== undefined) await deleteMessage({ agentSlug: slug, conversationId, messageId, alsoMessageIds });
       setTurns(prev => prev.filter(t => t.id !== turn.id));
       reloadConvList();
     } catch (err) {

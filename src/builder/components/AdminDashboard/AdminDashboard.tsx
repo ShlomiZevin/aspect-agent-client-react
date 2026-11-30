@@ -30,7 +30,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { useBuilder } from '../../state/BuilderContext';
-import { countNewErrors, ERRORS_CHANGED_EVENT } from '../../state/builderApi';
+import { countNewErrors, deleteAgentUser, ERRORS_CHANGED_EVENT } from '../../state/builderApi';
 import { getBaseURL } from '../../../services/api';
 import { FeedbackPage } from '../../../components/dashboard/FeedbackPage';
 import { UsersPage } from '../../../components/dashboard/UsersPage';
@@ -184,7 +184,13 @@ export function AdminDashboard() {
               // THIS agent's tenant — that's what /api/auth/login matches
               // when a customer signs into /:agent/chat. List scoping
               // still comes from agentName (it takes precedence).
-              <UsersPage baseURL={baseURL} agentName={slug} defaultTenant={slug} basePath={basePath} />
+              <UsersPage
+                baseURL={baseURL}
+                agentName={slug}
+                defaultTenant={slug}
+                basePath={basePath}
+                removeUser={userId => deleteAgentUser({ agentSlug: slug, userId })}
+              />
             }
           />
           <Route
