@@ -6,7 +6,7 @@
  *
  * Top to bottom: what is happening now (numbers) · the connections between
  * the bank and Lybi (file, the bank's API key, the bank's APIs Lybi calls)
- * · the live log · the records of before #1035, if there are any, read only.
+ * · the records of before #1035, if there are any, read only · the live log.
  * What happens to a field is not here: it is the Fields page (#1022).
  * Every change opens a window.
  */
@@ -138,6 +138,28 @@ export function GatePage() {
         </div>
       </section>
 
+      {records.length > 0 && (
+        <section className={g.card}>
+          <header className={g.cardHead}><h2>{G.recTitle}</h2><span className={g.muted}>{G.recSub}</span></header>
+          <div className={g.scrollBox}>
+            <table className={g.table}>
+              <thead><tr><th className={g.cTime}>{G.colTime}</th><th className={g.cNarrow}>{G.colSource}</th><th>{G.colRef}</th><th>{G.colFields}</th><th className={g.cAction} /></tr></thead>
+              <tbody>
+                {records.map(r => (
+                  <tr key={r.id} className={g.rowClick} onClick={() => setWin({ kind: 'record', id: r.id })}>
+                    <td className={g.muted}>{fmtTime(r.createdAt)}</td>
+                    <td><span className={`${g.pill} ${g.grey}`}>{G.src[r.source]}</span></td>
+                    <td dir="ltr" className={g.ref}>{r.externalRef || r.id.slice(0, 8)}</td>
+                    <td className={g.val}>{Object.keys(r.data).length}</td>
+                    <td className={g.cAction}><span className={g.linkBtn}>{G.view}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
       <section className={g.card}>
         <header className={g.cardHead}><h2><span className={g.liveDot} aria-hidden />{G.logTitle}</h2><span className={g.muted}>{G.logSub}</span></header>
         <div className={g.scrollBox}>
@@ -158,28 +180,6 @@ export function GatePage() {
           </table>
         </div>
       </section>
-
-      {records.length > 0 && (
-        <section className={g.card}>
-          <header className={g.cardHead}><h2>{G.recTitle}</h2><span className={g.muted}>{G.recSub}</span></header>
-          <div className={g.scrollBoxOld}>
-            <table className={g.table}>
-              <thead><tr><th className={g.cTime}>{G.colTime}</th><th className={g.cNarrow}>{G.colSource}</th><th>{G.colRef}</th><th>{G.colFields}</th><th className={g.cAction} /></tr></thead>
-              <tbody>
-                {records.map(r => (
-                  <tr key={r.id} className={g.rowClick} onClick={() => setWin({ kind: 'record', id: r.id })}>
-                    <td className={g.muted}>{fmtTime(r.createdAt)}</td>
-                    <td><span className={`${g.pill} ${g.grey}`}>{G.src[r.source]}</span></td>
-                    <td dir="ltr" className={g.ref}>{r.externalRef || r.id.slice(0, 8)}</td>
-                    <td className={g.val}>{Object.keys(r.data).length}</td>
-                    <td className={g.cAction}><span className={g.linkBtn}>{G.view}</span></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
 
       {win?.kind === 'keys' && <KeysModal endpoint={endpoint} onChanged={() => loadLive().catch(() => {})} onClose={() => setWin(null)} />}
       {win?.kind === 'upload' && <UploadModal onDone={() => loadAll()} onClose={() => setWin(null)} />}

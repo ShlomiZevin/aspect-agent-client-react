@@ -67,12 +67,11 @@
 
 /* ── Tables ─────────────────────────────────────────────────── */
 .scrollBox { height: 300px; overflow: auto; }
-.scrollBoxOld { max-height: 300px; overflow: auto; }
 .table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .table th { position: sticky; top: 0; z-index: 1; padding: 7px 10px; background: #faf8fc; border-bottom: 1px solid var(--m-line); color: var(--m-muted); font-size: var(--m-fs-xs); font-weight: 700; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .table td { padding: 7px 10px; border-bottom: 1px solid var(--m-line); vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .table tbody tr:last-child td { border-bottom: 0; }
-.cTime { width: 112px; }
+.cTime { width: 96px; }
 .cNarrow { width: 84px; }
 .cKind { width: 150px; }
 .cAction { width: 64px; text-align: end; }

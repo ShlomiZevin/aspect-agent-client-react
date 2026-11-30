@@ -29,7 +29,7 @@ export const G = {
   connApi: 'הבנק שולח ל־Lybi',
   connApiSub: 'מערכת הבנק שולחת רשומות ב־API, עם מפתח',
   connToday: (n: number) => (n === 1 ? 'היום: קריאה אחת' : `היום: ${n} קריאות`),
-  connKeys: (n: number) => (n === 1 ? 'מפתח פעיל אחד' : `${n} מפתחות פעילים`),
+  connKeys: (n: number) => `${n} מפתחות פעילים`,
   upload: 'העלאת קובץ',
   manageKeys: 'מפתחות',
   kindLookup: 'Lybi שואלת את הבנק באמצע שיחה',
