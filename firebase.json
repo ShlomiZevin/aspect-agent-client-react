@@ -9,7 +9,7 @@
     "redirects": [
       {
         "source": "/builder/mcp",
-        "destination": "https://aspect-agent-server-1018338671074.europe-west1.run.app/builder/mcp",
+        "destination": "https://lybi-server-700084613835.me-west1.run.app/builder/mcp",
         "type": 302
       }
     ],

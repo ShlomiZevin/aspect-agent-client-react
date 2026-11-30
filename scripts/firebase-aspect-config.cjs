@@ -17,7 +17,7 @@
  *
  * The aspect site talks ONLY to Aspect's own server, `aspect-server`
  * (2026-11-11). The Origin server it used before stays as Lybi's frozen
- * benchmark. firebase.json and public/lybi-site still name Origin because the
+ * benchmark. firebase.json and public/lybi-site name Lybi's server because the
  * lybi-prod and freeda deploys share them, so this script repoints the aspect
  * copies: the /builder/mcp redirect here, and the built lybi-site pages in dist/.
  */
@@ -49,7 +49,9 @@ const ASPECT_ONLY_REWRITES = [
 config.hosting.rewrites = [...ASPECT_ONLY_REWRITES, ...(config.hosting.rewrites || [])];
 
 for (const r of config.hosting.redirects || []) {
-  if (typeof r.destination === 'string') r.destination = r.destination.replace(ORIGIN_SERVER, ASPECT_SERVER);
+  // firebase.json points /builder/mcp at Lybi's server; this site has its own.
+  if (r.source === '/builder/mcp') r.destination = `${ASPECT_SERVER}/builder/mcp`;
+  else if (typeof r.destination === 'string') r.destination = r.destination.replace(ORIGIN_SERVER, ASPECT_SERVER);
 }
 
 fs.writeFileSync(path.join(root, 'firebase.aspect.json'), `${JSON.stringify(config, null, 2)}\n`);
