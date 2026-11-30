@@ -13,14 +13,12 @@ export function fmtTime(at: string | null | undefined): string {
   return d.toDateString() === today.toDateString() ? time : `${d.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })} ${time}`;
 }
 
-/** How a stored value reads on screen (never the sealed text itself). */
+/** How an old stored value reads on screen (a sealed value never leaves the server). */
 export function storedText(x: GateStoredValue): string {
   if (x.empty) return G.stEmpty;
   if (x.a === 'hide') return G.stHide;
-  if (x.a === 'enc') return G.stEnc;
-  if (x.a === 'token') return `${x.t} · 🔒`;
-  if (x.a === 'conv') return `${x.v} · 🔒`;
-  return x.v ?? '';
+  const seen = x.t ?? x.v;
+  return [seen, x.sealed ? G.stSealed : null].filter(Boolean).join(' · ');
 }
 
 /** One line of details for a log row — names and counts only (that is all the log holds). */
@@ -35,7 +33,7 @@ export function logDetails(r: GateLogRow): string {
   if (Array.isArray(s.newFields) && s.newFields.length) parts.push(`שדות חדשים: ${(s.newFields as string[]).length}`);
   if (s.actions && typeof s.actions === 'object') parts.push(Object.entries(s.actions as Record<string, number>).map(([a, n]) => `${a} ${n}`).join(' · '));
   if (typeof s.fields === 'number') parts.push(`${s.fields} שדות`);
-  if (typeof s.reason === 'string') parts.push(s.reason === 'bad or revoked key' ? 'מפתח שגוי או מבוטל' : s.reason);
+  if (typeof s.reason === 'string') parts.push(G.reason[s.reason] || s.reason);
   if (typeof s.prefix === 'string') parts.push(s.prefix);
   if (typeof s.error === 'string') parts.push(s.error);
   if (r.policyVersion) parts.push(`גרסה ${r.policyVersion}`);

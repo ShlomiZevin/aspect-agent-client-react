@@ -1,83 +1,20 @@
 /**
- * Lybi Gate — the page's windows: a field's action, policy versions, keys,
- * a file upload, a connection, and one record (with "ask the bank" /
- * "hand off"). Every change happens here, never inline (the management
- * center's rule).
+ * Lybi Gate — the page's windows: keys, a file upload, a connection, and one
+ * record of before #1035 (read only). Every change happens here, never inline
+ * (the management center's rule).
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   gateApi, GateApiError,
-  type GateAction, type GateCallResult, type GateConnection, type GateData, type GateField, type GateKey, type GateRecord, type GateVersion,
+  type GateConnection, type GateData, type GateKey, type GateRecord,
 } from './gateApi';
-import { ACTIONS, ACTION_HE, ACTION_MEANING, CONVERTIBLE, G, TYPE_HE } from './gateCopy';
+import { G } from './gateCopy';
 import { GateModal } from './GateModal';
 import { ConfirmModal } from '../../components/ConfirmModal/ConfirmModal';
 import { fmtTime, storedText } from './gateFormat';
 import c from '../../components/ConfirmModal/ConfirmModal.module.css';
 import g from './GatePage.module.css';
-
-const fail = (err: unknown) => (err instanceof GateApiError && err.code === 'no_bank_key' ? G.uploadNoBank : G.failed);
-
-/* ── A field's action ─────────────────────────────────────────────── */
-
-export function FieldModal({ field, onSaved, onClose }: { field: GateField; onSaved: () => void; onClose: () => void }) {
-  const [action, setAction] = useState<GateAction>(field.action);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const save = async () => {
-    setBusy(true); setError(null);
-    try { await gateApi.updateDraft([{ field: field.field, action }]); onSaved(); } catch (err) { setError(fail(err)); setBusy(false); }
-  };
-  return (
-    <GateModal title={G.fieldTitle(field.field)} sub={<span>{G.fieldDetected}: {TYPE_HE[field.detected] || field.detected}</span>} busy={busy} onClose={onClose}
-      footer={<button type="button" className={c.confirm} onClick={save} disabled={busy}>{busy ? G.working : G.save}</button>}>
-      <div className={g.choices} role="radiogroup">
-        {ACTIONS.map(a => {
-          const disabled = a === 'conv' && !CONVERTIBLE.has(field.detected);
-          return (
-            <label key={a} className={`${g.choice} ${action === a ? g.choiceOn : ''} ${disabled ? g.choiceOff : ''}`}>
-              <input type="radio" name="gate-action" checked={action === a} disabled={disabled || busy} onChange={() => setAction(a)} />
-              <span className={`${g.pill} ${g[`a_${a}`]}`}>{ACTION_HE[a]}</span>
-              <span className={g.choiceText}>{ACTION_MEANING[a]}</span>
-            </label>
-          );
-        })}
-      </div>
-      <p className={c.error} role="status">{error || ' '}</p>
-    </GateModal>
-  );
-}
-
-/* ── Versions ─────────────────────────────────────────────────────── */
-
-export function VersionsModal({ onClose }: { onClose: () => void }) {
-  const [list, setList] = useState<GateVersion[] | null>(null);
-  const [error, setError] = useState(false);
-  useEffect(() => { gateApi.versions().then(r => setList(r.versions)).catch(() => setError(true)); }, []);
-  return (
-    <GateModal title={G.versionsTitle} onClose={onClose}>
-      {error && <p className={g.muted}>{G.failed}</p>}
-      {!list && !error && <p className={g.muted}>{G.working}</p>}
-      {list && (
-        <table className={g.table}>
-          <tbody>
-            {list.map(v => (
-              <tr key={v.id}>
-                <td className={g.cNarrow}><b>{v.version}</b></td>
-                <td>{v.status === 'signed' ? G.vSigned : G.vDraft}</td>
-                <td>{G.vFields(v.fields.length)}</td>
-                <td className={g.muted}>{v.signedBy || '—'}</td>
-                <td className={g.muted}>{fmtTime(v.signedAt || v.updatedAt)}</td>
-                <td>{v.status === 'signed' && (v.valid ? <span className={`${g.pill} ${g.ok}`}>✓ {G.vValid}</span> : <span className={`${g.pill} ${g.bad}`}>{G.vInvalid}</span>)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </GateModal>
-  );
-}
 
 /* ── Keys ─────────────────────────────────────────────────────────── */
 
@@ -185,18 +122,14 @@ export function UploadModal({ onDone, onClose }: { onDone: () => void; onClose: 
       setRows(list.slice(0, 500)); setFileName(file.name);
     } catch { setError(G.uploadBad); setRows(null); }
   };
-  const sample = async () => {
-    setError(null); setMsg(null);
-    try { const r = await gateApi.sample(); setRows(r.records); setFileName('sample-leads.json'); } catch { setError(G.failed); }
-  };
   const send = async () => {
     if (!rows) return;
     setBusy(true); setError(null);
     try {
-      const r = await gateApi.upload(fileName, rows);
-      setMsg(`${G.uploadDone(r.records.length)}${r.newFields.length ? ` · ${G.uploadNew(r.newFields.length)}` : ''}`);
+      const r = await gateApi.upload(rows);
+      setMsg(G.uploadDone(r.accepted));
       setRows(null); onDone();
-    } catch (err) { setError(fail(err)); }
+    } catch { setError(G.failed); }
     setBusy(false);
   };
 
@@ -209,10 +142,8 @@ export function UploadModal({ onDone, onClose }: { onDone: () => void; onClose: 
         <p>{G.uploadDrop}</p>
         <div className={g.dropBtns}>
           <button type="button" className={g.secondaryBtn} onClick={() => input.current?.click()} disabled={busy}>{G.uploadPick}</button>
-          <button type="button" className={g.secondaryBtn} onClick={sample} disabled={busy}>{G.uploadSample}</button>
           <input ref={input} type="file" accept=".csv,.json,text/csv,application/json" hidden onChange={e => { const f = e.target.files?.[0]; if (f) read(f); e.target.value = ''; }} />
         </div>
-        <span className={g.muted}>{G.uploadSampleNote}</span>
       </div>
       <p className={g.statusLine} role="status">{rows ? G.uploadReady(rows.length, fileName) : msg || ' '}</p>
       <p className={c.error}>{error || ' '}</p>
@@ -272,18 +203,17 @@ export function ConnectionModal({ conn, onSaved, onClose }: { conn: GateConnecti
   );
 }
 
-/* ── One record ─────────────────────────────────────────────────── */
+/* ── One old record ─────────────────────────────────────────────── */
 
-function DataRows({ data, model }: { data: GateData; model: Record<string, string> }) {
+function DataRows({ data }: { data: GateData }) {
   return (
     <table className={g.table}>
-      <thead><tr><th>{G.colField}</th><th>{G.recStored}</th><th>{G.recModel}</th></tr></thead>
+      <thead><tr><th>{G.colField}</th><th>{G.recStored}</th></tr></thead>
       <tbody>
         {Object.entries(data).map(([k, x]) => (
           <tr key={k}>
-            <td><b dir="ltr">{k}</b> <span className={`${g.pill} ${g[`a_${x.a}`]}`}>{ACTION_HE[x.a]}</span></td>
+            <td><b dir="ltr">{k}</b></td>
             <td className={g.val} dir="auto">{storedText(x)}</td>
-            <td className={`${g.val} ${k in model ? '' : g.absent}`} dir="auto">{k in model ? model[k] : G.absent}</td>
           </tr>
         ))}
       </tbody>
@@ -291,67 +221,23 @@ function DataRows({ data, model }: { data: GateData; model: Record<string, strin
   );
 }
 
-export function RecordModal({ recordId, connections, onChanged, onClose }: { recordId: string; connections: GateConnection[]; onChanged: () => void; onClose: () => void }) {
+export function RecordModal({ recordId, onClose }: { recordId: string; onClose: () => void }) {
   const [rec, setRec] = useState<GateRecord | null>(null);
-  const [call, setCall] = useState<{ kind: 'lookup' | 'handoff'; r: GateCallResult } | null>(null);
-  const [busy, setBusy] = useState<'lookup' | 'handoff' | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const load = useCallback(() => gateApi.record(recordId).then(r => setRec(r.record)).catch(() => setError(G.failed)), [recordId]);
-  useEffect(() => { load(); }, [load]);
-
-  const lookup = connections.find(x => x.kind === 'lookup' && x.enabled);
-  const handoff = connections.find(x => x.kind === 'handoff' && x.enabled);
-  const run = async (kind: 'lookup' | 'handoff') => {
-    const conn = kind === 'lookup' ? lookup : handoff;
-    if (!conn) return;
-    setBusy(kind); setError(null); setCall(null);
-    try { const r = await gateApi.call(conn.id, recordId); setCall({ kind, r }); await load(); onChanged(); } catch (err) { setError(fail(err)); }
-    setBusy(null);
-  };
+  const [error, setError] = useState(false);
+  useEffect(() => { gateApi.record(recordId).then(r => setRec(r.record)).catch(() => setError(true)); }, [recordId]);
 
   return (
-    <GateModal title={`${G.recTitleOne} ${rec?.externalRef || ''}`} wide busy={!!busy} onClose={onClose}
-      sub={rec && <span>{G.src[rec.source]} · {fmtTime(rec.createdAt)}{rec.policyVersion ? ` · ${G.kVersion(rec.policyVersion)}` : ''}</span>}
-      footer={<>
-        <button type="button" className={g.secondaryBtn} onClick={() => run('lookup')} disabled={!!busy || !lookup} title={lookup ? lookup.name : G.noLookup}>{busy === 'lookup' ? G.working : G.askBank}</button>
-        <button type="button" className={c.confirm} onClick={() => run('handoff')} disabled={!!busy || !handoff} title={handoff ? handoff.name : G.noHandoff}>{busy === 'handoff' ? G.working : G.handoff}</button>
-      </>}>
-      {!rec && !error && <p className={g.muted}>{G.working}</p>}
-      <p className={c.error} role="status">{error || ' '}</p>
-      {call && (
-        <div className={`${g.callBox} ${call.r.ok ? '' : g.callBad}`}>
-          {!call.r.ok && <p><b>{G.callFailed}</b> {call.r.error ? `· ${call.r.error}` : ''}</p>}
-          <p className={g.callHead}>{G.callSent} <span className={g.muted}>· {call.r.httpStatus} · {call.r.ms} מ״ש</span></p>
-          <div className={g.chips}>
-            {Object.entries(call.r.request.fields).map(([k, v]) => (
-              <span key={k} className={g.sentChip} dir="ltr"><b>{k}</b>: {v.token || v.value || ''}{v.enc ? ' 🔒' : ''}</span>
-            ))}
-            {call.r.skipped.map(k => <span key={k} className={`${g.sentChip} ${g.absent}`} dir="ltr"><b>{k}</b>: {G.notSent}</span>)}
-          </div>
-          {call.kind === 'lookup' && call.r.answer?.modelView && (
-            <>
-              <p className={g.callHead}>{G.callAnswer}</p>
-              {call.r.answer.newFields && call.r.answer.newFields.length > 0 && <p className={g.warnLine}>{G.callNew(call.r.answer.newFields.length)}</p>}
-              <div className={g.chips}>
-                {Object.entries(call.r.answer.stored || {}).map(([k, x]) => (
-                  <span key={k} className={`${g.sentChip} ${k in call.r.answer!.modelView! ? '' : g.absent}`}><b dir="ltr">{k}</b>: {k in call.r.answer!.modelView! ? call.r.answer!.modelView![k] : ACTION_HE[x.a]}</span>
-                ))}
-              </div>
-            </>
-          )}
-          {call.kind === 'handoff' && call.r.answer?.opened && (
-            <p className={g.callHead}>{G.callHandoff} {call.r.answer.reference} · {G.callOpened(call.r.answer.opened.filter(o => o.ok).length, call.r.answer.received || 0)}</p>
-          )}
-        </div>
-      )}
-      {rec && <DataRows data={rec.data} model={rec.modelView} />}
+    <GateModal title={`${G.recTitleOne} ${rec?.externalRef || ''}`} wide onClose={onClose}
+      sub={rec && <span>{G.src[rec.source]} · {fmtTime(rec.createdAt)}</span>}>
+      {!rec && <p className={g.muted}>{error ? G.failed : G.working}</p>}
+      {rec && <DataRows data={rec.data} />}
       {rec?.answers && rec.answers.length > 0 && (
         <>
           <p className={g.callHead}>{G.answers}</p>
           {rec.answers.slice(0, 3).map(a => (
             <div key={a.id} className={g.answerBlock}>
               <span className={g.muted}>{fmtTime(a.createdAt)}</span>
-              <DataRows data={a.data} model={a.modelView} />
+              <DataRows data={a.data} />
             </div>
           ))}
         </>
