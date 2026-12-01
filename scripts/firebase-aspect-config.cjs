@@ -54,6 +54,9 @@ for (const r of config.hosting.redirects || []) {
   else if (typeof r.destination === 'string') r.destination = r.destination.replace(ORIGIN_SERVER, ASPECT_SERVER);
 }
 
+// Lybi's customer deck and security pages belong on Lybi's site only.
+config.hosting.ignore = [...(config.hosting.ignore || []), 'lybi-site/cco/**', 'lybi-site/security/**'];
+
 fs.writeFileSync(path.join(root, 'firebase.aspect.json'), `${JSON.stringify(config, null, 2)}\n`);
 console.log('[firebase-aspect-config] wrote firebase.aspect.json');
 
