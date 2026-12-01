@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const HIDDEN = ['lybi-site/security/**'];
+const HIDDEN = ['lybi-site/security/**', 'lybi-site/cco/**'];
 
 const root = path.join(__dirname, '..');
 const config = JSON.parse(fs.readFileSync(path.join(root, 'firebase.json'), 'utf8'));

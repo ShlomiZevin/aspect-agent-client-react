@@ -35,6 +35,10 @@
         "destination": "/lybi-site/why-lybi/index.html"
       },
       {
+        "source": "/lybi/cco",
+        "destination": "/lybi-site/cco/index.html"
+      },
+      {
         "source": "/intelligence/zolstock",
         "destination": "/intelligence/zolstock.html"
       },
