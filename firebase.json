@@ -39,6 +39,10 @@
         "destination": "/lybi-site/cco/index.html"
       },
       {
+        "source": "/lybi/cco/tech",
+        "destination": "/lybi-site/cco/tech/index.html"
+      },
+      {
         "source": "/intelligence/zolstock",
         "destination": "/intelligence/zolstock.html"
       },
