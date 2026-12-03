@@ -5,6 +5,8 @@ import type { Message, ChatState, ChatAction, AgentConfig, ThinkingStep, Languag
 import type { CrewMember } from '../types/crew';
 import type { CrewTransition } from '../services/chatService';
 import { attachmentMarker, type ChatAttachmentRef } from '../services/chatAttachmentsService';
+import { publicLimitIn } from '../access/publicLimits';
+import { translations } from '../i18n/translations';
 
 const initialState: ChatState = {
   messages: [],
@@ -347,10 +349,16 @@ export interface UseChatReturn {
   thinkingSteps: ThinkingStep[];
   hasStartedChat: boolean;
   error: string | null;
-  /** `attachments`: files already uploaded via /api/chat-attachments, sent with this message. */
-  sendMessage: (text: string, options?: { hidden?: boolean; attachments?: ChatAttachmentRef[] }) => Promise<void>;
+  /**
+   * `attachments`: files already uploaded via /api/chat-attachments, sent with this message.
+   * Resolves false when the public chat limits refused it before it began (#1039):
+   * its bubble is gone and the error says why — the caller gives the words back to the box.
+   */
+  sendMessage: (text: string, options?: { hidden?: boolean; attachments?: ChatAttachmentRef[] }) => Promise<boolean>;
   loadHistory: (conversationId: string) => Promise<{ currentCrewMember?: string | null; metadata?: Record<string, unknown> | null }>;
   newChat: (conversationId: string) => void;
+  /** Show a message where chat errors appear (e.g. a refused voice clip). */
+  showError: (message: string) => void;
   clearError: () => void;
   deleteMessage: (messageId: string, dbId?: number) => Promise<void>;
   deleteMessagesFrom: (messageId: string, dbId?: number) => Promise<void>;
@@ -394,6 +402,7 @@ export function useChat(options: UseChatOptions): UseChatReturn {
       let currentCrewDisplayName: string | undefined;
       let pendingTransitionTo: string | null = null; // Track crew transition waiting for crew_info
       let transitionNeedsThinking = false; // Track if we need to finalize thinking on first chunk after transition
+      let refused = false; // the public chat limits turned it away (#1039)
 
       try {
         await streamChat(
@@ -447,7 +456,17 @@ export function useChat(options: UseChatOptions): UseChatReturn {
             },
             onError: (error) => {
               dispatch({ type: 'COMPLETE_THINKING' });
-              dispatch({ type: 'SET_ERROR', payload: error.message });
+              const limit = publicLimitIn(error);
+              if (limit) {
+                // Refused before anything began (#1039): nothing was saved, so
+                // the bubble goes; the caller puts the words back in the box.
+                refused = true;
+                dispatch({ type: 'DELETE_MESSAGE', payload: messageId });
+                const dict = translations[language ?? 'he'];
+                dispatch({ type: 'SET_ERROR', payload: dict[limit === 'rate_limited' ? 'chat.rateLimited' : 'chat.tooLarge'] });
+              } else {
+                dispatch({ type: 'SET_ERROR', payload: error.message });
+              }
             },
             onCrewInfo: (crew) => {
               // Check if this is crew_info after a transition - create message with displayName
@@ -506,12 +525,14 @@ export function useChat(options: UseChatOptions): UseChatReturn {
           payload: error instanceof Error ? error.message : 'An error occurred',
         });
       }
+      return !refused;
     },
     [
       config,
       state.conversationId,
       conversationId,
       userId,
+      language,
       overrideCrewMember,
       debug,
       promptOverrides,
@@ -554,6 +575,10 @@ export function useChat(options: UseChatOptions): UseChatReturn {
 
   const newChat = useCallback((convId: string) => {
     dispatch({ type: 'NEW_CHAT', payload: convId });
+  }, []);
+
+  const showError = useCallback((message: string) => {
+    dispatch({ type: 'SET_ERROR', payload: message });
   }, []);
 
   const clearError = useCallback(() => {
@@ -639,6 +664,7 @@ export function useChat(options: UseChatOptions): UseChatReturn {
     sendMessage,
     loadHistory,
     newChat,
+    showError,
     clearError,
     deleteMessage,
     deleteMessagesFrom,

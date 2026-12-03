@@ -1,4 +1,5 @@
 import { getBaseURL } from './api';
+import { PublicLimitError, publicLimitOf } from '../access/publicLimits';
 import type { ThinkingStep, DebugPromptData, PostExtractionContext, Language } from '../types';
 import type { CrewMember } from '../types/crew';
 
@@ -136,6 +137,8 @@ export async function streamChat(
     });
 
     if (!response.ok) {
+      const limit = publicLimitOf(response); // the public chat limits (#1039)
+      if (limit) throw new PublicLimitError(limit, `Network response was not ok: ${response.status}`);
       throw new Error(`Network response was not ok: ${response.status}`);
     }
 

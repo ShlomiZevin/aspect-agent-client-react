@@ -7,6 +7,7 @@
  */
 
 import { renewCustomer } from '../../access/apiFetch';
+import { PublicLimitError, publicLimitOf } from '../../access/publicLimits';
 import { ConversationGoneError, runtimeMessageStream, type LiveBrainPanelData, type ProfilerPanelData } from './builderApi';
 import type { GuardrailVerdict } from '../types';
 import type { FieldHandlingResult } from './fieldHandling';
@@ -285,6 +286,8 @@ export async function sendRuntimeMessage(args: SendArgs, renewed = false): Promi
   if (!res.ok || !res.body) {
     const body = res.status === 404 ? await res.json().catch(() => null) as { code?: string } | null : null;
     if (body?.code === 'conversation_not_found') throw new ConversationGoneError();
+    const limit = publicLimitOf(res); // the public chat limits (#1039)
+    if (limit) throw new PublicLimitError(limit, `runtime stream failed: ${res.status}`);
     throw new Error(`runtime stream failed: ${res.status}`);
   }
   const reader = res.body.getReader();

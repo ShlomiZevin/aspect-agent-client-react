@@ -36,6 +36,7 @@ import {
 } from '../builder/state/builderApi';
 import { useProactivePush } from '../builder/state/useProactivePush';
 import { sendRuntimeMessage, type RuntimeEvent } from '../builder/state/runtimeStream';
+import { publicLimitIn } from '../access/publicLimits';
 import { checkOutgoing, type ProtectionSource } from './protection';
 import { I18N } from './i18n';
 
@@ -665,7 +666,15 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
     } catch (err) {
       // Never the browser's own words ("network error") — task #978.
       const browserError = err instanceof Error ? err.message : String(err);
-      if (sentConvId === null) {
+      const limit = publicLimitIn(err);
+      if (limit && (sentConvId === null || conversationIdRef.current === sentConvId)) {
+        // The public chat limits refused the start or the message before
+        // anything began (#1039): nothing was saved — the bubble goes and
+        // the words go back to the box, to send again later.
+        setTurns(prev => prev.filter(t => t.id !== turnId));
+        draftBackRef.current?.(text);
+        setError(dictFor(langRef.current)[limit === 'rate_limited' ? 'rateLimited' : 'tooLarge']);
+      } else if (sentConvId === null) {
         setError(dictFor(langRef.current).notSent); // the conversation could not even be created
       } else if (conversationIdRef.current === sentConvId && !seen.final) {
         // Not when the customer has moved to another conversation meanwhile,

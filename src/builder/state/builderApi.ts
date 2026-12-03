@@ -14,6 +14,7 @@ import type {
   ProjectDoc,
 } from '../types';
 import { apiFetch } from '../../access/apiFetch';
+import { PublicLimitError, publicLimitOf } from '../../access/publicLimits';
 import type { FieldHandlingResult } from './fieldHandling';
 
 const BASE_URL =
@@ -30,7 +31,9 @@ async function http<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok && res.status !== 404) {
     const text = await res.text().catch(() => '');
-    throw new Error(`${res.status} ${res.statusText}: ${text}`);
+    const message = `${res.status} ${res.statusText}: ${text}`;
+    const limit = publicLimitOf(res); // the public chat limits (#1039)
+    throw limit ? new PublicLimitError(limit, message) : new Error(message);
   }
   return res.json() as Promise<T>;
 }
