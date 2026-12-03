@@ -17,7 +17,7 @@ import { useEffect } from 'react';
 import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { ManageShell } from './components/ManageShell/ManageShell';
 import { SignInPage } from './components/SignInPage/SignInPage';
-import { MANAGE_PAGES } from './pages';
+import { pagesFor } from './pages';
 import { useManageMe } from './useManageMe';
 import { scopePath } from './links';
 import { COPY } from './copy';
@@ -37,11 +37,13 @@ function SignedIn({ me, onSignOut }: { me: ManageMe; onSignOut: () => void }) {
   const agentSlug = params.agentSlug || '';
   const rest = params['*'] || '';
   const fallback = defaultScope(me);
-  const first = MANAGE_PAGES[0].path;
+  // An every-agent-only page (pages.ts `allOnly`) is not in the menu or the routes of anyone else.
+  const pages = pagesFor(me);
+  const first = pages[0].path;
 
   if (!agentSlug || (agentSlug === 'all' && !me.all)) {
     return fallback ? <Navigate to={scopePath(fallback, first)} replace /> : (
-      <ManageShell me={me} scope="agent" agentSlug={null} pages={MANAGE_PAGES} currentPage={first} onSignOut={onSignOut}>
+      <ManageShell me={me} scope="agent" agentSlug={null} pages={pages} currentPage={first} onSignOut={onSignOut}>
         <div className={styles.notice}>{COPY.noAgents}</div>
       </ManageShell>
     );
@@ -50,12 +52,12 @@ function SignedIn({ me, onSignOut }: { me: ManageMe; onSignOut: () => void }) {
   const isAll = agentSlug === 'all';
   const scope = isAll ? 'all' : 'agent';
   const slug = isAll ? null : agentSlug;
-  const currentPage = (MANAGE_PAGES.find(p => rest === p.path || rest.startsWith(`${p.path}/`)) || MANAGE_PAGES[0]).path;
+  const currentPage = (pages.find(p => rest === p.path || rest.startsWith(`${p.path}/`)) || pages[0]).path;
   // Not one of theirs (the server would refuse it too — this says it plainly).
   const mine = me.all || me.agents.some(a => a.slug === agentSlug);
 
   return (
-    <ManageShell me={me} scope={scope} agentSlug={slug} pages={MANAGE_PAGES} currentPage={currentPage} onSignOut={onSignOut}>
+    <ManageShell me={me} scope={scope} agentSlug={slug} pages={pages} currentPage={currentPage} onSignOut={onSignOut}>
       {!mine ? (
         <div className={styles.notice}>
           {COPY.noAgentAccess}
@@ -64,7 +66,7 @@ function SignedIn({ me, onSignOut }: { me: ManageMe; onSignOut: () => void }) {
       ) : (
         <Routes>
           <Route index element={<Navigate to={first} replace />} />
-          {MANAGE_PAGES.map(p => (
+          {pages.map(p => (
             <Route key={p.path} path={p.path} element={<p.Component key={agentSlug} scope={scope} agentSlug={slug} me={me} />} />
           ))}
           <Route path="*" element={<Navigate to={first} replace />} />

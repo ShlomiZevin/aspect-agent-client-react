@@ -143,7 +143,41 @@ export type ManageErrorCode =
   | 'signed_out' | 'no_access' | 'no_agent_access' | 'no_agent' | 'not_all'
   | 'no_conversation' | 'google_failed' | 'no_user' | 'user_shared' | 'bad_range'
   | 'bad_user' | 'user_exists' | 'already_suspended'
-  | 'changed' | 'read_only' | 'bad_change' | 'no_version';
+  | 'changed' | 'read_only' | 'bad_change' | 'no_version'
+  // The team page — each comes with a Hebrew `error` the page shows as is.
+  | 'bad_email' | 'domain_not_email' | 'nothing_chosen' | 'own_switch' | 'not_in_team'
+  | 'last_builder' | 'last_manager' | 'person_exists' | 'builder_lock_off';
+
+// ─── The team ("צוות") — builder/services/manageTeam.js ──────────
+
+/** One person who works on the platform: one row per address. */
+export interface TeamPerson {
+  email: string;
+  /** Their Google name when they signed in; null = show the address. */
+  name: string | null;
+  lastSignedInAt: string | null;
+  /** False = their sign-ins are not written down (management only, or no lock here): never "not signed in yet". */
+  signInKnown: boolean;
+  /** The Builder switch: a named-address rule. */
+  builder: boolean;
+  /** In through a whole-domain rule (e.g. "lybi.ai") without a named rule; null otherwise. */
+  builderVia: string | null;
+  /** The management-center switch: every agent. */
+  manageAll: boolean;
+  /** Per-agent grants (a customer's manager) — shown, never changed here. */
+  agents: Array<{ slug: string; name: string }>;
+}
+
+/** GET /api/manage/team, and the answer of every write. */
+export interface TeamResponse {
+  /** False = the Builder needs no sign-in on this environment (no Builder switch). */
+  builderLock: boolean;
+  /** Whole-domain rules — read only. */
+  domains: Array<{ value: string; note: string | null }>;
+  people: TeamPerson[];
+  counts: { builder: number; manageAll: number };
+  checkedAt: string;
+}
 
 /**
  * One person of an agent's customer chat (tasks #999, #982) — mirrors

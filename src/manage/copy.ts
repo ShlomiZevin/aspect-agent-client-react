@@ -133,7 +133,7 @@ export const COPY = {
   noMessages: 'אין הודעות להצגה.',
 
   // The users page (#999, #982, #991)
-  usersMenu: 'משתמשים',
+  usersMenu: 'משתמשי קצה',
   realTitle: 'לקוחות אמיתיים',
   testTitle: 'משתמשי בדיקה',
   testHint: 'צוות, בדיקות וסקריפטים',

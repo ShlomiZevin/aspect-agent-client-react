@@ -1,0 +1,272 @@
+/* "צוות" — the users page's table (UsersPage.module.css) + this roster.
+   Tokens: src/manage/tokens.css. Every column has a fixed width except the
+   person, which clips; a switch flipping, a busy switch or a notice never
+   changes a size. On a phone the rows become small cards. */
+
+/* ── The domain rules: one quiet line each ────────────────────── */
+
+.rules {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rules:empty {
+  display: none;
+}
+
+.rule {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--m-fs-sm);
+  color: var(--m-muted);
+}
+
+.rule svg {
+  flex: 0 0 auto;
+  color: var(--m-green);
+}
+
+/* The card head's reserved notice: one line, always there. */
+.notice {
+  flex: 1;
+  min-width: 0;
+  min-height: 1.45em;
+  font-size: var(--m-fs-sm);
+  color: var(--m-pink-ink);
+  text-align: end;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Columns ──────────────────────────────────────────────────── */
+
+.table td {
+  padding-block: 8px;
+}
+
+.cPerson { width: auto; }
+.cSwitch { width: 108px; }
+.cLast { width: 124px; white-space: nowrap; color: var(--m-muted); font-size: var(--m-fs-sm); font-variant-numeric: tabular-nums; }
+.cActions { width: 52px; text-align: end !important; }
+
+.row:hover td {
+  background: var(--m-row-hover);
+}
+
+/* ── The person ───────────────────────────────────────────────── */
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.avatar {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--m-lav-100);
+  color: var(--m-lav-ink);
+  font-size: var(--m-fs-sm);
+  font-weight: 700;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.nameLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.name {
+  min-width: 0;
+  font-weight: 600;
+  color: var(--m-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  unicode-bidi: plaintext;
+}
+
+.you {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--m-grey-bg);
+  color: var(--m-grey-ink);
+  font-size: var(--m-fs-xs);
+  font-weight: 700;
+}
+
+.email,
+.agents {
+  min-width: 0;
+  font-size: var(--m-fs-xs);
+  color: var(--m-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.email {
+  text-align: right;
+  unicode-bidi: plaintext;
+}
+
+.agents {
+  color: var(--m-muted);
+}
+
+/* ── The switch ───────────────────────────────────────────────── */
+
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--m-line-strong);
+  cursor: pointer;
+  transition: background 0.15s;
+  vertical-align: middle;
+}
+
+.switch:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--m-lav-200);
+}
+
+.knob {
+  position: absolute;
+  top: 2px;
+  inset-inline-start: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(40, 10, 50, 0.25);
+  transition: inset-inline-start 0.15s;
+}
+
+.switchOn {
+  background: var(--m-green);
+}
+
+.switchOn .knob {
+  inset-inline-start: 18px;
+}
+
+.switch:hover:not(:disabled) {
+  background: var(--m-faint);
+}
+
+.switchOn:hover:not(:disabled) {
+  background: var(--m-green-ink);
+}
+
+.switch:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* In through a domain rule: on, locked, quieter. */
+.switchVia {
+  background: var(--m-green-line);
+}
+
+.switchVia:disabled {
+  opacity: 1;
+}
+
+/* Waiting for the server: same size, a pulse. */
+.switchBusy:disabled {
+  opacity: 0.6;
+  animation: pulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes pulse {
+  to { opacity: 0.3; }
+}
+
+/* Never signed in — a soft pill. */
+.never {
+  display: inline-block;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--m-amber-bg);
+  color: var(--m-amber-ink);
+  font-size: var(--m-fs-xs);
+  font-weight: 700;
+}
+
+.hidden {
+  visibility: hidden;
+}
+
+/* ── The add window's two checkboxes ──────────────────────────── */
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--m-fs);
+  color: var(--m-text);
+  cursor: pointer;
+}
+
+.check input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--m-plum);
+  cursor: pointer;
+}
+
+.checkOff {
+  color: var(--m-faint);
+  cursor: default;
+}
+
+/* ── Phone: rows become small cards ───────────────────────────── */
+
+@media (max-width: 860px) {
+  .table td.cPerson {
+    flex: 1 0 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .table td.cSwitch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .table td.cActions {
+    margin-inline-start: auto;
+  }
+}

@@ -12,7 +12,7 @@ import { clearToken, getToken } from '../manage/session';
 import type {
   CustomerProblemsResponse, ManageConversation, ManageErrorCode, ManageMe, ManageSignIn, ProblemPeriod,
   ManageUser, ManageUserDetail, ManageUsersResponse, ManageConversationsResponse,
-  FieldSetupChange, FieldSetupResponse,
+  FieldSetupChange, FieldSetupResponse, TeamResponse,
 } from '../types/manage';
 
 /** ?range=today|week, or ?from=&to= (#1001). */
@@ -133,6 +133,21 @@ export const manageService = {
   /** Change it (every-agent grant only): a new version. 409 code 'changed' when the agent changed since `token` was read. */
   changeFieldSetup: (agentSlug: string, body: { token: string; changes: FieldSetupChange[] }) =>
     request<FieldSetupResponse & { saved: boolean }>(`/agents/${encodeURIComponent(agentSlug)}/field-setup`, { method: 'POST', body: JSON.stringify(body) }),
+
+  /** The team page (every-agent grant only): who opens the Builder, who manages every agent. */
+  getTeam: () => request<TeamResponse>('/team'),
+
+  /** Add a person with the switches asked for. Answers with the whole list. */
+  addTeamPerson: (body: { email: string; builder: boolean; manage: boolean }) =>
+    request<TeamResponse>('/team', { method: 'POST', body: JSON.stringify(body) }),
+
+  /** One switch of one person. Answers with the whole list. */
+  setTeamSwitch: (email: string, change: { builder: boolean } | { manage: boolean }) =>
+    request<TeamResponse>(`/team/${encodeURIComponent(email)}`, { method: 'PATCH', body: JSON.stringify(change) }),
+
+  /** Both switches off (per-agent grants stay). Answers with the whole list. */
+  removeTeamPerson: (email: string) =>
+    request<TeamResponse>(`/team/${encodeURIComponent(email)}`, { method: 'DELETE' }),
 
   /** Delete the user and their conversations. */
   deleteUser: (agentSlug: string, userId: number) =>
