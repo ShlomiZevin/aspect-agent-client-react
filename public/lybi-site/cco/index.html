@@ -326,7 +326,7 @@ body.of-open #of-name{opacity:0;pointer-events:none}
 </aside>
 <button type="button" id="of-orb" aria-label="קצין ציות"><span class="of-halo"></span><span class="of-hop"><span class="of-body" data-p="idle"><i class="idle"></i><i class="listen"></i><i class="read"></i><i class="stamp"></i><i class="blink"></i></span></span></button><div id="of-name">קצין ציות</div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="of-ink"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -1.2 1.5"/><feComposite in="SourceGraphic" operator="in"/></filter></svg>
-<script>const OFFICER={t:{"name":"קצין ציות","sub":"בדיקת תשובות מול העובדות","open":"פתיחת הסוכן","close":"סגירה","placeholder":"מה תרצו לדעת?","send":"שליחה","mic":"הקלטת שאלה","stop":"סיום ההקלטה","recording":"מקליט","transcribing":"מתמלל","again":"שיחה חדשה","trace":"איך נבנתה התשובה","back":"לתשובה","reads":"קלט","writes":"פלט","noModel":"ללא מודל","skipped":"דולג","facts":"עובדות בבסיס התשובה","sec":"שנ׳","approve":"מאושרת","replace":"מאושרת, בנוסח המבקר","block":"נחסמה","blockedByCode":"נעצר בקוד לפני הפנייה למודל ולפני שמירה","detector":"הגלאי שזיהה","error":"לא התקבלה תשובה, אפשר לשאול שוב","noMic":"המיקרופון חסום בדפדפן. אפשר לאשר אותו, או לכתוב","speak":"הקראה","suggested":"שאלות לדוגמה","steps":{"classify":"סיווג השאלה","rules":"כללים בקוד","technical":"ניתוח טכני","intent":"ניתוח כוונה","talker":"ניסוח התשובה","guard":"בדיקה מול העובדות","summary":"סיכום פגישה"},"why":"אותו מנוע שמוצג בשקפים מפעיל את הסוכן","more":"אפשר להמשיך לשאול","noWords":"לא נשמעו מילים, אפשר לנסות שוב","greet":"אפשר לשאול. העובדות והנהלים ייבדקו לפני התשובה.","code":"תשובה מכלל קוד","stopped":"נעצרה: מספר מזהה","stepsWord":"שלבים","secWord":"שניות"},offline:"לא התקבלה תשובה, אפשר לשאול שוב",sets:[["איך שומרים על המידע שלנו?","מה זה תגובת שרשרת?","איפה הכול יושב?"],["מה קורה להודעה מהרגע שנשלחה?","באיזה שלב אפשר לעצור אותה?","מי רואה אותה בדרך?"],["מי קובע איזה שלב רץ ומתי?","שלב אחד יכול לקרוא מה ששלב אחר חשב?","מה קורה אם שלב נכשל?"],["מי מגדיר מה כל שלב מקבל?","כמה מהשיחה כל שלב קורא?","מה קורה כשמודל מחזיר ערך לא תקין?"],["איך מתמודדים עם prompt injection?","אילו בקרות רצות בקוד ולא במודל?","איך רואים שההפרדה באמת עובדת?"],["מה קורה להודעה עם תעודת זהות?","איפה הגלאים רצים?","מה נרשם כשהודעה נעצרת?"],["מה המודל מקבל במקום הערך?","אפשר שפרט לא יישמר בכלל?","מה קורה להודעה שבה הפרט נכתב?"],["איך מוכיחים שמגדר לא השפיע על ההחלטה?","מי מחליט, המודל או הקוד?","אפשר לראות על מה ההחלטה נשענה?"],["איך אתם מונעים ממודל להגיד משהו שלא בדקתם?","מה קורה אם המבקר נכשל?","המבקר והדובר הם אותו מודל?"],["למה המשתמש קיבל דווקא את התשובה הזו?","איך מאתרים באיזה שלב קרתה טעות?","איך בודקים הוגנות בדיעבד?"],["מאמנים על המידע שלנו?","אפשר לעבוד עם ה־Vertex שלנו?","אילו מודלים אתם מפעילים?"],["מי יכול לשנות סוכן?","מה נשמר על כל תשובה?","איך מוחקים משתמש?"],["כמה זמן נשמרות שיחות?","אפשר זמן שונה לשדות ולתיעוד?","מה קורה כשהזמן נגמר?"],["איפה יושב מאגר הידע?","אפשר לפרוס בענן הפרטי שלנו?","מי מנהל את מפתח ההצפנה?"],["אפשר לראות את הפרומפט המלא?","איך בנוי קצין הציות?","אפשר להריץ הודעה ולראות כל שלב?"]],face:0,faces:[{"k":"q","name":"ינשוף","ar":0.8921875,"eye":{"ex":"54%","ey":"20%","ew":"25%","eh":"9%"}},{"k":"p","name":"פקיד","ar":0.8,"eye":{"ex":"49%","ey":"27%","ew":"31%","eh":"10%"}},{"k":"r","name":"חרסינה","ar":0.7125,"eye":{"ex":"48%","ey":"38%","ew":"37%","eh":"11%"}}],names:{"idea":"ועדה בוחנת כל שאלה, וכל חבר אחראי על חלק אחר.","name":"הוועדה","steps":{"classify":"ממיין שאלות","rules":"ממונה נהלים","technical":"מומחה טכני","intent":"נציג השואל","talker":"דובר הוועדה","guard":"מבקר עובדות","summary":"מזכיר הוועדה"},"doing":{"classify":"מיון השאלה לדיון","rules":"בדיקת נהלים ללא מודל","technical":"הכנת מענה טכני מהעובדות","intent":"בירור חשש השואל במקביל","talker":"ניסוח התשובה","guard":"בדיקת כל משפט מול העובדות"}},suggest(i){return this.sets[i]||this.sets[0]}};</script>
+<script>const OFFICER={t:{"name":"קצין ציות","sub":"בדיקת תשובות מול העובדות","open":"פתיחת הסוכן","close":"סגירה","placeholder":"מה תרצו לדעת?","send":"שליחה","mic":"הקלטת שאלה","stop":"סיום ההקלטה","recording":"מקליט","transcribing":"מתמלל","again":"שיחה חדשה","trace":"איך נבנתה התשובה","back":"לתשובה","reads":"קלט","writes":"פלט","noModel":"ללא מודל","skipped":"דולג","facts":"עובדות בבסיס התשובה","sec":"שנ׳","approve":"מאושרת","replace":"מאושרת, בנוסח המבקר","block":"נחסמה","blockedByCode":"נעצר בקוד לפני הפנייה למודל ולפני שמירה","detector":"הגלאי שזיהה","error":"לא התקבלה תשובה, אפשר לשאול שוב","noMic":"המיקרופון חסום בדפדפן. אפשר לאשר אותו, או לכתוב","speak":"הקראה","suggested":"שאלות לדוגמה","steps":{"classify":"סיווג השאלה","rules":"כללים בקוד","technical":"ניתוח טכני","intent":"ניתוח כוונה","talker":"ניסוח התשובה","guard":"בדיקה מול העובדות","summary":"סיכום פגישה"},"why":"אותו מנוע שמוצג בשקפים מפעיל את הסוכן","more":"אפשר להמשיך לשאול","noWords":"לא נשמעו מילים, אפשר לנסות שוב","busy":"נשלחו הרבה הודעות בזמן קצר. אפשר לנסות שוב בעוד כמה דקות.","tooLong":"ההודעה ארוכה מדי. אפשר לקצר ולשלוח שוב.","greet":"אפשר לשאול. העובדות והנהלים ייבדקו לפני התשובה.","code":"תשובה מכלל קוד","stopped":"נעצרה: מספר מזהה","stepsWord":"שלבים","secWord":"שניות"},offline:"לא התקבלה תשובה, אפשר לשאול שוב",sets:[["איך שומרים על המידע שלנו?","מה זה תגובת שרשרת?","איפה הכול יושב?"],["מה קורה להודעה מהרגע שנשלחה?","באיזה שלב אפשר לעצור אותה?","מי רואה אותה בדרך?"],["מי קובע איזה שלב רץ ומתי?","שלב אחד יכול לקרוא מה ששלב אחר חשב?","מה קורה אם שלב נכשל?"],["מי מגדיר מה כל שלב מקבל?","כמה מהשיחה כל שלב קורא?","מה קורה כשמודל מחזיר ערך לא תקין?"],["איך מתמודדים עם prompt injection?","אילו בקרות רצות בקוד ולא במודל?","איך רואים שההפרדה באמת עובדת?"],["מה קורה להודעה עם תעודת זהות?","איפה הגלאים רצים?","מה נרשם כשהודעה נעצרת?"],["מה המודל מקבל במקום הערך?","אפשר שפרט לא יישמר בכלל?","מה קורה להודעה שבה הפרט נכתב?"],["איך מוכיחים שמגדר לא השפיע על ההחלטה?","מי מחליט, המודל או הקוד?","אפשר לראות על מה ההחלטה נשענה?"],["איך אתם מונעים ממודל להגיד משהו שלא בדקתם?","מה קורה אם המבקר נכשל?","המבקר והדובר הם אותו מודל?"],["למה המשתמש קיבל דווקא את התשובה הזו?","איך מאתרים באיזה שלב קרתה טעות?","איך בודקים הוגנות בדיעבד?"],["מאמנים על המידע שלנו?","אפשר לעבוד עם ה־Vertex שלנו?","אילו מודלים אתם מפעילים?"],["מי יכול לשנות סוכן?","מה נשמר על כל תשובה?","איך מוחקים משתמש?"],["כמה זמן נשמרות שיחות?","אפשר זמן שונה לשדות ולתיעוד?","מה קורה כשהזמן נגמר?"],["איפה יושב מאגר הידע?","אפשר לפרוס בענן הפרטי שלנו?","מי מנהל את מפתח ההצפנה?"],["אפשר לראות את הפרומפט המלא?","איך בנוי קצין הציות?","אפשר להריץ הודעה ולראות כל שלב?"]],face:0,faces:[{"k":"q","name":"ינשוף","ar":0.8921875,"eye":{"ex":"54%","ey":"20%","ew":"25%","eh":"9%"}},{"k":"p","name":"פקיד","ar":0.8,"eye":{"ex":"49%","ey":"27%","ew":"31%","eh":"10%"}},{"k":"r","name":"חרסינה","ar":0.7125,"eye":{"ex":"48%","ey":"38%","ew":"37%","eh":"11%"}}],names:{"idea":"ועדה בוחנת כל שאלה, וכל חבר אחראי על חלק אחר.","name":"הוועדה","steps":{"classify":"ממיין שאלות","rules":"ממונה נהלים","technical":"מומחה טכני","intent":"נציג השואל","talker":"דובר הוועדה","guard":"מבקר עובדות","summary":"מזכיר הוועדה"},"doing":{"classify":"מיון השאלה לדיון","rules":"בדיקת נהלים ללא מודל","technical":"הכנת מענה טכני מהעובדות","intent":"בירור חשש השואל במקביל","talker":"ניסוח התשובה","guard":"בדיקת כל משפט מול העובדות"}},suggest(i){return this.sets[i]||this.sets[0]}};</script>
 <script>const officerApi=(()=>{
 const A='https://lybi-server-700084613835.me-west1.run.app',G='compliance-officer',J={'content-type':'application/json'};
 function show(e, seen) {
@@ -359,10 +359,10 @@ function show(e, seen) {
 
 const post=(p,b)=>fetch(A+'/api/agents/'+G+p,{method:'POST',headers:J,body:JSON.stringify(b)});
 return async(path,o)=>{
- if(path==='/officer/start'){const r=await post('/conversations',{ownerUserId:JSON.parse(o.body).owner,source:'live'}),j=await r.json();return{ok:!!j.conversationId,json:async()=>({id:j.conversationId})};}
- if(path==='/officer/voice'){const f=new FormData();f.append('audio',o.body,'question.webm');const r=await fetch(A+'/api/voice/transcribe',{method:'POST',body:f}),j=await r.json().catch(()=>({}));return{ok:r.ok,json:async()=>({text:String(j.text||'').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim()})};}
+ if(path==='/officer/start'){const r=await post('/conversations',{ownerUserId:JSON.parse(o.body).owner,source:'live'}),j=await r.json().catch(()=>({}));return{ok:!!j.conversationId,status:r.status,json:async()=>({id:j.conversationId})};}
+ if(path==='/officer/voice'){const f=new FormData();f.append('audio',o.body,'question.webm');const r=await fetch(A+'/api/voice/transcribe',{method:'POST',body:f}),j=await r.json().catch(()=>({}));return{ok:r.ok,status:r.status,json:async()=>({text:String(j.text||'').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim()})};}
  const{owner,id,text}=JSON.parse(o.body),r=await post('/conversations/'+Number(id)+'/messages',{ownerUserId:owner,userMessage:String(text).slice(0,2000),version:'published',lang:'he'});
- if(!r.ok||!r.body)return{ok:false};
+ if(!r.ok||!r.body)return{ok:false,status:r.status};
  const seen={},dec=new TextDecoder(),enc=new TextEncoder();let buf='';
  return{ok:true,body:r.body.pipeThrough(new TransformStream({transform(part,c){buf+=dec.decode(part,{stream:true});let i;while((i=buf.indexOf('\n\n'))>=0){const line=buf.slice(0,i).split('\n').find(l=>l.startsWith('data:'));buf=buf.slice(i+2);if(!line)continue;let e=null;try{e=show(JSON.parse(line.slice(5)),seen);}catch{}if(e)c.enqueue(enc.encode('data: '+JSON.stringify(e)+'\n\n'));}}}))};
 };})();</script>
@@ -799,7 +799,7 @@ return async(path,o)=>{
     } else if (done && trace) drawTrace(F);
     else if (done) {
       $('of-t').textContent = t.q; latin($('of-t')); const ran = list(t); $('of-s').textContent = ran.length ? `${ran.length} ${T.stepsWord} · ${Math.round((t.ms || 0) / 1000) <= 1 ? 'שנייה אחת' : Math.round((t.ms || 0) / 1000) + ' ' + T.secWord}` : '';
-      (t.answer || T.error).split('\n').map(x => x.trim()).filter(Boolean).forEach((line, i) => A.append(el('p', /^[-•]/.test(line) || i ? 'li' : 'lead1', line.replace(/^[-•]\s*/, '').replace(/[`*]/g, '')))); latin(A);
+      (t.answer || t.errText || T.error).split('\n').map(x => x.trim()).filter(Boolean).forEach((line, i) => A.append(el('p', /^[-•]/.test(line) || i ? 'li' : 'lead1', line.replace(/^[-•]\s*/, '').replace(/[`*]/g, '')))); latin(A);
       const g = by(t, 'guardrail'), ru = by(t, 'rules'), v = t.error ? '' : t.blocked ? T.stopped : g && g.verdict ? T[g.verdict] || '' : ru && ru.fired ? T.code : '';
       if (!t.error && !t.blocked) { const b = el('button', 'of-how', T.trace); b.type = 'button'; b.onclick = () => { trace = true; draw(); }; V.append(b); } else V.append(el('span'));
       if (v) {
@@ -809,7 +809,7 @@ return async(path,o)=>{
       for (let s = 44; s >= 16; s--) { A.style.fontSize = s + 'px'; if (A.scrollHeight <= A.clientHeight + 1 && sheet.scrollHeight <= sheet.clientHeight + 400 && sheet.offsetHeight <= sheet.parentElement.clientHeight) break; }
     }
     [inp, send, mic].forEach(e => { e.disabled = busy || !live; }); if (rec) mic.disabled = false;
-    if (!rec && !busy && inp.placeholder !== T.noMic && inp.placeholder !== T.noWords) inp.placeholder = t ? T.more : T.placeholder;
+    if (!rec && !busy && inp.placeholder !== T.noMic && inp.placeholder !== T.noWords && inp.placeholder !== T.busy && inp.placeholder !== T.tooLong) inp.placeholder = t ? T.more : T.placeholder;
     $('of-new').style.visibility = t && !busy ? 'visible' : 'hidden';
   }
   function drawTrace(F) {
@@ -877,13 +877,14 @@ return async(path,o)=>{
   function from() { const n = nodes.at(-1), r = sheet.parentElement.getBoundingClientRect(), x = n ? n.x * K : innerWidth * .45, y = n ? n.y * K : innerHeight * .6; sheet.style.setProperty('--fx', (x - (r.left + r.width / 2)) / K + 'px'); sheet.style.setProperty('--fy', (y - (r.top + r.height / 2)) / K + 'px'); }
 
   // ── asking ──
+  const LIMIT = { 429: T.busy, 413: T.tooLong };
   async function ask(q) {
     q = String(q || '').trim(); if (!q || busy || !live) return;
     busy = true; trace = false; clear(); inp.value = ''; nodes.forEach(n => n.el.remove()); nodes = []; layout.cols = []; const me = t = { q, steps: {}, answer: '', error: false, at: Date.now() }; pose('read'); draw(); loop();
     const step = (s, o) => { me.steps[s] = { ...(me.steps[s] || {}), ...o }; };
     try {
-      if (!conv) { const r = await officerApi('/officer/start', { method: 'POST', body: JSON.stringify({ owner }) }); conv = (await r.json()).id; if (!conv) throw new Error('start'); }
-      const r = await officerApi('/officer/ask', { method: 'POST', body: JSON.stringify({ owner, id: conv, text: q }) }); if (!r.ok) throw new Error('ask');
+      if (!conv) { const r = await officerApi('/officer/start', { method: 'POST', body: JSON.stringify({ owner }) }); conv = (await r.json()).id; if (!conv) { me.errText = LIMIT[r.status] || ''; throw new Error('start'); } }
+      const r = await officerApi('/officer/ask', { method: 'POST', body: JSON.stringify({ owner, id: conv, text: q }) }); if (!r.ok) { me.errText = LIMIT[r.status] || ''; throw new Error('ask'); }
       const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '';
       for (;;) {
         const { value, done } = await rd.read(); if (done) break;
@@ -900,7 +901,7 @@ return async(path,o)=>{
         }
       }
       if (!me.answer) me.error = true;
-    } catch { if (!me.answer) me.error = true; }
+    } catch { if (!me.answer) { me.error = true; if (me.errText) inp.value = q; } }
     if (list(me).length > CHAIN.length) CHAIN = list(me);
     // the stream stays open while the summary runs, after the answer
     if (t === me) { busy = false; if (me.error) { pose('idle'); draw(); } if (open) inp.focus(); }
@@ -920,9 +921,9 @@ return async(path,o)=>{
     rec.ondataavailable = e => chunks.push(e.data);
     rec.onstop = async () => {
       clearTimeout(limit); cancelAnimationFrame(meter); stream.getTracks().forEach(x => x.stop()); ctx.close(); const blob = new Blob(chunks, { type: rec.mimeType }); rec = null; wait = true; mic.classList.remove('rec'); bar.classList.remove('rec'); mic.style.setProperty('--lvl', 0); mic.title = T.mic; mic.setAttribute('aria-label', T.mic);
-      busy = true; inp.placeholder = T.transcribing; [inp, send, mic].forEach(e => { e.disabled = true; }); let text = '';
-      try { const r = await officerApi('/officer/voice', { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: blob }); text = (await r.json()).text || ''; } catch { /* shown as an empty box */ }
-      busy = false; wait = false; inp.placeholder = text ? T.placeholder : T.noWords; if (text) ask(text); else { pose('idle'); draw(); inp.focus(); }
+      busy = true; inp.placeholder = T.transcribing; [inp, send, mic].forEach(e => { e.disabled = true; }); let text = '', vErr = '';
+      try { const r = await officerApi('/officer/voice', { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: blob }); if (LIMIT[r.status]) vErr = LIMIT[r.status]; else text = (await r.json()).text || ''; } catch { /* shown as an empty box */ }
+      busy = false; wait = false; inp.placeholder = text ? T.placeholder : vErr || T.noWords; if (text) ask(text); else { pose('idle'); draw(); inp.focus(); }
     };
     rec.start(); clear(); inp.value = ''; pose('listen'); mic.classList.add('rec'); bar.classList.add('rec'); mic.title = T.stop; mic.setAttribute('aria-label', T.stop); inp.placeholder = T.recording;
   }
