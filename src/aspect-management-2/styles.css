@@ -159,6 +159,10 @@
 .am2 .insight a{color:var(--acc);cursor:pointer;text-decoration:underline}
 
 .am2 .login{max-width:520px;margin:8vh auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+/* The platform sign-in form (SignInMethods) reads --ai-* tokens first. Without these it took the
+   platform's light input fill while `.am2 input{color:inherit}` gave it this tool's ink, which is
+   near-white in a dark OS theme - the typed login and password were invisible. */
+.am2 .login{--ai-surface:var(--card);--ai-border-soft:var(--bg2);--ai-border:var(--line);--ai-text:var(--ink);--ai-text-dim:var(--mute);--ai-text-mute:var(--mute);--ai-accent:var(--acc);--ai-accent-soft:var(--accbg)}
 .am2 .login button{width:100%;justify-content:space-between;margin-bottom:8px}
 .am2 a{color:var(--acc)}
 .am2 .side a{color:var(--ink)}
