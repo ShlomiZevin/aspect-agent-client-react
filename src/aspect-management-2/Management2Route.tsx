@@ -26,6 +26,7 @@ import { Leads, Pipeline, Quotes } from './pages/Sales';
 import { Audit } from './pages/Audit';
 import { Admin } from './pages/Admin';
 import { QuickReport } from './pages/QuickReport';
+import { MyAi } from './pages/MyAi';
 import './styles.css';
 
 // An Aspect employee's sign-in account lives on the Aspect project.
@@ -100,6 +101,7 @@ function App() {
     <Route path="profit" element={<Profitability />} />
     <Route path="leads" element={<Leads />} /><Route path="pipeline" element={<Pipeline />} /><Route path="quotes" element={<Quotes />} />
     <Route path="audit" element={<Audit />} /><Route path="admin" element={<Admin />} />
+    <Route path="my-ai" element={<MyAi />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Route></Routes>;
 }

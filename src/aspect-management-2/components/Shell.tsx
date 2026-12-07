@@ -7,7 +7,7 @@ import { useAuth, type Permission } from '../auth';
 import { Assistant } from './Assistant';
 
 const NAV: (['sec', string] | [string, string, Permission | null])[] = [
-  ['sec', 'ניהול'], ['/cockpit', 'דשבורד הנהלה', 'ops.read.all'], ['/my', 'הפורטל שלי', null],
+  ['sec', 'ניהול'], ['/cockpit', 'דשבורד הנהלה', 'ops.read.all'], ['/my', 'הפורטל שלי', null], ['/my-ai', 'ה-AI שלי', 'ai'],
   ['sec', 'תפעול'], ['/customers', 'לקוחות', null], ['/projects', 'פרויקטים', null], ['/tasks', 'משימות', null], ['/time', 'דיווח שעות', 'report'], ['/report', 'מסך דיווח מהיר', 'report'], ['/people', 'עובדים ומשאבים', 'people.read'], ['/profit', 'רווחיות', 'finance.read'],
   ['sec', 'מכירות וצמיחה'], ['/leads', 'לידים', 'sales'], ['/pipeline', 'צבר הזדמנויות', 'sales'], ['/quotes', 'הצעות מחיר', 'sales'],
   ['sec', 'מערכת'], ['/admin', 'הרשאות ומשתמשים', 'admin'], ['/audit', 'יומן פעולות', 'audit.read'],
