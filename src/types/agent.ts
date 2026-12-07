@@ -71,6 +71,11 @@ export interface AgentConfig {
    * just "Aspect" there. Every other client keeps the suffix.
    */
   welcomeHeading?: string;
+  /**
+   * The line under it, when the shared retail one ("sales, profit, products,
+   * stores and inventory") is wrong for this business — the real-estate demo.
+   */
+  welcomeSubheading?: string;
 
   quickQuestions: QuickQuestion[];
   inputPlaceholder: string;
@@ -95,6 +100,8 @@ export interface AgentConfig {
     hideHistoryManagement?: boolean;
     /** Hide the debug-mode toggle button in the header (customer-facing surfaces). */
     hideDebugToggle?: boolean;
+    /** Hide the composer's attach and microphone buttons — a demo where they are noise. */
+    hideComposerExtras?: boolean;
   };
 
   // Theming

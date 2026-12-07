@@ -1,0 +1,7 @@
+/* The pages scroll inside their own container (the app shell locks html/body). */
+.shell {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
