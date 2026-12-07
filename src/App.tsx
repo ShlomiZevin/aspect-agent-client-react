@@ -19,6 +19,7 @@ const BuilderHomePage = lazy(() => import('./pages/BuilderHomePage').then(m => (
 const LiveChatPage = lazy(() => import('./pages/LiveChatPage').then(m => ({ default: m.LiveChatPage })));
 // Aspect Management (task #115): Itzik's internal tool, its own subtree.
 const ManagementRoute = lazy(() => import('./aspect-management/ManagementRoute').then(m => ({ default: m.ManagementRoute })));
+const Management2Route = lazy(() => import('./aspect-management-2/Management2Route').then(m => ({ default: m.Management2Route })));
 // Live Brain mockup — standalone demo of the configurable brain panel + setup.
 const LiveBrainMockPage = lazy(() => import('./pages/LiveBrainMockPage').then(m => ({ default: m.LiveBrainMockPage })));
 const CustomerChatPage = lazy(() => import('./pages/CustomerChatPage').then(m => ({ default: m.CustomerChatPage })));
@@ -180,6 +181,15 @@ function AppContent() {
           element={
             <Suspense fallback={null}>
               <ManagementRoute />
+            </Suspense>
+          }
+        />
+        {/* Aspect Management 2 — Itzik's own management platform (aspect-management-2/). */}
+        <Route
+          path="/aspect/management-2/*"
+          element={
+            <Suspense fallback={null}>
+              <Management2Route />
             </Suspense>
           }
         />

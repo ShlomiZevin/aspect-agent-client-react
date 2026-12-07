@@ -20,6 +20,7 @@
     "deploy:staging": "npm run sync-types && vite build --mode staging && firebase deploy --only hosting --project staging"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.108.6",
     "html2canvas": "^1.4.1",
     "prism-react-renderer": "^2.4.1",
     "react": "^19.2.0",
