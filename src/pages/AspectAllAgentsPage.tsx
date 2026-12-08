@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AGENT_REGISTRY } from '../agents/agentRegistry';
-import { freedaNextConfig, oneZeroConfig } from '../agents';
+import { oneZeroConfig } from '../agents';
 import { getBaseURL } from '../services/api';
 import type { AgentConfig } from '../types';
 import styles from './AspectAllAgentsPage.module.css';
 
 /**
- * /aspect/all — every agent on the platform on one page, for Shlomi only.
+ * /aspect/all — every Aspect agent on one page, for Shlomi only.
  * Unlinked from anywhere and marked noindex: the URL is the secret. Unlike
  * /aspect/agents (Itzik's hub, BI agents only) it also shows what each client
  * is, how far its data runs and whether Intelligence is on, so a name alone
  * ("what's Teva Naot?") is never the only clue.
+ *
+ * ASPECT AGENTS ONLY: Aspect's client data agents and Aspect's demos. Agents
+ * of other platforms that share this codebase (Lybi banking, Byline, Freeda,
+ * Compass, Foreman, TikTok…) never go on this page — Shlomi, 2026-12-08.
  */
 
 interface AgentEntry {
@@ -51,25 +55,6 @@ const DEMO_AGENTS: AgentEntry[] = [
     about: 'Demo with made-up data: Ofek Development, a residential developer. Leads, buyers, apartments.' },
   { slug: 'onezero', path: '/aspect/onezero', config: oneZeroConfig,
     about: 'Demo: churn prediction and prevention for a digital bank.' },
-];
-
-const OTHER_AGENTS: AgentEntry[] = [
-  { slug: 'banking-v2', path: '/banking-v2', config: AGENT_REGISTRY['banking-v2'],
-    about: 'Lybi: Hebrew bank account opening assistant.' },
-  { slug: 'banking', path: '/banking', config: AGENT_REGISTRY.banking,
-    about: 'First version of the bank account opening assistant.' },
-  { slug: 'byline', path: '/byline', config: AGENT_REGISTRY.byline,
-    about: 'Byline Bank risk due diligence questionnaire.' },
-  { slug: 'freeda', path: '/freeda', config: AGENT_REGISTRY.freeda,
-    about: 'Menopause wellness companion.' },
-  { slug: 'freedanext', path: '/freedanext', config: freedaNextConfig,
-    about: 'Web face for Freeda 1.0.' },
-  { slug: 'compass', path: '/compass', config: AGENT_REGISTRY.compass,
-    about: 'Career change navigator.' },
-  { slug: 'foreman', path: '/foreman', config: AGENT_REGISTRY.foreman,
-    about: 'ERP and master-data agent for infrastructure contractors.' },
-  { slug: 'tiktok', path: '/tiktok', config: AGENT_REGISTRY.tiktok,
-    about: 'Comedy brainstorming partner for TikTok content.' },
 ];
 
 interface DataInfo { lastDataDate: string | null }
@@ -149,7 +134,7 @@ export function AspectAllAgentsPage() {
     <div className={styles.container}>
       <header className={styles.header}>
         <h1>All agents</h1>
-        <p className={styles.subtitle}>Every agent on the platform, in one place.</p>
+        <p className={styles.subtitle}>Every Aspect agent, in one place.</p>
       </header>
 
       <section className={styles.section}>
@@ -161,11 +146,6 @@ export function AspectAllAgentsPage() {
       <section className={styles.section}>
         <h2>Demos</h2>
         <div className={styles.grid}>{DEMO_AGENTS.map(renderCard)}</div>
-      </section>
-
-      <section className={styles.section}>
-        <h2>Other agents</h2>
-        <div className={styles.grid}>{OTHER_AGENTS.map(renderCard)}</div>
       </section>
     </div>
   );
