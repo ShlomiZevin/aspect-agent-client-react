@@ -13,6 +13,7 @@ import type {
   CustomerProblemsResponse, ManageConversation, ManageErrorCode, ManageMe, ManageSignIn, ProblemPeriod,
   ManageUser, ManageUserDetail, ManageUsersResponse, ManageConversationsResponse,
   FieldSetupChange, FieldSetupResponse, TeamResponse,
+  RetentionKind, RetentionPeriod, RetentionStatus,
 } from '../types/manage';
 
 /** ?range=today|week, or ?from=&to= (#1001). */
@@ -148,6 +149,20 @@ export const manageService = {
   /** Both switches off (per-agent grants stay). Answers with the whole list. */
   removeTeamPerson: (email: string) =>
     request<TeamResponse>(`/team/${encodeURIComponent(email)}`, { method: 'DELETE' }),
+
+  /** Data retention of the whole environment — the same in every scope. */
+  getRetention: () => request<RetentionStatus>('/retention'),
+
+  /** How many conversations each kind would reach now with these periods (Lybi team only; nothing changes). */
+  previewRetention: (change: Partial<Record<RetentionKind, RetentionPeriod | 'keep'>>) =>
+    request<{ counts: Record<RetentionKind, number> }>('/retention/preview', { method: 'POST', body: JSON.stringify(change) }),
+
+  /** Change some periods (Lybi team only). Answers with the whole state. */
+  setRetention: (change: Partial<Record<RetentionKind, RetentionPeriod | 'keep'>>) =>
+    request<RetentionStatus>('/retention', { method: 'PUT', body: JSON.stringify(change) }),
+
+  /** Run the deletion now (Lybi team only). 409 running | nothing_set | not_ready. */
+  runRetention: () => request<RetentionStatus>('/retention/run', { method: 'POST', body: '{}' }),
 
   /** Delete the user and their conversations. */
   deleteUser: (agentSlug: string, userId: number) =>

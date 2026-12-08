@@ -146,7 +146,48 @@ export type ManageErrorCode =
   | 'changed' | 'read_only' | 'bad_change' | 'no_version'
   // The team page — each comes with a Hebrew `error` the page shows as is.
   | 'bad_email' | 'domain_not_email' | 'nothing_chosen' | 'own_switch' | 'not_in_team'
-  | 'last_builder' | 'last_manager' | 'person_exists' | 'builder_lock_off';
+  | 'last_builder' | 'last_manager' | 'person_exists' | 'builder_lock_off'
+  // Data retention.
+  | 'bad_retention' | 'running' | 'nothing_set' | 'not_ready';
+
+// ─── Data retention — builder/services/dataRetention.js ──────────
+
+export type RetentionKind = 'conversations' | 'fields' | 'context' | 'runs';
+/** Days, or null = keep (never deleted). */
+export type RetentionPeriod = number | null;
+
+/** One automatic deletion (a customer_deletions row, what = 'retention'). */
+export interface RetentionSweep {
+  id: number;
+  at: string;
+  finishedAt: string | null;
+  durationMs: number | null;
+  state: 'running' | 'done' | 'failed' | 'interrupted';
+  trigger: 'auto' | 'manual';
+  actor: string;
+  periods: Record<RetentionKind, RetentionPeriod>;
+  /** Conversations deleted whole · conversations whose fields / context went · run records. */
+  totals: Record<RetentionKind, number>;
+  kinds: Partial<Record<RetentionKind, Record<string, number>>>;
+  error: string | null;
+}
+
+export interface RetentionStatus {
+  periods: Record<RetentionKind, RetentionPeriod>;
+  changedAt: string | null;
+  changedBy: string | null;
+  kinds: RetentionKind[];
+  choices: number[];
+  /** Migration 079 ran — without it no sweep runs. */
+  ready: boolean;
+  /** This server sweeps by itself (Cloud Run). */
+  auto: boolean;
+  everyHours: number;
+  running: boolean;
+  lastSweep: RetentionSweep | null;
+  sweeps: RetentionSweep[];
+  canEdit: boolean;
+}
 
 // ─── The team ("צוות") — builder/services/manageTeam.js ──────────
 

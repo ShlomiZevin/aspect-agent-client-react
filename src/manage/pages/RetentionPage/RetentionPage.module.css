@@ -1,0 +1,92 @@
+/* "זמן שמירת מידע" — the users page's page / card / table and the field setup
+   page's line, notice, pills and window choices, plus what is below.
+   Tokens: src/manage/tokens.css. Every column has a fixed width; a notice, a
+   busy button or a running sweep never changes a size. */
+
+.cKind { width: 40%; }
+.cPeriod { width: 18%; }
+.cEdit { width: 84px; text-align: end !important; }
+
+.kindName {
+  display: block;
+  font-weight: 700;
+}
+
+.kindSub {
+  display: block;
+  color: var(--m-faint);
+  font-size: var(--m-fs-xs);
+}
+
+.none {
+  color: var(--m-faint);
+}
+
+/* The automatic deletion: title, when it runs and ran, the button. */
+.sweepHead {
+  flex-wrap: wrap;
+}
+
+.sweepMeta {
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin-inline-start: 4px;
+  margin-inline-end: auto;
+  font-size: var(--m-fs-sm);
+  color: var(--m-muted);
+}
+
+.run {
+  min-width: 112px;
+}
+
+.cWhen { width: 15%; }
+.cHow { width: 25%; }
+.cNum { width: 11%; }
+.cState { width: 16%; }
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.state {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--m-radius-sm);
+  background: var(--m-grey-bg);
+  color: var(--m-grey-ink);
+  font-size: var(--m-fs-sm);
+  font-weight: 600;
+}
+
+.stateDone { background: var(--m-green-bg); color: var(--m-green-ink); }
+.stateFailed, .stateInterrupted { background: var(--m-pink-bg); color: var(--m-pink-ink); }
+.stateRunning { background: var(--m-amber-bg); color: var(--m-amber-ink); }
+
+.clip {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The window. */
+.dialog {
+  max-width: 520px;
+}
+
+.option {
+  grid-template-columns: 18px 90px 1fr;
+}
+
+@media (max-width: 760px) {
+  .history thead { display: none; }
+  .history, .history tbody, .history tr, .history td { display: block; width: auto; }
+  .history tr { padding: 8px 4px; border-bottom: 1px solid var(--m-line); }
+  .history td { padding: 3px 10px; border: 0; }
+  .history td[data-label]::before { content: attr(data-label) ': '; color: var(--m-faint); font-size: var(--m-fs-xs); }
+  .option { grid-template-columns: 18px 1fr; }
+}

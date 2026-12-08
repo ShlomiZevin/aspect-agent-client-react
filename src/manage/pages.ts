@@ -16,7 +16,9 @@ import { FieldsPage } from './pages/FieldsPage/FieldsPage';
 import { FIELDS_MENU_LABEL } from './pages/FieldsPage/fieldsCopy';
 import { TeamPage } from './pages/TeamPage/TeamPage';
 import { TEAM_COPY } from './pages/TeamPage/teamCopy';
-import { IconAlert, IconChat, IconFields, IconTeam, IconUsers } from './icons';
+import { RetentionPage } from './pages/RetentionPage/RetentionPage';
+import { RETENTION_MENU_LABEL } from './pages/RetentionPage/retentionCopy';
+import { IconAlert, IconChat, IconFields, IconHourglass, IconTeam, IconUsers } from './icons';
 import { COPY } from './copy';
 import type { ManageMe } from '../types/manage';
 
@@ -45,6 +47,7 @@ export const MANAGE_PAGES: ManagePageDef[] = [
   { path: 'users', label: COPY.usersMenu, Icon: IconUsers, Component: UsersPage },
   { path: 'fields', label: FIELDS_MENU_LABEL, Icon: IconFields, Component: FieldsPage },
   { path: 'gate', label: GATE_MENU_LABEL, Icon: IconGate, Component: GatePage },
+  { path: 'retention', label: RETENTION_MENU_LABEL, Icon: IconHourglass, Component: RetentionPage },
   { path: 'team', label: TEAM_COPY.menu, Icon: IconTeam, Component: TeamPage, allOnly: true },
 ];
 
