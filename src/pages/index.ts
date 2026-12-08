@@ -38,6 +38,7 @@ export { HyperToyPage } from './HyperToyPage';
 export { AgentChatWidgetPage } from './AgentChatWidgetPage';
 export { ZolStockPage } from './ZolStockPage';
 export { SuperHistPage } from './SuperHistPage';
+export { BigudPage } from './BigudPage';
 export { TevaNaotPage } from './TevaNaotPage';
 export { RealEstateLayout } from './realestate/RealEstateLayout';
 export { RealEstateBoardPage } from './realestate/RealEstateBoardPage';

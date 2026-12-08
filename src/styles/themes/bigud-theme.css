@@ -1,0 +1,42 @@
+/* Bigud Theme — deep teal with warm neutral surfaces (no client brand delivered yet) */
+.theme-bigud {
+  --primary-color: #1f5f6b;
+  --primary-hover: #184b55;
+  --primary-light: rgba(31, 95, 107, 0.1);
+  --secondary-color: #c0895a;
+  --success-color: #16a34a;
+  --warning-color: #d99a2b;
+  --error-color: #ef4444;
+
+  --background: #ffffff;
+  --surface: #f6f8f8;
+  --surface-light: #ebf0f1;
+  --border: #dbe3e4;
+
+  --text-primary: #172326;
+  --text-secondary: #46575b;
+  --text-muted: #8a989b;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.09);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.12);
+
+  --gradient: linear-gradient(135deg, #1f5f6b, #2c7a87);
+}
+
+.theme-bigud[data-theme="dark"] {
+  --primary-color: #7cc0cc;
+  --primary-hover: #66aebb;
+  --primary-light: rgba(124, 192, 204, 0.15);
+  --secondary-color: #d4a77d;
+  --background: #131a1c;
+  --surface: #1b2427;
+  --surface-light: #263236;
+  --border: #263236;
+  --text-primary: #eef4f5;
+  --text-secondary: #c8d4d6;
+  --text-muted: #8a989b;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.4);
+}
