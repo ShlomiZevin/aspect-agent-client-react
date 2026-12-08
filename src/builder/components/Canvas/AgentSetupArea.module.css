@@ -116,25 +116,6 @@
   font-weight: 600;
   color: var(--text-secondary, #4b5563);
   white-space: nowrap;
-  cursor: help;
-}
-
-/* "Beta" badge (Vertex not active yet) — the version pill's family
- * (999px radius, hairline border, 700 weight), smaller; indigo like the
- * toggle. */
-.routeBeta {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 6px;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  line-height: 14px;
-  color: #4338ca;
-  background: rgba(99, 102, 241, 0.08);
-  border: 1px solid rgba(99, 102, 241, 0.35);
-  border-radius: 999px;
 }
 
 .routeSeg {
@@ -177,7 +158,6 @@
   background: rgba(245, 158, 11, 0.14);
   color: #b45309;
   white-space: nowrap;
-  cursor: help;
 }
 
 .routeWarnHidden {

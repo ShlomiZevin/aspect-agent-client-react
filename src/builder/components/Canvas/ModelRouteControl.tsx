@@ -13,9 +13,9 @@
  * flipping the toggle never moves or resizes anything. On Direct the same
  * list sits in the Vertex button's tooltip ("before switching").
  *
- * BETA (Shlomi, 2026-11-17): Vertex isn't active yet (quota / Google
- * approval pending), so the label carries a "Beta" badge and switching TO
- * Vertex asks first, in the Builder's own confirm modal.
+ * Live on lybi-staging since 2026-12-08 (Claude on Vertex checked with
+ * check-vertex-route.js --live): no Beta badge, no confirm. A step whose
+ * model isn't on Vertex (e.g. OpenAI) fails there — the pill names them.
  *
  * The scan mirrors the server's `vertexProblems` (services/modelRoute.js):
  * every `{ providerId, modelId }` anywhere in the agent body or a crew
@@ -25,7 +25,6 @@
 
 import { useMemo } from 'react';
 import { useBuilder } from '../../state/BuilderContext';
-import { useConfirm } from '../Confirm/Confirm';
 import { useModels } from '../../registry/useModels';
 import type { ModelInfo, ProviderInfo } from '../../registry/providerModels';
 import type { AgentDoc } from '../../types';
@@ -99,11 +98,8 @@ function problemLine(p: VertexProblem): string {
     : `${p.where} — ${p.modelName}`;
 }
 
-const BETA_TIP = "Beta — Vertex isn't active yet (waiting for Google approval). Agents on Vertex won't answer.";
-
 export function ModelRouteControl({ agent }: { agent: AgentDoc }) {
   const { updateAgent } = useBuilder();
-  const confirm = useConfirm();
   const { providers } = useModels();
   const vertex = agent.modelRoute === 'vertex';
   const problems = useMemo(() => vertexProblems(agent, providers), [agent, providers]);
@@ -111,25 +107,9 @@ export function ModelRouteControl({ agent }: { agent: AgentDoc }) {
   const n = problems.length;
   const showWarn = vertex && n > 0;
 
-  // Beta: switching TO Vertex asks first (the Builder's own confirm modal,
-  // never window.confirm). Back to Direct needs no confirm.
-  const switchToVertex = async () => {
-    if (vertex) return;
-    const ok = await confirm({
-      title: 'Switch to Vertex? (beta)',
-      message: 'Vertex is beta and not active yet — this agent will stop answering until Vertex is active.',
-      confirmLabel: 'Switch to Vertex',
-      cancelLabel: 'Cancel',
-    });
-    if (ok) updateAgent(agent.id, { modelRoute: 'vertex' });
-  };
-
   return (
     <div className={styles.route}>
-      <span className={styles.routeLabel} title={BETA_TIP}>
-        Model route
-        <span className={styles.routeBeta}>Beta</span>
-      </span>
+      <span className={styles.routeLabel}>Model route</span>
       <div className={styles.routeSeg} role="radiogroup" aria-label="Model route">
         <button
           type="button"
@@ -146,7 +126,7 @@ export function ModelRouteControl({ agent }: { agent: AgentDoc }) {
           role="radio"
           aria-checked={vertex}
           className={`${styles.routeOpt} ${vertex ? styles.routeOptOn : ''}`}
-          onClick={() => { void switchToVertex(); }}
+          onClick={() => { if (!vertex) updateAgent(agent.id, { modelRoute: 'vertex' }); }}
           title={n > 0
             ? `Every call through Google Vertex AI.\nWould fail on Vertex (${n}):\n${list}`
             : 'Every call through Google Vertex AI. All models of this agent are on Vertex.'}
