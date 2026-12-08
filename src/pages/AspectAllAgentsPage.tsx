@@ -36,6 +36,8 @@ const DATA_AGENTS: AgentEntry[] = [
     about: 'Toy retail chain. Sales, profit, inventory and customers.' },
   { slug: 'superhist', path: '/superhist', config: AGENT_REGISTRY.superhist, dataset: 'superhist',
     about: 'The Social Supermarket. Orders, products, members and subsidy.' },
+  { slug: 'bigud', path: '/bigud', config: AGENT_REGISTRY.bigud, dataset: 'bigud',
+    about: 'Clothing retail chain. Sales, items, stores, categories and stock.' },
   { slug: 'zer4u', path: '/zer4u', config: AGENT_REGISTRY.zer4u, dataset: 'zer4u',
     about: 'Flower shop chain. Sales, stock and branch performance.' },
   { slug: 'newdeli', path: '/newdeli', config: AGENT_REGISTRY.newdeli, dataset: 'newdeli',
