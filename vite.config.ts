@@ -27,9 +27,30 @@ function staticPages(): Plugin {
   }
 }
 
+// A Lybi build must say which server it talks to. Without VITE_API_URL the
+// client falls back to api.ts's default — Aspect's server — and a Lybi site
+// built that way loads nothing (2026-12-08: two staging builds from a clean
+// worktree had no .env.staging, since it is not in git). Aspect modes untouched.
+const LYBI_MODES = ['staging', 'freeda', 'lybi-prod']
+
+function lybiServerGuard(): Plugin {
+  return {
+    name: 'lybi-server-guard',
+    configResolved(config) {
+      if (config.command !== 'build' || !LYBI_MODES.includes(config.mode)) return
+      const url = config.env.VITE_API_URL || ''
+      // .env (in git) says localhost:3000, which api.ts ignores in a build → the Aspect default.
+      if (!/^https:\/\//.test(url) || url.includes('aspect-agent-server')) {
+        throw new Error(`Lybi build (--mode ${config.mode}) has no Lybi server: VITE_API_URL is "${url}". `
+          + `Put .env.${config.mode} next to package.json (it is not in git) and build again.`)
+      }
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), staticPages()],
+  plugins: [react(), staticPages(), lybiServerGuard()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
