@@ -203,6 +203,8 @@ function snapshotFromPersisted(r: PersistedAddonRun): AddonRunSnapshot {
     webSearch?: WebSearchRun;
     /** Guardrail verdict (#963). */
     guardrail?: AddonRunSnapshot['guardrail'];
+    /** The provider refused; the fixed reply went out. */
+    refusal?: AddonRunSnapshot['refusal'];
     rejectedWrites?: AddonRunSnapshot['rejectedWrites'];
     /** Field setup (#1022). */
     fieldHandling?: AddonRunSnapshot['fieldHandling'];
@@ -230,6 +232,7 @@ function snapshotFromPersisted(r: PersistedAddonRun): AddonRunSnapshot {
     error:        d.error,
     webSearch:    d.webSearch,
     guardrail:    d.guardrail,
+    refusal:      d.refusal,
     rejectedWrites: d.rejectedWrites,
     fieldHandling: d.fieldHandling,
     blanked:      d.blanked,
@@ -631,6 +634,7 @@ export function UserChat() {
           historyCount: e.historyCount,
           webSearch:    e.webSearch,
           guardrail:    e.guardrail,
+          refusal:      e.refusal,
           rejectedWrites: e.rejectedWrites,
           targetedKb:   e.targetedKb,
         }));

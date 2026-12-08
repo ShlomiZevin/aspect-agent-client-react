@@ -938,7 +938,31 @@ export interface PersistedAddonRun {
     modelLabel?: { providerName: string; modelName: string } | null;
     tokens?: { input: number; output: number; total: number };
     durationMs?: number;
+    /** The model provider refused this Talker's call; the fixed reply went out. */
+    refusal?: ProviderRefusalNote;
   };
+}
+
+/**
+ * The model provider refused a Talker's call for policy / safety reasons and
+ * the customer got the fixed reply instead (server: builder/runtime/refusalTurn.js).
+ * That turn is left out of every later model history.
+ */
+export interface ProviderRefusalNote {
+  provider: string;
+  code: string;
+  /** The provider's own message. */
+  message?: string;
+  /** The fixed reply that was sent. */
+  fallback: string;
+  lang: 'he' | 'en';
+  /** Characters the model streamed before it stopped — replaced, not kept. */
+  discardedChars?: number;
+}
+
+/** One line for a run card / tooltip: who refused and what was sent instead. */
+export function providerRefusalLine(r: ProviderRefusalNote): string {
+  return `The model provider refused this message (${r.provider} · ${r.code}). The customer got the fixed reply instead, and this turn is left out of the history of later turns.`;
 }
 
 export async function fetchRunsForMessage(args: {
@@ -1399,7 +1423,7 @@ export async function stopLoadTest(args: { id: number; by: string }): Promise<Lo
 // Shapes mirror builder/services/errorCenter.js.
 
 export type ErrorArea = 'turn' | 'addon' | 'model' | 'offline' | 'trigger' | 'profiler' | 'live-brain' | 'simulation' | 'server';
-export type ErrorKind = 'model_no_credit' | 'model_rate_limit' | 'model_timeout' | 'model_refusal' | 'model_bad_answer' | 'model_other' | 'database' | 'external' | 'server_unavailable' | 'connection_lost' | 'user_input' | 'code';
+export type ErrorKind = 'model_no_credit' | 'model_rate_limit' | 'model_timeout' | 'model_refusal' | 'model_refusal_handled' | 'model_bad_answer' | 'model_other' | 'database' | 'external' | 'server_unavailable' | 'connection_lost' | 'user_input' | 'code';
 export type ErrorSource = 'builder' | 'customer' | 'simulation';
 
 /** One kind of problem: every repeat of it counted on one line. */

@@ -15,6 +15,7 @@ import { KbRetrieverRunBody, type KbParsed } from './KbRetrieverRunBody';
 import { formatDuration } from '../../formatDuration';
 import type { TargetedKbLookup, WebSearchRun } from '../../state/runtimeStream';
 import type { GuardrailVerdict } from '../../types';
+import { providerRefusalLine, type ProviderRefusalNote } from '../../state/builderApi';
 import styles from './AddonRunCard.module.css';
 
 const KB_RETRIEVER_PLUGIN_ID = 'kb-retriever';
@@ -122,6 +123,8 @@ export interface AddonRunSnapshot {
   webSearch?: WebSearchRun;
   /** Guardrail (task #963): the verdict, what was applied, why. */
   guardrail?: GuardrailVerdict;
+  /** The model provider refused this Talker's call; the fixed reply went out. */
+  refusal?: ProviderRefusalNote;
 }
 
 /** "Searching the web: '…'" — or, for a GPT page open, the page. */
@@ -501,6 +504,12 @@ export function AddonRunCard({ run }: Props) {
             🚦 {run.guardrail.applied === 'flag' ? `flag · ${run.guardrail.verdict}` : run.guardrail.applied}
           </span>
         )}
+        {/* The provider refused this Talker's call: the fixed reply went out. */}
+        {run.refusal && (
+          <span className={styles.historyPill} title={providerRefusalLine(run.refusal)}>
+            ⛔ provider refused · fixed reply
+          </span>
+        )}
         {hasTransition && (
           <span
             className={styles.transitionPill}
@@ -724,6 +733,17 @@ export function AddonRunCard({ run }: Props) {
               {!hasWrites && !hasParseError && rejected.length === 0 && (
                 <div className={styles.memoryNote}>Nothing extracted</div>
               )}
+            </Section>
+          )}
+
+          {run.refusal && (
+            <Section title="Provider refused">
+              <pre className={`${styles.pre} ${styles.preError}`}>
+                {providerRefusalLine(run.refusal)}
+                {run.refusal.message ? `
+
+${run.refusal.provider}: ${run.refusal.message}` : ''}
+              </pre>
             </Section>
           )}
 

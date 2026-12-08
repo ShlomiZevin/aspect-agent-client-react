@@ -8,7 +8,7 @@
 
 import { renewCustomer } from '../../access/apiFetch';
 import { PublicLimitError, publicLimitOf } from '../../access/publicLimits';
-import { ConversationGoneError, runtimeMessageStream, type LiveBrainPanelData, type ProfilerPanelData } from './builderApi';
+import { ConversationGoneError, runtimeMessageStream, type LiveBrainPanelData, type ProfilerPanelData, type ProviderRefusalNote } from './builderApi';
 import type { GuardrailVerdict } from '../types';
 import type { FieldHandlingResult } from './fieldHandling';
 
@@ -144,6 +144,8 @@ export type RuntimeEvent =
       webSearch?: WebSearchRun;
       /** Guardrail (#963): the verdict and what was applied. */
       guardrail?: GuardrailVerdict;
+      /** The model provider refused this Talker's call; the fixed reply went out. */
+      refusal?: ProviderRefusalNote;
       parseError?: string;
       /** Field writes the enum guard dropped (#805; per member on a
        *  multi-value field, #947). */

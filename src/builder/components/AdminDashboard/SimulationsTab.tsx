@@ -51,6 +51,7 @@ function fmtDate(iso: string): string {
 /** Error-center kinds, short — for a failed turn's row. */
 const TURN_KIND_LABEL: Record<string, string> = {
   model_no_credit: 'Out of credit', model_rate_limit: 'Rate limit', model_timeout: 'Timeout', model_refusal: 'Refusal',
+  model_refusal_handled: 'Refused · fixed reply',
   model_bad_answer: 'Bad answer', model_other: 'Model error', database: 'Database',
   external: 'External service', server_unavailable: 'Server unavailable', user_input: 'User input', code: 'Our code',
 };
