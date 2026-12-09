@@ -187,24 +187,18 @@
   background: var(--ai-border, #e4dff0);
 }
 
-/* The simple chat's tile block: centred, at most 800px wide, four across.
-   Wrapping flex rather than a grid so a world with two questions sits in the
-   middle instead of hugging one side. */
+/* The simple chat's tile block exactly (WelcomeSection.module.css .grid):
+   up to 800px wide, as many 180px+ columns as fit, one column on a phone. */
 .grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 8px;
-  width: 100%;
+  width: calc(100% - 64px);
   max-width: 800px;
   margin: 0 auto;
-  padding: 0 24px;
-  box-sizing: border-box;
 }
 /* The simple chat's .quickBtn: icon beside the label, not above it. */
 .tile {
-  flex: 0 1 calc(25% - 6px);
-  min-width: 170px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -299,8 +293,10 @@
 
 .hint { font-size: 10.5px; color: var(--ai-text-mute); text-align: end; margin: 0 24px 14px; }
 
+@media (max-width: 768px) {
+  .grid { grid-template-columns: 1fr; width: calc(100% - 80px); }
+}
 @media (max-width: 640px) {
-  .tile { flex-basis: calc(50% - 4px); min-width: 0; }
   .topBar { padding: 6px 12px; }
   .worldTab { min-width: 56px; }
   .worldLabel { font-size: 10px; }
