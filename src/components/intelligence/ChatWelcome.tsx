@@ -1,21 +1,32 @@
 /**
- * Bespoke "Data Chat" welcome/empty state — built fresh to match the design
- * exactly (turn 2b), not reused from the real chat's WelcomeSection (whose
- * CSS/markup we don't control pixel-for-pixel and must not modify). Content
- * (quick-question labels + the question each one sends) is sourced from the
- * selected dataset's own agent config (getAgentConfig(datasetId)) + the real
- * i18n strings, so it can't drift out of sync with the actual chat agent's
- * configured questions, for whichever dataset is currently selected.
+ * The Intelligence Center's chat welcome/empty state. Its own component (the
+ * real chat's WelcomeSection needs the chat's provider stack, which lives in
+ * the conversation iframe), but since task #121 it LOOKS like that simple
+ * chat: grey canvas, the agent's own welcome icon, compact row tiles with the
+ * question's emoji. Content (quick-question labels + the question each one
+ * sends) is sourced from the selected dataset's own agent config
+ * (getAgentConfig(datasetId)) + the real i18n strings, so it can't drift out
+ * of sync with the actual chat agent's configured questions.
+ *
+ * Content worlds (task #121): the tiles are split into four worlds — sales &
+ * profitability, inventory, customers & clubs, general — switched by a row of
+ * tabs at the start of the top bar. A tile's world is read from its own words
+ * (worldOf) unless it names one, so nobody has to tag a question for it to
+ * land somewhere sensible, and a customer's own new question does too. The
+ * question lists themselves are untouched.
  */
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { getAgentConfig } from '../../agents/agentRegistry';
+import { getAgentCrew } from '../../services/crewService';
+import { getTranslatedCrewName } from '../../i18n/crewTranslations';
+import type { CrewMember } from '../../types/crew';
 import { ATTACHMENT_ACCEPT, type ChatAttachmentRef } from '../../services/chatAttachmentsService';
 import { AttachmentChips } from '../chat/Attachments/AttachmentChips';
 import { useChatAttachments } from '../chat/Attachments/useChatAttachments';
 import { translations } from '../../i18n/translations';
 import { useLanguage } from '../../context/LanguageContext';
 import { insightsService } from '../../services/insightsService';
-import { localizedQuickQuestion, type QuickQuestion } from '../../types/agent';
+import { localizedQuickQuestion, type QuickQuestion, type QuickQuestionWorld } from '../../types/agent';
 import styles from './ChatWelcome.module.css';
 
 const ICONS: Record<string, ReactElement> = {
@@ -31,12 +42,32 @@ const ICONS: Record<string, ReactElement> = {
 
 const KEY_TO_ICON = ['revenue', 'topProducts', 'topStores', 'margin', 'targets', 'cashiers', 'inventory', 'crossBrand'];
 
-// The real chat's tile labels are Title Case; the design's tiles are sentence
-// case ("Revenue this month"). Transformed only for display here, not in the
-// shared i18n strings, so the real chat (which we never touch) is unaffected.
-function toSentenceCase(label: string): string {
-  const lower = label.toLowerCase();
-  return lower.charAt(0).toUpperCase() + lower.slice(1);
+const WORLDS: QuickQuestionWorld[] = ['sales', 'inventory', 'customers', 'general'];
+
+// Checked in this order; the first match wins. Financial statements come
+// first because "profit and loss" would otherwise read as a sales question,
+// and stock before sales because "sales vs stock" is an inventory question.
+const WORLD_WORDS: [QuickQuestionWorld, RegExp][] = [
+  ['general', /רווח והפסד|מאזן|תזרים|הוצאות תפעול|profit (&|and) loss|p&l|balance sheet|cash ?flow|operating cost/],
+  ['customers', /לקוח|מועדון|נטיש|customer|club|member|churn|loyal/],
+  ['inventory', /מלאי(?![םת])|הזמנות דחופות|הזמנות רכש|העבר|רכש|חוסר|איטי|ספק|stock|inventor|reorder|transfer|purchas|slow|supplier|shortage/],
+  ['sales', /מכיר|נמכר|רווח|הכנס|סל |מבצע|קופון|סניפ|השוואה|sales|sell|revenue|profit|margin|basket|promotion|coupon|branch|store|year over year|ytd|top products/],
+];
+
+/** Every wording the tile has — English and Hebrew alike — so the world does not depend on the UI language. */
+function tileWords(q: QuickQuestion): string {
+  const parts = [q.text, q.question];
+  for (const loc of Object.values(q.i18n ?? {})) parts.push(loc?.text, loc?.question);
+  for (const key of [q.textKey, q.questionKey]) {
+    if (key) parts.push(translations.en[key], translations.he[key]);
+  }
+  return parts.filter(Boolean).join(' ').toLowerCase();
+}
+
+function worldOf(q: QuickQuestion): QuickQuestionWorld {
+  if (q.world) return q.world;
+  const words = tileWords(q);
+  return WORLD_WORDS.find(([, re]) => re.test(words))?.[0] ?? 'general';
 }
 
 interface Props {
@@ -44,9 +75,19 @@ interface Props {
   /** `hidden`: a tile click shows only the agent's reply, not the question
    * bubble (Itzik, 2026-09-29) — typed questions still show normally. */
   onSend: (question: string, options?: { hidden?: boolean; attachments?: ChatAttachmentRef[] }) => void;
+  /**
+   * The Aspect demo only (task #121): which demo agent (crew) the next
+   * conversation talks to, chosen from a dropdown at the end of the top bar.
+   * Held by the widget, which hands it to the conversation it starts.
+   */
+  demoCrew?: string | null;
+  onDemoCrewChange?: (crew: string) => void;
 }
 
-export function ChatWelcome({ datasetId, onSend }: Props) {
+/** The demo agent whose crews are offered in the dropdown — nowhere else. */
+const DEMO_DATASET = 'aspect';
+
+export function ChatWelcome({ datasetId, onSend, demoCrew, onDemoCrewChange }: Props) {
   const { t, language } = useLanguage();
   const [text, setText] = useState('');
   const config = getAgentConfig(datasetId);
@@ -69,13 +110,33 @@ export function ChatWelcome({ datasetId, onSend }: Props) {
   }, [datasetId]);
 
   const usingDbQuestions = !!dbQuestions && dbQuestions.length > 0;
-  const questions = usingDbQuestions ? dbQuestions! : (config?.quickQuestions || []);
+  const allQuestions = usingDbQuestions ? dbQuestions! : (config?.quickQuestions || []);
+
+  // Tabs only when there is something to choose between: a short list that
+  // all falls in one world stays the single grid it was.
+  const worldOfTile = allQuestions.map(worldOf);
+  const worlds = WORLDS.filter(w => worldOfTile.includes(w));
+  const [pickedWorld, setPickedWorld] = useState<QuickQuestionWorld | null>(null);
+  const world = pickedWorld && worlds.includes(pickedWorld) ? pickedWorld : worlds[0];
+  const showWorlds = worlds.length > 1;
+  const questions = showWorlds ? allQuestions.filter((_, i) => worldOfTile[i] === world) : allQuestions;
+
+  // The demo agents (the Aspect demo's crews: technology, fashion, FMCG…).
+  const [crews, setCrews] = useState<CrewMember[]>([]);
+  useEffect(() => {
+    if (datasetId !== DEMO_DATASET || !config) return;
+    let cancelled = false;
+    getAgentCrew(config.agentName, config.baseURL).then(list => { if (!cancelled) setCrews(list); });
+    return () => { cancelled = true; };
+  }, [datasetId, config]);
+  const activeCrew = demoCrew || crews.find(c => c.isDefault)?.name || crews[0]?.name || '';
 
   // Topics in the order they first appear in the list, so the person who set
   // the questions decides the running order of the demo. Questions with no
   // topic fall into one unlabelled group, which is the old single grid.
   const groups: { label: string; items: { q: QuickQuestion; i: number }[] }[] = [];
-  questions.forEach((q, i) => {
+  questions.forEach(q => {
+    const i = allQuestions.indexOf(q);
     const label = localizedQuickQuestion(q, language).group;
     const bucket = groups.find(g => g.label === label);
     if (bucket) bucket.items.push({ q, i });
@@ -100,9 +161,42 @@ export function ChatWelcome({ datasetId, onSend }: Props) {
           pinned below. The composer must be visible from the instant the
           widget opens — it is the primary element of this pane (2026-08-26
           review: it was inside the scroll region and opened truncated). */}
+      {(showWorlds || crews.length > 1) && (
+        <div className={styles.topBar}>
+          {showWorlds ? (
+            <div className={styles.worlds} role="tablist">
+              {worlds.map(w => (
+                <button
+                  key={w}
+                  type="button"
+                  role="tab"
+                  aria-selected={w === world}
+                  className={`${styles.worldTab} ${w === world ? styles.worldActive : ''}`}
+                  onClick={() => setPickedWorld(w)}
+                >
+                  <span className={styles.worldCircle}>{w === world && <span className={styles.worldDot} />}</span>
+                  <span className={styles.worldLabel}>{t(`intel.world.${w}`)}</span>
+                </button>
+              ))}
+            </div>
+          ) : <span />}
+          {crews.length > 1 && config && (
+            <label className={styles.demoPick}>
+              <span className={styles.demoPickLabel}>{t('intel.welcome.demoAgent')}</span>
+              <select value={activeCrew} onChange={e => onDemoCrewChange?.(e.target.value)}>
+                {crews.map(c => (
+                  <option key={c.name} value={c.name}>
+                    {getTranslatedCrewName(config.agentName, c.name, language, c.displayName)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
       <div className={styles.scrollArea}>
       <div className={styles.hero}>
-        <span className={styles.mark}>✦</span>
+        <WelcomeIcon icon={config?.welcomeIcon} />
         <div className={styles.title}>{t('intel.welcome.title')} {welcomeName}</div>
         <div className={styles.subtitle}>{config?.welcomeSubheading || t('intel.welcome.subtitle')}</div>
       </div>
@@ -132,14 +226,14 @@ export function ChatWelcome({ datasetId, onSend }: Props) {
                       is the whole point of letting someone pick one per question.
                       The hardcoded config path keeps its positional SVG set,
                       unchanged for every agent that hasn't been configured here. */}
-                  {usingDbQuestions ? (
+                  {usingDbQuestions || q.icon ? (
                     <span className={styles.tileIcon} aria-hidden="true">{q.icon}</span>
                   ) : (
                     <svg className={styles.tileIcon} width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       {ICONS[KEY_TO_ICON[i] || 'revenue']}
                     </svg>
                   )}
-                  <span className={styles.tileLabel}>{toSentenceCase(label)}</span>
+                  <span className={styles.tileLabel}>{label}</span>
                 </button>
               );
             })}
@@ -211,4 +305,12 @@ export function ChatWelcome({ datasetId, onSend }: Props) {
       <div className={styles.hint}>{t('intel.welcome.hint')}</div>
     </div>
   );
+}
+
+/** The agent's own welcome icon, as the simple chat shows it: a logo image or an emoji; the Aspect mark when it has neither. */
+function WelcomeIcon({ icon }: { icon?: string }) {
+  if (icon && (icon.startsWith('/') || icon.startsWith('http'))) {
+    return <img src={icon} alt="" className={styles.iconImage} />;
+  }
+  return icon ? <span className={styles.icon}>{icon}</span> : <span className={styles.mark}>✦</span>;
 }

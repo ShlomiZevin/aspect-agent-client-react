@@ -945,6 +945,11 @@ export const translations: LanguageConfig = {
     'intel.welcome.placeholder': 'Ask about your business…',
     'intel.welcome.send': 'Send',
     'intel.welcome.hint': 'Send with Ctrl+Enter',
+    'intel.world.sales': 'Sales & profitability',
+    'intel.world.inventory': 'Inventory',
+    'intel.world.customers': 'Customers & loyalty clubs',
+    'intel.world.general': 'General',
+    'intel.welcome.demoAgent': 'Demo agent',
 
     'intel.chat.history': 'HISTORY',
     'intel.chat.new': '＋ New',
@@ -2278,6 +2283,11 @@ export const translations: LanguageConfig = {
     'intel.welcome.placeholder': 'שאלו על העסק שלכם…',
     'intel.welcome.send': 'שליחה',
     'intel.welcome.hint': 'שליחה עם Ctrl+Enter',
+    'intel.world.sales': 'מכירות ורווחיות',
+    'intel.world.inventory': 'מלאי',
+    'intel.world.customers': 'לקוחות ומועדוני לקוחות',
+    'intel.world.general': 'כללי',
+    'intel.welcome.demoAgent': 'סוכן דמו',
 
     'intel.chat.history': 'היסטוריה',
     'intel.chat.new': '＋ חדש',

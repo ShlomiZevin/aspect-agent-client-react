@@ -81,6 +81,33 @@ export const PREFILL_ATTACHMENTS_STORAGE_KEY = 'aspect_intelligence_prefill_atta
  */
 export const SCOPE_STORAGE_KEY = 'aspect_intelligence_module_scope';
 
+/**
+ * Demo-agent handoff (task #121, the Aspect demo's dropdown). Same shape and
+ * binding as the module scope: `{ crew, forConversation }`, applied only to
+ * the conversation it was written for. Later turns keep the crew through the
+ * conversation's own state on the server.
+ */
+export const CREW_STORAGE_KEY = 'aspect_intelligence_demo_crew';
+
+function readCrewHandoff(conversationId: string | undefined): string | null {
+  if (!conversationId) return null;
+  try {
+    const raw = sessionStorage.getItem(CREW_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { crew?: string; forConversation?: string };
+    return parsed.forConversation === conversationId ? (parsed.crew ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Points the chat at the handed-off crew before the prefilled question goes out (PrefillSender waits 300 ms). */
+function CrewOverride({ crew }: { crew: string }) {
+  const { setSelectedOverride } = useChatContext();
+  useEffect(() => { setSelectedOverride(crew); }, [crew, setSelectedOverride]);
+  return null;
+}
+
 function readScopeHandoff(conversationId: string | undefined) {
   if (!conversationId) return null;
   try {
@@ -159,6 +186,7 @@ export function AgentChatWidgetPage() {
   // Read once, synchronously, at mount — the iframe reloads per conversation
   // switch, so this is fresh for each one; a non-matching id reads as null.
   const [moduleScope] = useState(() => readScopeHandoff(conversationId));
+  const [demoCrew] = useState(() => readCrewHandoff(conversationId));
 
   useDocumentMeta({
     title: config?.pageTitle || 'Aspect Intelligence',
@@ -195,6 +223,7 @@ export function AgentChatWidgetPage() {
             <UserProvider storagePrefix={config.storagePrefix} baseURL={config.baseURL}>
               <AgentProvider config={config}>
                 <ChatProvider moduleScope={moduleScope}>
+                  {demoCrew && <CrewOverride crew={demoCrew} />}
                   <PrefillSender onSent={() => setPendingPrefill(false)} />
                   {/* Scoped visual tweaks to match the design, without touching
                       ChatContainer/Message's own CSS modules — substring class

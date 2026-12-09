@@ -28,7 +28,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChatWelcome } from './ChatWelcome';
 import { ChatHistoryPanel } from './ChatHistoryPanel';
-import { PREFILL_STORAGE_KEY, PREFILL_HIDDEN_STORAGE_KEY, PREFILL_ATTACHMENTS_STORAGE_KEY, SCOPE_STORAGE_KEY } from '../../pages/AgentChatWidgetPage';
+import { PREFILL_STORAGE_KEY, PREFILL_HIDDEN_STORAGE_KEY, PREFILL_ATTACHMENTS_STORAGE_KEY, SCOPE_STORAGE_KEY, CREW_STORAGE_KEY } from '../../pages/AgentChatWidgetPage';
 import type { ChatAttachmentRef } from '../../services/chatAttachmentsService';
 import { useLanguage } from '../../context/LanguageContext';
 import type { ModuleScope } from '../../services/chatService';
@@ -95,12 +95,14 @@ function useIsMobile() {
 export function ChatWidget({ datasetId, open, onClose, headerHeight, expanded, onExpandedChange, pendingQuestion, onPendingQuestionConsumed, pendingScope, onPendingScopeConsumed }: Props) {
   const { t } = useLanguage();
   const mobile = useIsMobile();
+  // Closed until the ☰ button opens it, expanded or not — a cleaner first
+  // screen (task #121; it used to open by itself in expanded mode, mockup 2c).
+  // On a phone it opens as a full-screen overlay (see the CSS).
   const [historyOpen, setHistoryOpen] = useState(false);
 
-  // Expanded mode has room for the sidebar by default, matching mockup 2c — but
-  // on a phone there is no "beside", so it stays closed until the ☰ button
-  // opens it as a full-screen overlay (see the CSS).
-  useEffect(() => { if (expanded && !mobile) setHistoryOpen(true); }, [expanded, mobile]);
+  // The Aspect demo's chosen demo agent (crew) — see ChatWelcome. Kept here
+  // so it survives going back to the welcome screen between conversations.
+  const [demoCrew, setDemoCrew] = useState<string | null>(null);
 
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [activeTitle, setActiveTitle] = useState<string | null>(null);
@@ -159,7 +161,12 @@ export function ChatWidget({ datasetId, open, onClose, headerHeight, expanded, o
     else sessionStorage.removeItem(PREFILL_HIDDEN_STORAGE_KEY);
     if (options?.attachments?.length) sessionStorage.setItem(PREFILL_ATTACHMENTS_STORAGE_KEY, JSON.stringify(options.attachments));
     else sessionStorage.removeItem(PREFILL_ATTACHMENTS_STORAGE_KEY);
-    setConversationId(crypto.randomUUID());
+    const id = crypto.randomUUID();
+    // Bound to this conversation, like the module scope below, so a later
+    // conversation never inherits a demo agent it was not started with.
+    if (demoCrew) sessionStorage.setItem(CREW_STORAGE_KEY, JSON.stringify({ crew: demoCrew, forConversation: id }));
+    else sessionStorage.removeItem(CREW_STORAGE_KEY);
+    setConversationId(id);
   };
 
   // The conversation frame gets a KEY (fresh iframe per conversation — the
@@ -276,7 +283,7 @@ export function ChatWidget({ datasetId, open, onClose, headerHeight, expanded, o
                 )}
               </div>
             )
-            : <ChatWelcome datasetId={datasetId} onSend={send} />}
+            : <ChatWelcome datasetId={datasetId} onSend={send} demoCrew={demoCrew} onDemoCrewChange={setDemoCrew} />}
         </div>
       </div>
     </div>

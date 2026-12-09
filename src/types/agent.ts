@@ -1,5 +1,7 @@
 import type { Language } from './language';
 
+export type QuickQuestionWorld = 'sales' | 'inventory' | 'customers' | 'general';
+
 export interface QuickQuestion {
   icon: string;
   /** Admin/customer-set tiles: the English base. */
@@ -12,6 +14,12 @@ export interface QuickQuestion {
    * named, not twelve lookalike tiles).
    */
   group?: string;
+  /**
+   * The Intelligence Center's content world for this tile (task #121). Only
+   * needed where the tile's own words would put it in the wrong one — without
+   * it the world is read from the label and question (see ChatWelcome).
+   */
+  world?: QuickQuestionWorld;
   /** Per-language version of text/question/group, shown when the UI is in that language (e.g. `he`). */
   i18n?: Partial<Record<string, { text: string; question: string; group?: string }>>;
   textKey?: string;
