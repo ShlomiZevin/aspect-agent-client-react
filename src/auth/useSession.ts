@@ -9,6 +9,12 @@ import type { Session, SignInConfig } from './api';
  * a grant is per agent on the server, and a session that ignored that would
  * quietly contradict it.
  *
+ * The one exception is the All screen's session (ALL_TENANT, task #123). The
+ * server only lets an account that opens every project sign in there (a grant
+ * with no project list matches any tenant; a customer's list never holds
+ * 'all'), so that session is valid for every agent and stands in wherever the
+ * agent has none of its own: sign in once on /aspect/all, walk into any agent.
+ *
  * There is no token here and nothing expires. The session is the same `userId`
  * every other surface already stores; what this adds is that it was obtained by
  * proving an identity rather than by typing a name. Real expiry needs the
@@ -16,6 +22,9 @@ import type { Session, SignInConfig } from './api';
  * not this one — so it is written down rather than implied.
  */
 const key = (tenant: string) => `aspect_session_${tenant}`;
+
+/** The tenant the All screen signs in as — see above. */
+export const ALL_TENANT = 'all';
 
 export function useSession(tenant: string) {
   const [session, setSession] = useState<Session | null>(() => read(tenant));
@@ -50,8 +59,13 @@ export function useSession(tenant: string) {
     setSession(next);
   }, [tenant]);
 
+  // Also drops the All session: otherwise it would stand straight back in and
+  // "Sign out" inside an agent would do nothing.
   const signOut = useCallback(() => {
-    try { localStorage.removeItem(key(tenant)); } catch { /* private mode */ }
+    try {
+      localStorage.removeItem(key(tenant));
+      localStorage.removeItem(key(ALL_TENANT));
+    } catch { /* private mode */ }
     setSession(null);
   }, [tenant]);
 
@@ -73,8 +87,12 @@ export function useSession(tenant: string) {
 }
 
 function read(tenant: string): Session | null {
+  return readKey(key(tenant)) ?? readKey(key(ALL_TENANT));
+}
+
+function readKey(storageKey: string): Session | null {
   try {
-    const raw = localStorage.getItem(key(tenant));
+    const raw = localStorage.getItem(storageKey);
     return raw ? (JSON.parse(raw) as Session) : null;
   } catch {
     // Storage disabled, or a value from an older shape. Either way, ask again.

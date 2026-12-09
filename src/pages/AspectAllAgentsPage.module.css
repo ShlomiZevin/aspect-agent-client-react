@@ -159,6 +159,44 @@
   color: #1d4ed8;
 }
 
+/* Intelligence is the product; Chat is one of its features. */
+.primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff;
+}
+
+.primary:hover {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+.logoInitials {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: #1f2937;
+}
+
+.signedIn {
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  color: #6b7280;
+}
+
+.signOut {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: #2563eb;
+  cursor: pointer;
+}
+
+.signOut:hover {
+  text-decoration: underline;
+}
+
 @media (prefers-color-scheme: dark) {
   .container {
     background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
@@ -198,6 +236,25 @@
     background: #1e3a5f;
     border-color: #60a5fa;
     color: #bfdbfe;
+  }
+
+  .primary,
+  .primary:hover {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #ffffff;
+  }
+
+  .logoInitials {
+    color: #e5e7eb;
+  }
+
+  .signedIn {
+    color: #9ca3af;
+  }
+
+  .signOut {
+    color: #60a5fa;
   }
 }
 

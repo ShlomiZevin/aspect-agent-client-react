@@ -1,63 +1,34 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AGENT_REGISTRY } from '../agents/agentRegistry';
-import { oneZeroConfig } from '../agents';
+import { getAgentConfig } from '../agents/agentRegistry';
 import { getBaseURL } from '../services/api';
-import type { AgentConfig } from '../types';
+import { SignInGate, ALL_TENANT } from '../auth';
+import type { SignedInAs } from '../auth';
 import styles from './AspectAllAgentsPage.module.css';
 
 /**
- * /aspect/all — every Aspect agent on one page, for Shlomi only.
- * Unlinked from anywhere and marked noindex: the URL is the secret. Unlike
- * /aspect/agents (Itzik's hub, BI agents only) it also shows what each client
- * is, how far its data runs and whether Intelligence is on, so a name alone
- * ("what's Teva Naot?") is never the only clue.
+ * /aspect/all — every Aspect agent on one page (task #123).
  *
- * ASPECT AGENTS ONLY: Aspect's client data agents and Aspect's demos. Agents
- * of other platforms that share this codebase (Lybi banking, Byline, Freeda,
- * Compass, Foreman, TikTok…) never go on this page — Shlomi, 2026-12-08.
+ * Signed in, not secret: only an account that opens every project (us, Itzik)
+ * gets past the gate, and that sign-in then carries into every agent linked
+ * from here — see ALL_TENANT in auth/useSession.ts. Marked noindex all the same.
+ *
+ * The list comes from the server (/api/admin/intelligence/agents): the agents
+ * that have an Aspect Intelligence, so a new customer shows up here as soon as
+ * it has one, and other platforms' agents in the same database never do.
+ * Each card says what the client is and how far its data runs, so a name alone
+ * ("what's Teva Naot?") is never the only clue.
  */
 
-interface AgentEntry {
+interface AspectAgent {
   slug: string;
-  path: string;
-  config: AgentConfig;
+  name: string;
   about: string;
-  /** Data agents: the schema whose loaded data range and Intelligence switch we show. */
-  dataset?: string;
+  demo: boolean;
+  intelligence: boolean;
 }
 
 const LOGOS_WITH_OWN_FRAME = new Set(['thestock', 'hypertoy']);
-
-const DATA_AGENTS: AgentEntry[] = [
-  { slug: 'zolstock', path: '/zolstock', config: AGENT_REGISTRY.zolstock, dataset: 'zolstock',
-    about: 'Discount retail chain. Sales, stock, items and stores.' },
-  { slug: 'tevanaot', path: '/tevanaot', config: AGENT_REGISTRY.tevanaot, dataset: 'tevanaot',
-    about: 'Footwear retailer (shoes). Sales, models, stores and inventory.' },
-  { slug: 'thestock', path: '/thestock', config: AGENT_REGISTRY.thestock, dataset: 'thestock',
-    about: 'Retail chain, sister brand of Hyper Toy. Customers, payments, products and stock.' },
-  { slug: 'hypertoy', path: '/hypertoy', config: AGENT_REGISTRY.hypertoy, dataset: 'hypertoy',
-    about: 'Toy retail chain. Sales, profit, inventory and customers.' },
-  { slug: 'superhist', path: '/superhist', config: AGENT_REGISTRY.superhist, dataset: 'superhist',
-    about: 'The Social Supermarket. Orders, products, members and subsidy.' },
-  { slug: 'bigud', path: '/bigud', config: AGENT_REGISTRY.bigud, dataset: 'bigud',
-    about: 'Clothing retail chain. Sales, items, stores, categories and stock.' },
-  { slug: 'zer4u', path: '/zer4u', config: AGENT_REGISTRY.zer4u, dataset: 'zer4u',
-    about: 'Flower shop chain. Sales, stock and branch performance.' },
-  { slug: 'newdeli', path: '/newdeli', config: AGENT_REGISTRY.newdeli, dataset: 'newdeli',
-    about: 'Fast-food chain. Orders, branches and revenue.' },
-];
-
-const DEMO_AGENTS: AgentEntry[] = [
-  { slug: 'aspect', path: '/aspect', config: AGENT_REGISTRY.aspect, dataset: 'aspect',
-    about: 'Demo with made-up data: TechZone electronics, an FMCG chain and a fashion chain.' },
-  { slug: 'realestate', path: '/aspect/realestate', config: AGENT_REGISTRY.realestate, dataset: 'realestate',
-    about: 'Demo with made-up data: Ofek Development, a residential developer. Leads, buyers, apartments.' },
-  { slug: 'onezero', path: '/aspect/onezero', config: oneZeroConfig,
-    about: 'Demo: churn prediction and prevention for a digital bank.' },
-];
-
-interface DataInfo { lastDataDate: string | null }
 
 function formatDate(iso: string): string {
   const [y, m, d] = iso.slice(0, 10).split('-');
@@ -65,9 +36,6 @@ function formatDate(iso: string): string {
 }
 
 export function AspectAllAgentsPage() {
-  const [dataInfo, setDataInfo] = useState<Record<string, DataInfo>>({});
-  const [intelligenceOn, setIntelligenceOn] = useState<Set<string>>(new Set());
-
   useEffect(() => {
     document.title = 'All agents';
     const robots = document.createElement('meta');
@@ -77,76 +45,104 @@ export function AspectAllAgentsPage() {
     return () => { robots.remove(); };
   }, []);
 
+  return (
+    <SignInGate tenant={ALL_TENANT} agentName="Aspect" required>
+      {(signedInAs, signOut) => <AllAgents signedInAs={signedInAs} signOut={signOut} />}
+    </SignInGate>
+  );
+}
+
+function AllAgents({ signedInAs, signOut }: { signedInAs: SignedInAs | null; signOut: () => void }) {
+  const [agents, setAgents] = useState<AspectAgent[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [lastData, setLastData] = useState<Record<string, string | null>>({});
+
   useEffect(() => {
     const base = getBaseURL();
-    const datasets = [...DATA_AGENTS, ...DEMO_AGENTS].map(a => a.dataset).filter((d): d is string => !!d);
-    // Each card fills in on its own; one schema failing leaves only its own line
-    // blank. One retry: eight lookups at once can trip a transient error.
-    const loadInfo = (ds: string, retry: boolean) => {
-      fetch(`${base}/api/admin/data-loader/${ds}/data-info`)
-        .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-        .then(info => setDataInfo(prev => ({ ...prev, [ds]: { lastDataDate: info.lastDataDate ?? null } })))
-        .catch(() => { if (retry) setTimeout(() => loadInfo(ds, false), 1500); });
-    };
-    for (const ds of datasets) loadInfo(ds, true);
-    fetch(`${base}/api/admin/intelligence/datasets`)
-      .then(r => (r.ok ? r.json() : null))
+    fetch(`${base}/api/admin/intelligence/agents`)
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then(body => {
-        const on = (body?.datasets ?? [])
-          .filter((d: { config?: { enabled?: boolean } }) => d.config?.enabled)
-          .map((d: { id: string }) => d.id);
-        setIntelligenceOn(new Set(on));
+        const list: AspectAgent[] = body.agents ?? [];
+        setAgents(list);
+        // Each card fills in its data date on its own; one schema failing
+        // leaves only its own line blank. One retry: a dozen lookups at once
+        // can trip a transient error.
+        const loadInfo = (slug: string, retry: boolean) => {
+          fetch(`${base}/api/admin/data-loader/${slug}/data-info`)
+            .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+            .then(info => setLastData(prev => ({ ...prev, [slug]: info.lastDataDate ?? null })))
+            .catch(() => { if (retry) setTimeout(() => loadInfo(slug, false), 1500); });
+        };
+        for (const a of list) loadInfo(a.slug, true);
       })
-      .catch(() => {});
+      .catch(() => setFailed(true));
   }, []);
 
-  const renderCard = (agent: AgentEntry) => {
-    const { slug, path, config, about, dataset } = agent;
-    const last = dataset ? dataInfo[dataset]?.lastDataDate : null;
-    const hasIntelligence = !!dataset && intelligenceOn.has(dataset);
+  const renderCard = (agent: AspectAgent) => {
+    const { slug, name, about, intelligence } = agent;
+    const config = getAgentConfig(slug);
+    const last = lastData[slug];
+    const intelligencePath = `/${slug}/intelligence`;
+    const chatPath = `/${slug}`;
     return (
       <div key={slug} className={styles.card}>
-        <Link to={path} className={styles.cardMain}>
-          {LOGOS_WITH_OWN_FRAME.has(slug) ? (
+        <Link to={intelligence ? intelligencePath : chatPath} className={styles.cardMain}>
+          {config && LOGOS_WITH_OWN_FRAME.has(slug) ? (
             <img src={config.logo.src} alt={config.logo.alt} className={styles.logoFramed} />
           ) : (
             <div className={styles.logoTile}>
-              <img src={config.logo.src} alt={config.logo.alt} className={styles.logo} />
+              {config
+                ? <img src={config.logo.src} alt={config.logo.alt} className={styles.logo} />
+                : <span className={styles.logoInitials}>{name.slice(0, 2).toUpperCase()}</span>}
             </div>
           )}
           <div className={styles.cardContent}>
-            <h3>{config.displayName}</h3>
+            <h3>{config?.displayName ?? name}</h3>
             <p className={styles.about}>{about}</p>
             {last && <p className={styles.dataLine}>Data through {formatDate(last)}</p>}
           </div>
         </Link>
         <div className={styles.actions}>
-          <Link to={path} className={styles.action}>Chat</Link>
-          {hasIntelligence && (
-            <Link to={`/${dataset}/intelligence`} className={styles.action}>Intelligence</Link>
+          {intelligence && (
+            <Link to={intelligencePath} className={`${styles.action} ${styles.primary}`}>Intelligence</Link>
           )}
+          <Link to={chatPath} className={styles.action}>Chat</Link>
         </div>
       </div>
     );
   };
+
+  const clients = agents?.filter(a => !a.demo) ?? [];
+  const demos = agents?.filter(a => a.demo) ?? [];
 
   return (
     <div className={styles.container}>
       <header className={styles.header}>
         <h1>All agents</h1>
         <p className={styles.subtitle}>Every Aspect agent, in one place.</p>
+        {signedInAs && (
+          <p className={styles.signedIn}>
+            {signedInAs.name} · <button type="button" className={styles.signOut} onClick={signOut}>Sign out</button>
+          </p>
+        )}
       </header>
 
-      <section className={styles.section}>
-        <h2>Client data agents</h2>
-        <p className={styles.sectionNote}>Chat over the client's real data, loaded nightly.</p>
-        <div className={styles.grid}>{DATA_AGENTS.map(renderCard)}</div>
-      </section>
+      {failed && <p className={styles.sectionNote}>The list could not be loaded. Refresh the page to try again.</p>}
 
-      <section className={styles.section}>
-        <h2>Demos</h2>
-        <div className={styles.grid}>{DEMO_AGENTS.map(renderCard)}</div>
-      </section>
+      {clients.length > 0 && (
+        <section className={styles.section}>
+          <h2>Clients</h2>
+          <p className={styles.sectionNote}>Intelligence over the client's real data, loaded nightly.</p>
+          <div className={styles.grid}>{clients.map(renderCard)}</div>
+        </section>
+      )}
+
+      {demos.length > 0 && (
+        <section className={styles.section}>
+          <h2>Demos</h2>
+          <div className={styles.grid}>{demos.map(renderCard)}</div>
+        </section>
+      )}
     </div>
   );
 }
