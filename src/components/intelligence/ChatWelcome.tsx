@@ -28,6 +28,16 @@ import { useLanguage } from '../../context/LanguageContext';
 import { insightsService } from '../../services/insightsService';
 import { localizedQuickQuestion, type QuickQuestion, type QuickQuestionWorld } from '../../types/agent';
 import styles from './ChatWelcome.module.css';
+// The simple chat's per-agent colours (.theme-<slug>), worn by the welcome below.
+import '../../styles/themes/aspect-theme.css';
+import '../../styles/themes/bigud-theme.css';
+import '../../styles/themes/hypertoy-theme.css';
+import '../../styles/themes/newdeli-theme.css';
+import '../../styles/themes/realestate-theme.css';
+import '../../styles/themes/tevanaot-theme.css';
+import '../../styles/themes/thestock-theme.css';
+import '../../styles/themes/zer4u-theme.css';
+import '../../styles/themes/zolstock-theme.css';
 
 const ICONS: Record<string, ReactElement> = {
   revenue: <path d="M3 17l6-6 4 4 8-8M21 7v6h-6" />,
@@ -156,7 +166,7 @@ export function ChatWelcome({ datasetId, onSend, demoCrew, onDemoCrewChange }: P
   };
 
   return (
-    <div className={styles.wrap}>
+    <div className={`${styles.wrap} ${config?.themeClass ?? ''}`}>
       {/* Everything except the composer scrolls; the composer + hint are
           pinned below. The composer must be visible from the instant the
           widget opens — it is the primary element of this pane (2026-08-26

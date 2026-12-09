@@ -4,13 +4,24 @@
   flex-direction: column;
   /* The wrap itself no longer scrolls — .scrollArea does. Keeping overflow
      here as hidden so the pinned composer below can never be pushed out. */
-  /* The simple chat's grey canvas (variables.css --background), so the white
-     tiles stand out the same way (task #121). */
-  background: #f5f7fa;
+  /* The simple chat's own canvas: the wrap carries the agent's .theme-<slug>
+     class, so --background / --surface / --border / --text-* / --primary-*
+     are exactly what that agent's simple chat paints (task #121). */
+  background: var(--background, #f5f7fa);
   overflow: hidden;
   min-height: 0;
 }
-:global([data-mode='dark']) .wrap { background: var(--ai-bg); }
+/* Dark mode keeps this shell's own palette — the simple-chat names point back at it. */
+:global([data-mode='dark']) .wrap {
+  --background: var(--ai-bg);
+  --surface: var(--ai-surface);
+  --border: var(--ai-border);
+  --text-primary: var(--ai-text);
+  --text-secondary: var(--ai-text-mute);
+  --text-muted: var(--ai-text-mute);
+  --primary-color: var(--ai-accent);
+  --primary-light: var(--ai-accent-soft);
+}
 
 /* Content worlds at the start, the demo-agent dropdown at the end — the
    simple chat's crew-tab bar (task #121). */
@@ -20,7 +31,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 8px 24px;
-  border-bottom: 1px solid var(--ai-border);
+  border-bottom: 1px solid var(--border, var(--ai-border));
   flex-shrink: 0;
 }
 .worlds {
@@ -128,10 +139,10 @@
   box-shadow: 0 10px 26px rgba(139, 92, 246, .35);
   margin-bottom: 12px;
 }
-.title { font: 600 24px var(--ai-font-head); color: var(--ai-text); }
-.subtitle { font-size: 15px; color: var(--ai-text-mute); margin-top: 8px; max-width: 400px; }
+.title { font: 600 24px var(--ai-font-head); color: var(--text-primary, var(--ai-text)); }
+.subtitle { font-size: 15px; color: var(--text-secondary, var(--ai-text-mute)); margin-top: 8px; max-width: 400px; }
 
-.questionsLabel { font: 500 13px var(--ai-font-head); letter-spacing: .5px; text-transform: uppercase; color: var(--ai-text-mute); text-align: center; margin: 28px 0 16px; }
+.questionsLabel { font: 500 13px var(--ai-font-head); letter-spacing: .5px; text-transform: uppercase; color: var(--text-muted, var(--ai-text-mute)); text-align: center; margin: 28px 0 16px; }
 
 /* One topic of questions: its name, then its own grid of tiles. A group with
    no name (nothing was grouped) renders as the bare grid it always was.
@@ -201,22 +212,22 @@
   padding: 16px;
   text-align: start;
   border-radius: 12px;
-  border: 1px solid var(--ai-border);
+  border: 1px solid var(--border, var(--ai-border));
   /* Plain surface at rest — the old chat's boxes (WelcomeSection.module.css
      .quickBtn) read as a neutral card, not a tinted one. The previous
      default here fell back to the SAME accent-soft the hover state uses,
      so hovering barely changed anything (task #64: "the old boxes simply
      look better"). Plain-at-rest, tinted-on-hover restores a real state
      change. */
-  background: var(--ai-surface);
-  color: var(--ai-text);
+  background: var(--surface, var(--ai-surface));
+  color: var(--text-primary, var(--ai-text));
   cursor: pointer;
   font-family: var(--ai-font-body);
   transition: border-color .15s ease, background .15s ease, transform .15s ease, box-shadow .15s ease;
 }
 .tile:hover {
-  border-color: var(--ai-accent);
-  background: var(--ai-accent-soft);
+  border-color: var(--primary-color, var(--ai-accent));
+  background: var(--primary-light, var(--ai-accent-soft));
   /* Same lift-and-shadow the old chat's .quickBtn:hover uses, tinted to this
      shell's accent instead of a flat black shadow (matches the accent-tinted
      shadow already used on .mark above, rather than importing the old
