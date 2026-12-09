@@ -82,11 +82,12 @@ function AllAgents({ signedInAs, signOut }: { signedInAs: SignedInAs | null; sig
     const { slug, name, about, intelligence } = agent;
     const config = getAgentConfig(slug);
     const last = lastData[slug];
-    const intelligencePath = `/${slug}/intelligence`;
-    const chatPath = `/${slug}`;
+    // The whole card opens Intelligence (Shlomi 2026-12-09: no separate
+    // Intelligence / Chat buttons - less confusion). Chat stays reachable
+    // from inside the Intelligence Center.
     return (
-      <div key={slug} className={styles.card}>
-        <Link to={intelligence ? intelligencePath : chatPath} className={styles.cardMain}>
+      <Link key={slug} to={intelligence ? `/${slug}/intelligence` : `/${slug}`} className={styles.card}>
+        <div className={styles.cardMain}>
           {config && LOGOS_WITH_OWN_FRAME.has(slug) ? (
             <img src={config.logo.src} alt={config.logo.alt} className={styles.logoFramed} />
           ) : (
@@ -101,14 +102,8 @@ function AllAgents({ signedInAs, signOut }: { signedInAs: SignedInAs | null; sig
             <p className={styles.about}>{about}</p>
             {last && <p className={styles.dataLine}>Data through {formatDate(last)}</p>}
           </div>
-        </Link>
-        <div className={styles.actions}>
-          {intelligence && (
-            <Link to={intelligencePath} className={`${styles.action} ${styles.primary}`}>Intelligence</Link>
-          )}
-          <Link to={chatPath} className={styles.action}>Chat</Link>
         </div>
-      </div>
+      </Link>
     );
   };
 
