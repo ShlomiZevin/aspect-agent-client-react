@@ -28,7 +28,7 @@ interface Props {
 }
 
 export function InsightDetail({ datasetId, userId, insightId, onBack, onLoaded, onAskFollowUp, onOpenInsight }: Props) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [insight, setInsight] = useState<InsightDetailType | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -222,7 +222,7 @@ export function InsightDetail({ datasetId, userId, insightId, onBack, onLoaded, 
           {updating && (
             <div className={styles.changeStatus} role="status">
               {t('intel.detail.change.running').replace('{percent}', String(Math.round(updating.progress)))}
-              {updating.stageDetail ? ` — ${updating.stageDetail}` : ''}
+              {language === 'en' && updating.stageDetail ? ` — ${updating.stageDetail}` : ''}
             </div>
           )}
           {!updating && lastUpdate?.status === 'error' && (

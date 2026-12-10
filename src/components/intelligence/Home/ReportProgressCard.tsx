@@ -15,7 +15,9 @@ interface Props {
 }
 
 export function ReportProgressCard({ job }: Props) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  // The server's stage line is the plan's English data question — only shown in English.
+  const stageDetail = language === 'en' ? job.stageDetail : undefined;
   const activeIndex = currentStepIndex(job.progress, job.stage);
   const nearCap = job.progress >= 90;
   // The server computes the remaining time from the SAME stage model that
@@ -58,7 +60,7 @@ export function ReportProgressCard({ job }: Props) {
                   the generic script text. */}
               <div className={styles.stepDesc}>
                 {i === activeIndex
-                  ? `${job.stageDetail || t(step.descKey)} — ${t('intel.step.runningNow')}`
+                  ? `${stageDetail || t(step.descKey)} — ${t('intel.step.runningNow')}`
                   : t(step.descKey)}
               </div>
             </div>
