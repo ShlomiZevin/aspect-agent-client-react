@@ -91,6 +91,13 @@ export const insightsService = {
       body: JSON.stringify({ userId, prompt, jobId }),
     }),
 
+  /** "Update the report" (#124): `change` is what the user typed; same progress polling as investigate. */
+  revise: (datasetId: string, userId: string, insightId: string, change: string, jobId?: string) =>
+    request<InvestigateResult>(`/${datasetId}/${encodeURIComponent(insightId)}/revise`, {
+      method: 'POST',
+      body: JSON.stringify({ userId, prompt: change, jobId }),
+    }),
+
   /**
    * Real pipeline stage for a running investigation. Polled while the
    * (long, 30-100s) investigate POST is still open, so the progress bar

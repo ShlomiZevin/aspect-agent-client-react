@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { InsightDetail as InsightDetailType } from '../../../types/insights';
 import { insightsService } from '../../../services/insightsService';
+import { useJobs } from '../jobs/JobsContext';
 import { BlockRenderer } from './Blocks';
 import { ReasoningTrail } from './ReasoningTrail';
 import { ConfidencePanel } from './ConfidencePanel';
@@ -22,9 +23,11 @@ interface Props {
   onLoaded?: (insight: InsightDetailType) => void;
   /** Opens the chat widget and sends a question grounded in this insight — see IntelligenceShell.askFollowUp. */
   onAskFollowUp?: (question: string) => void;
+  /** Opens another report — used when updating a shared suggestion created the user's own copy. */
+  onOpenInsight?: (id: string) => void;
 }
 
-export function InsightDetail({ datasetId, userId, insightId, onBack, onLoaded, onAskFollowUp }: Props) {
+export function InsightDetail({ datasetId, userId, insightId, onBack, onLoaded, onAskFollowUp, onOpenInsight }: Props) {
   const { t } = useLanguage();
   const [insight, setInsight] = useState<InsightDetailType | null>(null);
   const [loading, setLoading] = useState(true);
@@ -38,23 +41,71 @@ export function InsightDetail({ datasetId, userId, insightId, onBack, onLoaded, 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
+  // "Update the report" (#124). The update runs as a job, so its progress shows
+  // in the header badge too and survives leaving the page.
+  const { jobs, startJob } = useJobs();
+  const [change, setChange] = useState('');
+  // null = the latest version; a number = an earlier version being looked at.
+  const [viewVersion, setViewVersion] = useState<number | null>(null);
+  const [reload, setReload] = useState(0);
+  const updates = jobs.filter(j => j.reviseOf === insightId && j.datasetId === datasetId);
+  const updating = updates.find(j => j.status === 'running');
+  const lastUpdate = updates[updates.length - 1];
+  // Updates that had already finished when the page opened are not news.
+  const handled = useRef<Set<string>>(null as unknown as Set<string>);
+  if (!handled.current) handled.current = new Set(updates.filter(j => j.status !== 'running').map(j => j.id));
+
+  useEffect(() => {
+    for (const j of updates) {
+      if (j.status !== 'completed' || handled.current.has(j.id)) continue;
+      handled.current.add(j.id);
+      const id = j.result?.insightIds[0];
+      // A shared suggestion is updated as the user's own copy, under a new id.
+      if (id && id !== insightId) { onOpenInsight?.(id); continue; }
+      setChange('');
+      setViewVersion(null);
+      setReload(n => n + 1);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jobs, insightId]);
+
   useEffect(() => {
     if (!userId) return; // anon session still being created
     let cancelled = false;
-    setLoading(true);
+    // A reload after an update keeps the page on screen instead of flashing
+    // the loading state.
+    if (reload === 0) setLoading(true);
     setError(null);
     insightsService.getInsight(datasetId, userId, insightId)
       .then(d => { if (!cancelled) { setInsight(d); setLoading(false); onLoaded?.(d); } })
       .catch(err => { if (!cancelled) { setError(err.message); setLoading(false); } });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [datasetId, userId, insightId]);
+  }, [datasetId, userId, insightId, reload]);
 
   if (loading) return <div className={styles.state}>{t('intel.detail.loading')}</div>;
   if (error) return <div className={styles.state}>⚠ {error}</div>;
   if (!insight) return null;
 
-  const color = CATEGORY_COLOR[insight.category] || '#7C3AED';
+  // The version on screen: the latest, or an earlier one picked in the switch.
+  const latest = insight.version ?? 1;
+  const allVersions = [...(insight.versions ?? []).map(v => v.version ?? 1), latest];
+  const shown = viewVersion == null
+    ? insight
+    : (insight.versions ?? []).find(v => (v.version ?? 1) === viewVersion) ?? insight;
+  const shownIdx = allVersions.indexOf(viewVersion ?? latest);
+  const prevVersion = shownIdx > 0 ? allVersions[shownIdx - 1] : null;
+  const nextVersion = shownIdx >= 0 && shownIdx < allVersions.length - 1 ? allVersions[shownIdx + 1] : null;
+  const onOldVersion = shown !== insight;
+
+  const submitChange = () => {
+    const text = change.trim();
+    if (!userId || !text || updating) return;
+    startJob(datasetId, userId, text, insightId);
+  };
+
+  const color = CATEGORY_COLOR[shown.category] || '#7C3AED';
+  const askedText = shown.revision?.basePrompt ?? shown.evidence?.prompt;
 
   // Deletion is permanent — the row leaves Postgres, and a report costs 4+ LLM
   // round trips and 30-100s to regenerate — so it asks first (state declared
@@ -81,8 +132,19 @@ export function InsightDetail({ datasetId, userId, insightId, onBack, onLoaded, 
       <div className={styles.titleRow}>
         <div className={styles.titleBody}>
           <div className={styles.badgeRow}>
-            <span className={styles.tagBadge} style={{ background: color }}>{insight.tag}</span>
-            <span className={styles.foundInfo}>{t('intel.detail.foundBy')} · {insight.foundAgo}</span>
+            <span className={styles.tagBadge} style={{ background: color }}>{shown.tag}</span>
+            <span className={styles.foundInfo}>{t('intel.detail.foundBy')} · {shown.foundAgo}</span>
+            {allVersions.length > 1 && (
+              <span className={styles.versionNav}>
+                <button type="button" className={styles.versionBtn} disabled={prevVersion == null}
+                  onClick={() => prevVersion != null && setViewVersion(prevVersion)}
+                  aria-label={t('intel.detail.version.prev')} title={t('intel.detail.version.prev')}>‹</button>
+                <span>{t('intel.detail.version').replace('{n}', String(viewVersion ?? latest)).replace('{total}', String(latest))}</span>
+                <button type="button" className={styles.versionBtn} disabled={nextVersion == null}
+                  onClick={() => setViewVersion(nextVersion == null || nextVersion === latest ? null : nextVersion)}
+                  aria-label={t('intel.detail.version.next')} title={t('intel.detail.version.next')}>›</button>
+              </span>
+            )}
           </div>
           {/* What was actually ASKED, above the rewritten headline. The title
               is Aspect's own summary of the finding, which can read as a
@@ -90,22 +152,32 @@ export function InsightDetail({ datasetId, userId, insightId, onBack, onLoaded, 
               line there was no way to tell, from the report, what the report
               was answering. For an Aspect-proposed report this is the angle
               Aspect chose for itself. */}
-          {insight.evidence?.prompt && (
+          {askedText && (
             <div className={styles.askedRow}>
               <span className={styles.askedLabel}>
-                {insight.origin === 'proposed' ? t('intel.detail.askedProposed') : t('intel.detail.asked')}:
+                {shown.origin === 'proposed' ? t('intel.detail.askedProposed') : t('intel.detail.asked')}:
               </span>
-              <span className={styles.askedText}>{insight.evidence.prompt}</span>
+              <span className={styles.askedText}>{askedText}</span>
             </div>
           )}
-          <div className={styles.title}>{insight.title}</div>
+          {/* An updated report says what was changed since the question. */}
+          {(shown.revision?.changes?.length ?? 0) > 0 && (
+            <div className={styles.askedRow}>
+              <span className={styles.askedLabel}>{t('intel.detail.changes')}:</span>
+              <span className={styles.askedText}>{shown.revision!.changes.join(' · ')}</span>
+            </div>
+          )}
+          <div className={styles.title}>{shown.title}</div>
         </div>
         <div className={styles.actions}>
           <button className={styles.trackBtn} onClick={toggleTracked}>
             <svg width="17" height="17" viewBox="0 0 24 24" fill={insight.tracked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round"><path d="M6 3.5h12V21l-6-4.6L6 21z" /></svg>
             {insight.tracked ? t('intel.detail.saved') : t('intel.detail.save')}
           </button>
-          <button className={styles.openBtn} onClick={() => setPlanModalOpen(true)}>{t('intel.reports.open')} {insight.ctaLabel}</button>
+          {/* The action plan belongs to the latest version. */}
+          {!onOldVersion && (
+            <button className={styles.openBtn} onClick={() => setPlanModalOpen(true)}>{t('intel.reports.open')} {insight.ctaLabel}</button>
+          )}
           {/* Reject — visually distinct from track/CTA (ghost, warning tint on
               hover), deliberately NOT in the primary position but present in
               the same actions row so it is findable. Opens the shared feedback
@@ -127,6 +199,40 @@ export function InsightDetail({ datasetId, userId, insightId, onBack, onLoaded, 
         </div>
       </div>
 
+      {onOldVersion ? (
+        <div className={styles.caveat} role="note">
+          {t('intel.detail.version.old')}{' '}
+          <button type="button" className={styles.linkBtn} onClick={() => setViewVersion(null)}>{t('intel.detail.version.latest')}</button>
+        </div>
+      ) : (
+        <>
+          <form className={styles.changeBox} onSubmit={e => { e.preventDefault(); submitChange(); }}>
+            <input
+              className={styles.changeInput}
+              value={change}
+              onChange={e => setChange(e.target.value)}
+              placeholder={t('intel.detail.change.placeholder')}
+              disabled={!!updating}
+              maxLength={500}
+            />
+            <button type="submit" className={styles.changeBtn} disabled={!userId || !change.trim() || !!updating}>
+              {t('intel.detail.change.button')}
+            </button>
+          </form>
+          {updating && (
+            <div className={styles.changeStatus} role="status">
+              {t('intel.detail.change.running').replace('{percent}', String(Math.round(updating.progress)))}
+              {updating.stageDetail ? ` — ${updating.stageDetail}` : ''}
+            </div>
+          )}
+          {!updating && lastUpdate?.status === 'error' && (
+            <div className={`${styles.caveat} ${styles.caveatStrong}`} role="alert">
+              {t('intel.detail.change.failed').replace('{error}', lastUpdate.errorMessage ?? '')}
+            </div>
+          )}
+        </>
+      )}
+
       {/* Caveats that must not depend on the model remembering to write them.
           These are computed server-side (see investigation.service.js's PLAN
           contract and period-coverage.service.js) and rendered unconditionally,
@@ -134,19 +240,19 @@ export function InsightDetail({ datasetId, userId, insightId, onBack, onLoaded, 
           a different subject, a narrower scope, or an unfinished period. They
           sit ABOVE the finding — a caveat under the chart is read after the
           reader has already believed the headline. */}
-      {insight.evidence?.substitution && (
+      {shown.evidence?.substitution && (
         <div className={`${styles.caveat} ${styles.caveatStrong}`} role="note">
           <strong>{t('intel.detail.substitution')}</strong>{' '}
           {t('intel.detail.substitutionBody')
-            .replace('{asked}', insight.evidence.substitution.asked)
-            .replace('{used}', insight.evidence.substitution.used)}
-          {insight.evidence.substitution.reason ? ` — ${insight.evidence.substitution.reason}` : ''}
+            .replace('{asked}', shown.evidence.substitution.asked)
+            .replace('{used}', shown.evidence.substitution.used)}
+          {shown.evidence.substitution.reason ? ` — ${shown.evidence.substitution.reason}` : ''}
         </div>
       )}
-      {insight.evidence?.scopeAdded && (
+      {shown.evidence?.scopeAdded && (
         <div className={styles.caveat} role="note">
           <strong>{t('intel.detail.scopeAdded')}</strong>{' '}
-          {t('intel.detail.scopeAddedBody').replace('{scope}', insight.evidence.scopeAdded.scope)}
+          {t('intel.detail.scopeAddedBody').replace('{scope}', shown.evidence.scopeAdded.scope)}
         </div>
       )}
       {/* The independent fact-check is still unsatisfied after the rewrites.
@@ -155,48 +261,48 @@ export function InsightDetail({ datasetId, userId, insightId, onBack, onLoaded, 
           server-side). But a low score alone is easy to miss, and the figure it
           refers to is sitting right there in the headline, so the specific
           objection is shown rather than left in the evidence payload. */}
-      {insight.evidence?.verification && insight.evidence.verification.verified === false && (
+      {shown.evidence?.verification && shown.evidence.verification.verified === false && (
         <div className={`${styles.caveat} ${styles.caveatStrong}`} role="note">
           <strong>{t('intel.detail.factCheck')}</strong>{' '}
           {t('intel.detail.factCheckBody')}
-          {insight.evidence.verification.issues?.length > 0 && (
+          {shown.evidence.verification.issues?.length > 0 && (
             <ul className={styles.caveatList}>
-              {insight.evidence.verification.issues.slice(0, 3).map((issue, i) => (
+              {shown.evidence.verification.issues.slice(0, 3).map((issue, i) => (
                 <li key={i}>{issue}</li>
               ))}
             </ul>
           )}
         </div>
       )}
-      {insight.evidence?.coverage?.partial && (
+      {shown.evidence?.coverage?.partial && (
         <div className={styles.caveat} role="note">
           <strong>{t('intel.detail.partialPeriod')}</strong>{' '}
           {t('intel.detail.partialPeriodBody')
-            .replace('{period}', insight.evidence.coverage.period)
-            .replace('{covered}', String(insight.evidence.coverage.daysCovered))
-            .replace('{expected}', String(insight.evidence.coverage.daysExpected))
-            .replace('{end}', insight.evidence.coverage.actualEnd)}
+            .replace('{period}', shown.evidence.coverage.period)
+            .replace('{covered}', String(shown.evidence.coverage.daysCovered))
+            .replace('{expected}', String(shown.evidence.coverage.daysExpected))
+            .replace('{end}', shown.evidence.coverage.actualEnd)}
         </div>
       )}
 
       {/* The model chose 1-3 of these per question — not a fixed
           chart+scenarios template every time, see Blocks.tsx. */}
-      {insight.blocks.map((block, i) => <BlockRenderer key={i} block={block} />)}
+      {shown.blocks.map((block, i) => <BlockRenderer key={i} block={block} />)}
 
       <div className={styles.bottomGrid}>
         <ReasoningTrail
-          steps={insight.reasoning}
-          onViewSql={insight.evidence ? () => setSqlModalOpen(true) : undefined}
-          onAskFollowUp={onAskFollowUp ? () => onAskFollowUp(`I'm looking at this report: "${insight.headline}". Can you dig deeper into this and suggest what to do next?`) : undefined}
+          steps={shown.reasoning}
+          onViewSql={shown.evidence ? () => setSqlModalOpen(true) : undefined}
+          onAskFollowUp={onAskFollowUp ? () => onAskFollowUp(`I'm looking at this report: "${shown.headline}". Can you dig deeper into this and suggest what to do next?`) : undefined}
         />
-        <ConfidencePanel score={insight.confidenceScore} basis={insight.confidenceBasis} checks={insight.confidenceChecks} />
+        <ConfidencePanel score={shown.confidenceScore} basis={shown.confidenceBasis} checks={shown.confidenceChecks} />
       </div>
 
-      {sqlModalOpen && insight.evidence && (
+      {sqlModalOpen && shown.evidence && (
         <SqlViewerModal
-          prompt={insight.evidence.prompt}
-          dataQuestion={insight.evidence.dataQuestion}
-          sql={insight.evidence.sql}
+          prompt={shown.evidence.prompt}
+          dataQuestion={shown.evidence.dataQuestion}
+          sql={shown.evidence.sql}
           onClose={() => setSqlModalOpen(false)}
         />
       )}
@@ -210,7 +316,7 @@ export function InsightDetail({ datasetId, userId, insightId, onBack, onLoaded, 
             agentName={agentCfg.agentName}
             baseURL={agentCfg.baseURL}
             mode="reject"
-            initialText={t('feedback.reject.insightPrefill').replace('{request}', (insight.evidence?.prompt || insight.headline || '').slice(0, 300))}
+            initialText={t('feedback.reject.insightPrefill').replace('{request}', (askedText || shown.headline || '').slice(0, 300))}
             initialTags={['wrong-numbers']}
             onClose={() => setRejectOpen(false)}
           />

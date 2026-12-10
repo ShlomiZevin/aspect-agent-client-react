@@ -55,6 +55,32 @@
 
 .backBtn { background: none; border: none; color: var(--ai-accent); font-size: 13px; font-weight: 600; cursor: pointer; padding: 0; }
 
+/* "Update the report" (#124): one line under the title — the change, then the button. */
+.changeBox { display: flex; gap: 10px; }
+.changeInput {
+  flex: 1; min-width: 0; padding: 11px 14px; border-radius: 11px;
+  border: 1.5px solid var(--ai-border); background: var(--ai-surface); color: var(--ai-text);
+  font: inherit; font-size: 13.5px;
+}
+.changeInput:focus { outline: none; border-color: var(--ai-accent); }
+.changeInput:disabled { opacity: .6; }
+.changeBtn {
+  padding: 11px 18px; border-radius: 11px; border: 1.5px solid var(--ai-accent);
+  background: var(--ai-surface); color: var(--ai-accent);
+  font-size: 13px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+}
+.changeBtn:disabled { opacity: .45; cursor: default; }
+.changeStatus { font-size: 13px; color: var(--ai-accent); font-weight: 600; margin-top: -10px; }
+
+/* Version switch: ‹ Version 2 of 3 › next to the tag. */
+.versionNav { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ai-text-mute); }
+.versionBtn {
+  width: 24px; height: 24px; border-radius: 7px; border: 1px solid var(--ai-border);
+  background: var(--ai-surface); color: var(--ai-text); cursor: pointer; font-size: 15px; line-height: 1;
+}
+.versionBtn:disabled { opacity: .35; cursor: default; }
+.linkBtn { background: none; border: none; padding: 0; color: var(--ai-accent); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+
 @media (max-width: 1000px) {
   .scenarioGrid { grid-template-columns: repeat(2, 1fr); }
   .bottomGrid { grid-template-columns: 1fr; }
@@ -165,4 +191,6 @@
   }
   .actions > * { flex: 1; justify-content: center; }
   .deleteBtn { flex: 0 0 44px; }
+  .changeBox { flex-direction: column; }
+  .badgeRow { flex-wrap: wrap; }
 }

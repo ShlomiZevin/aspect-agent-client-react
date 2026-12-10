@@ -150,6 +150,12 @@ export interface InsightDetail extends Omit<InsightSummary, 'chartPreview'> {
       sampleShown: number;
     };
   };
+  /** Set once the report was updated (#124): this is version `version`. */
+  version?: number;
+  /** The original question and every change asked since, in order. */
+  revision?: { basePrompt: string; changes: string[] };
+  /** Earlier versions, oldest first — each a full report as it was then. */
+  versions?: InsightDetail[];
 }
 
 export interface TrackedMetric {
@@ -186,6 +192,8 @@ export interface InvestigateResult {
   findingsCount: number;
   combinedImpactLabel: string;
   insightIds: string[];
+  /** On an update (#124): the report's new version number. */
+  version?: number;
 }
 
 /**

@@ -57,13 +57,18 @@ export interface Job {
    * spot the newly-created one if we have to resume-by-polling after a
    * reload wiped the original in-memory promise. */
   beforeIds?: string[];
+  /** "Update the report" (#124): the report this job rebuilds. `prompt` is then the change. */
+  reviseOf?: string;
+  /** The report's version when the update started — the resume-after-reload signal for an update. */
+  beforeVersion?: number;
 }
 
 interface JobsContextValue {
   jobs: Job[];
   selectedJobId: string | null;
   selectJob: (id: string | null) => void;
-  startJob: (datasetId: string, userId: string, prompt: string) => string;
+  /** With `reviseOf`, updates that report with the change in `prompt` instead of starting a new one. */
+  startJob: (datasetId: string, userId: string, prompt: string, reviseOf?: string) => string;
   /**
    * Run any long piece of work as a job, so it shows up in the header badges
    * and the sidebar exactly like a report does.
@@ -140,8 +145,8 @@ function loadStoredJobs(): Job[] {
 // state array alone lets both reads see the same stale "nothing running yet"
 // snapshot and both pass. A ref mutates instantly, so the second call always
 // sees what the first one just wrote, no matter how close together they are.
-function jobKey(datasetId: string, prompt: string): string {
-  return `${datasetId}::${prompt.trim()}`;
+function jobKey(datasetId: string, prompt: string, reviseOf?: string): string {
+  return `${datasetId}::${reviseOf ?? ''}::${prompt.trim()}`;
 }
 
 export function JobsProvider({ children }: { children: ReactNode }) {
@@ -150,7 +155,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
   const runningKeys = useRef<Set<string>>(null as unknown as Set<string>);
   if (!runningKeys.current) {
     runningKeys.current = new Set(
-      jobs.filter(j => j.status === 'running' && j.prompt.trim()).map(j => jobKey(j.datasetId, j.prompt)),
+      jobs.filter(j => j.status === 'running' && j.prompt.trim()).map(j => jobKey(j.datasetId, j.prompt, j.reviseOf)),
     );
   }
   const timers = useRef<Map<string, ReturnType<typeof setInterval> | ReturnType<typeof setTimeout>>>(new Map());
@@ -164,7 +169,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(jobs));
   }, [jobs]);
 
-  const runJob = useCallback((datasetId: string, userId: string, id: string, prompt: string) => {
+  const runJob = useCallback((datasetId: string, userId: string, id: string, prompt: string, reviseOf?: string) => {
     const startedAt = Date.now();
 
     // The job id doubles as the server-side progress key, so the browser can
@@ -195,11 +200,13 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     }, PROGRESS_POLL_MS);
     timers.current.set(id, interval);
 
-    insightsService.investigate(datasetId, userId, prompt, id)
+    (reviseOf
+      ? insightsService.revise(datasetId, userId, reviseOf, prompt, id)
+      : insightsService.investigate(datasetId, userId, prompt, id))
       .then(result => {
         clearInterval(interval);
         timers.current.delete(id);
-        if (prompt.trim()) runningKeys.current.delete(jobKey(datasetId, prompt));
+        if (prompt.trim()) runningKeys.current.delete(jobKey(datasetId, prompt, reviseOf));
         // Completion is now driven by the request actually resolving, not by
         // waiting out a fixed timer — the old code deliberately delayed the
         // result until FAKE_DURATION_MS had elapsed, which only ever made a
@@ -209,7 +216,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       .catch(err => {
         clearInterval(interval);
         timers.current.delete(id);
-        if (prompt.trim()) runningKeys.current.delete(jobKey(datasetId, prompt));
+        if (prompt.trim()) runningKeys.current.delete(jobKey(datasetId, prompt, reviseOf));
         setJobs(js => js.map(j => j.id === id ? { ...j, status: 'error', errorMessage: err.message } : j));
       });
   }, []);
@@ -223,7 +230,33 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     if (t) { clearInterval(t); progressTimers.current.delete(id); }
   };
 
-  const resumeJob = useCallback((datasetId: string, userId: string, id: string, prompt: string, beforeIds: string[] | undefined, attempt = 0) => {
+  const resumeJob = useCallback((datasetId: string, userId: string, id: string, prompt: string, beforeIds: string[] | undefined, attempt = 0, reviseOf?: string, beforeVersion?: number) => {
+    if (reviseOf) {
+      // An update keeps the report's id, so the signal is its version moving on.
+      insightsService.getInsight(datasetId, userId, reviseOf)
+        .then(detail => {
+          if ((detail.version ?? 1) > (beforeVersion ?? 1)) {
+            if (prompt.trim()) runningKeys.current.delete(jobKey(datasetId, prompt, reviseOf));
+            const result: InvestigateResult = {
+              prompt, status: 'ready', resultLabel: detail.headline, findingsCount: 1,
+              combinedImpactLabel: detail.impactValue, insightIds: [detail.id], version: detail.version,
+            };
+            setJobs(js => js.map(j => j.id === id ? { ...j, status: 'completed', progress: 100, result } : j));
+            return;
+          }
+          throw new Error('not yet');
+        })
+        .catch(() => {
+          if (attempt >= RESUME_MAX_ATTEMPTS) {
+            if (prompt.trim()) runningKeys.current.delete(jobKey(datasetId, prompt, reviseOf));
+            setJobs(js => js.map(j => j.id === id ? { ...j, status: 'error', errorMessage: 'Lost track of this update after a page reload — open the report to see whether it changed.' } : j));
+            return;
+          }
+          const t = setTimeout(() => resumeJob(datasetId, userId, id, prompt, beforeIds, attempt + 1, reviseOf, beforeVersion), RESUME_POLL_MS);
+          timers.current.set(id, t);
+        });
+      return;
+    }
     if (!beforeIds) {
       setJobs(js => js.map(j => j.id === id ? { ...j, status: 'error', errorMessage: 'Lost track of this investigation after a page reload — check the insights list below, or Restart to run a new one.' } : j));
       return;
@@ -250,7 +283,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
         const fresh = list.find(i => !beforeIds.includes(i.id));
         if (fresh) {
           stopProgressTicker(id);
-          if (prompt.trim()) runningKeys.current.delete(jobKey(datasetId, prompt));
+          if (prompt.trim()) runningKeys.current.delete(jobKey(datasetId, prompt, reviseOf));
           const result: InvestigateResult = {
             prompt: fresh.headline,
             status: 'ready',
@@ -264,7 +297,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
         }
         if (attempt >= RESUME_MAX_ATTEMPTS) {
           stopProgressTicker(id);
-          if (prompt.trim()) runningKeys.current.delete(jobKey(datasetId, prompt));
+          if (prompt.trim()) runningKeys.current.delete(jobKey(datasetId, prompt, reviseOf));
           setJobs(js => js.map(j => j.id === id ? { ...j, status: 'error', errorMessage: 'This investigation is taking longer than expected to reappear after reload — check the insights list below, or Restart.' } : j));
           return;
         }
@@ -274,7 +307,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       .catch(() => {
         if (attempt >= RESUME_MAX_ATTEMPTS) {
           stopProgressTicker(id);
-          if (prompt.trim()) runningKeys.current.delete(jobKey(datasetId, prompt));
+          if (prompt.trim()) runningKeys.current.delete(jobKey(datasetId, prompt, reviseOf));
           setJobs(js => js.map(j => j.id === id ? { ...j, status: 'error', errorMessage: 'Lost track of this investigation.' } : j));
           return;
         }
@@ -287,12 +320,12 @@ export function JobsProvider({ children }: { children: ReactNode }) {
   // 'running' when the page went away needs to be reconnected.
   useEffect(() => {
     jobs.forEach(j => {
-      if (j.status === 'running') resumeJob(j.datasetId, j.userId, j.id, j.prompt, j.beforeIds);
+      if (j.status === 'running') resumeJob(j.datasetId, j.userId, j.id, j.prompt, j.beforeIds, 0, j.reviseOf, j.beforeVersion);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const startJob = useCallback((datasetId: string, userId: string, prompt: string) => {
+  const startJob = useCallback((datasetId: string, userId: string, prompt: string, reviseOf?: string) => {
     // A double-click / double-Enter on the same quick-question chip (or
     // clicking it again while it's still running) used to fire a second,
     // fully independent investigation — same question, two concurrent LLM/DB
@@ -308,23 +341,29 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     // stale snapshot and both pass. The ref is updated synchronously, so the
     // second call always sees what the first one just wrote.
     const normalized = prompt.trim();
-    const key = normalized ? jobKey(datasetId, normalized) : null;
+    const key = normalized ? jobKey(datasetId, normalized, reviseOf) : null;
     if (key) {
       if (runningKeys.current.has(key)) {
-        const already = jobs.find(j => j.datasetId === datasetId && j.status === 'running' && j.prompt.trim() === normalized);
+        const already = jobs.find(j => j.datasetId === datasetId && j.status === 'running' && j.prompt.trim() === normalized && j.reviseOf === reviseOf);
         return already?.id ?? '';
       }
       runningKeys.current.add(key);
     }
 
     const id = crypto.randomUUID();
-    setJobs(js => [...js, { id, datasetId, userId, prompt, status: 'running', progress: 0, startedAt: Date.now(), beforeIds: undefined }]);
+    setJobs(js => [...js, { id, datasetId, userId, prompt, status: 'running', progress: 0, startedAt: Date.now(), beforeIds: undefined, reviseOf }]);
     // Best-effort snapshot for resume-after-reload — doesn't block the
     // investigation itself, which starts immediately below regardless.
-    insightsService.getInsights(datasetId, userId)
-      .then(list => setJobs(js => js.map(j => j.id === id ? { ...j, beforeIds: list.map(i => i.id) } : j)))
-      .catch(() => {});
-    runJob(datasetId, userId, id, prompt);
+    if (reviseOf) {
+      insightsService.getInsight(datasetId, userId, reviseOf)
+        .then(d => setJobs(js => js.map(j => j.id === id ? { ...j, beforeVersion: d.version ?? 1 } : j)))
+        .catch(() => {});
+    } else {
+      insightsService.getInsights(datasetId, userId)
+        .then(list => setJobs(js => js.map(j => j.id === id ? { ...j, beforeIds: list.map(i => i.id) } : j)))
+        .catch(() => {});
+    }
+    runJob(datasetId, userId, id, prompt, reviseOf);
     return id;
   }, [runJob, jobs]);
 
@@ -396,7 +435,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     stopProgressTicker(id);
     setJobs(js => {
       const job = js.find(j => j.id === id);
-      if (job?.status === 'running' && job.prompt.trim()) runningKeys.current.delete(jobKey(job.datasetId, job.prompt));
+      if (job?.status === 'running' && job.prompt.trim()) runningKeys.current.delete(jobKey(job.datasetId, job.prompt, job.reviseOf));
       return js.filter(j => j.id !== id);
     });
     setSelectedJobId(cur => cur === id ? null : cur);
@@ -409,8 +448,8 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     insightsService.getInsights(datasetId, job.userId)
       .then(list => setJobs(js => js.map(j => j.id === id ? { ...j, beforeIds: list.map(i => i.id) } : j)))
       .catch(() => {});
-    if (job.prompt.trim()) runningKeys.current.add(jobKey(datasetId, job.prompt));
-    runJob(datasetId, job.userId, id, job.prompt);
+    if (job.prompt.trim()) runningKeys.current.add(jobKey(datasetId, job.prompt, job.reviseOf));
+    runJob(datasetId, job.userId, id, job.prompt, job.reviseOf);
   }, [jobs, runJob]);
 
   return (
