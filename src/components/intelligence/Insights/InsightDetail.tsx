@@ -133,7 +133,7 @@ export function InsightDetail({ datasetId, userId, insightId, onBack, onLoaded, 
         <div className={styles.titleBody}>
           <div className={styles.badgeRow}>
             <span className={styles.tagBadge} style={{ background: color }}>{shown.tag}</span>
-            <span className={styles.foundInfo}>{t('intel.detail.foundBy')} · {shown.foundAgo}</span>
+            <span className={styles.foundInfo}>{t(shown.origin === 'user' ? 'intel.detail.foundBy.user' : 'intel.detail.foundBy')} · {shown.foundAgo}</span>
             {allVersions.length > 1 && (
               <span className={styles.versionNav}>
                 <button type="button" className={styles.versionBtn} disabled={prevVersion == null}
