@@ -41,10 +41,20 @@ function pieSlices(chart: InsightDetail['chart']) {
   }));
 }
 
+// Months, quarters, weeks, years and dates — the same test the server's
+// looksLikeTimeSeries applies, plus Hebrew month names.
+const TIME_CATEGORY = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|q[1-4]|w(eek)?\s?\d{1,2}|\d{1,4}[-/.]\d|\d{4}|ינו|פבר|מרץ|אפר|מאי|יונ|יול|אוג|ספט|אוק|נוב|דצמ)/i;
+
+/** A line implies a trend between neighbours — only true when the axis is time. */
+function isTimeAxis(categories: string[]) {
+  return categories.length > 0 && categories.every(c => TIME_CATEGORY.test(String(c).trim()));
+}
+
 export function InsightChart({ chart, initialView }: {
   chart: InsightDetail['chart'];
-  /** Which tab opens first (default 'line'). An ineligible pie request
-   *  falls back to line rather than rendering a dishonest chart. */
+  /** Which tab opens first (default: line over time, bar over anything
+   *  else). An ineligible pie request falls back to that default rather
+   *  than rendering a dishonest chart. */
   initialView?: View;
 }) {
   const pieOk = isPieEligible(chart);
@@ -53,7 +63,7 @@ export function InsightChart({ chart, initialView }: {
   // just invites "why is this here" with no upside over not showing it.
   const views = pieOk ? VIEWS : VIEWS.filter(v => v.key !== 'pie');
   const [view, setView] = useState<View>(
-    initialView && (initialView !== 'pie' || pieOk) ? initialView : 'line');
+    initialView && (initialView !== 'pie' || pieOk) ? initialView : (isTimeAxis(chart.categories) ? 'line' : 'bar'));
   const allValues = chart.series.flatMap(s => s.points);
   const min = Math.min(0, ...allValues);
   const max = Math.max(...allValues);
