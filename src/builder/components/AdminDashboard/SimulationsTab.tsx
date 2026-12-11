@@ -26,6 +26,7 @@ import {
   getSimulationLimits, listSimulations, releaseSimulation, saveSimulationLimits,
   type NewSimulation, type SimulationJob, type SimulationLimits, type SimulationLimitsSummary, type SimulationTurnTiming,
 } from '../../state/builderApi';
+import { kindLabel, useErrorRegistry } from '../../state/useErrorRegistry';
 import { getProviders } from '../../registry/providerModels';
 import { Modal } from '../Modal/Modal';
 import { ConversationDetail } from './ConversationsTab';
@@ -47,14 +48,6 @@ const isLive = (j: SimulationJob) => j.status === 'pending' || j.status === 'run
 function fmtDate(iso: string): string {
   try { return new Date(iso).toLocaleString(); } catch { return iso; }
 }
-
-/** Error-center kinds, short — for a failed turn's row. */
-const TURN_KIND_LABEL: Record<string, string> = {
-  model_no_credit: 'Out of credit', model_rate_limit: 'Rate limit', model_timeout: 'Timeout', model_refusal: 'Refusal',
-  model_refusal_handled: 'Refused · fixed reply',
-  model_bad_answer: 'Bad answer', model_other: 'Model error', database: 'Database',
-  external: 'External service', server_unavailable: 'Server unavailable', user_input: 'User input', code: 'Our code',
-};
 
 function secs(ms: number): string {
   return `${(ms / 1000).toFixed(1)} s`;
@@ -491,6 +484,7 @@ function NewSimulationModal({ agentSlug, onClose, onReleased }: {
 
 /** Each turn's time as a row with a bar; a failed turn shows its kind. */
 function TurnTimes({ timings }: { timings: SimulationTurnTiming[] }) {
+  const reg = useErrorRegistry();
   const longest = Math.max(...timings.map(t => t.ms), 1);
   return (
     <div className={styles.turnTimes}>
@@ -503,7 +497,7 @@ function TurnTimes({ timings }: { timings: SimulationTurnTiming[] }) {
           </span>
           <span className={styles.turnMs}>{secs(t.ms)}</span>
           <span className={`${styles.turnResult} ${t.ok && !t.addonFailures ? '' : styles.turnResultBad}`}>
-            {!t.ok ? (TURN_KIND_LABEL[t.kind ?? ''] ?? 'Failed')
+            {!t.ok ? (t.kind ? kindLabel(reg, t.kind) : 'Failed')
               : t.addonFailures ? `${t.addonFailures} add-on${t.addonFailures === 1 ? '' : 's'} failed` : 'OK'}
           </span>
         </div>

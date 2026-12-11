@@ -12,7 +12,7 @@ import { clearToken, getToken } from '../manage/session';
 import type {
   CustomerProblemsResponse, ManageConversation, ManageErrorCode, ManageMe, ManageSignIn, ProblemPeriod,
   ManageUser, ManageUserDetail, ManageUsersResponse, ManageConversationsResponse,
-  FieldSetupChange, FieldSetupResponse, TeamResponse,
+  FieldSetupChange, FieldSetupResponse, TeamResponse, ErrorCenterResponse, AlertMinSeverity,
   RetentionKind, RetentionPeriod, RetentionStatus,
 } from '../types/manage';
 
@@ -134,6 +134,17 @@ export const manageService = {
   /** Change it (every-agent grant only): a new version. 409 code 'changed' when the agent changed since `token` was read. */
   changeFieldSetup: (agentSlug: string, body: { token: string; changes: FieldSetupChange[] }) =>
     request<FieldSetupResponse & { saved: boolean }>(`/agents/${encodeURIComponent(agentSlug)}/field-setup`, { method: 'POST', body: JSON.stringify(body) }),
+
+  /** The error center (every-agent grant only): every kind of error, where it shows, who gets the email. */
+  getErrorCenter: () => request<ErrorCenterResponse>('/error-center'),
+
+  /** One kind's alert setting — only what is sent changes. Answers with the whole overview. */
+  setErrorAlert: (kind: string, body: { recipients?: string[]; minSeverity?: AlertMinSeverity }) =>
+    request<ErrorCenterResponse>(`/error-center/kinds/${encodeURIComponent(kind)}`, { method: 'PUT', body: JSON.stringify(body) }),
+
+  /** One kind back to the default setting. */
+  resetErrorAlert: (kind: string) =>
+    request<ErrorCenterResponse>(`/error-center/kinds/${encodeURIComponent(kind)}`, { method: 'DELETE' }),
 
   /** The team page (every-agent grant only): who opens the Builder, who manages every agent. */
   getTeam: () => request<TeamResponse>('/team'),

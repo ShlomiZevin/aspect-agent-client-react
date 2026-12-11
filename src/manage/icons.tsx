@@ -58,6 +58,10 @@ export const IconAgent = (p: P) => (
 export const IconUsers = (p: P) => (
   <Svg {...p}><circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0" /><path d="M15.5 5.6a3.2 3.2 0 0 1 0 5.8" /><path d="M17.5 14.3a5.5 5.5 0 0 1 3 5.2" /></Svg>
 );
+/** A bell — the error center (who gets an email about which error). */
+export const IconBell = (p: P) => (
+  <Svg {...p}><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></Svg>
+);
 /** A badge with a person — the team page (the people who work on the platform). */
 export const IconTeam = (p: P) => (
   <Svg {...p}><rect x="4" y="3.5" width="16" height="17" rx="2.5" /><circle cx="12" cy="10" r="2.6" /><path d="M7.8 17a4.3 4.3 0 0 1 8.4 0" /></Svg>

@@ -148,7 +148,62 @@ export type ManageErrorCode =
   | 'bad_email' | 'domain_not_email' | 'nothing_chosen' | 'own_switch' | 'not_in_team'
   | 'last_builder' | 'last_manager' | 'person_exists' | 'builder_lock_off'
   // Data retention.
-  | 'bad_retention' | 'running' | 'nothing_set' | 'not_ready';
+  | 'bad_retention' | 'running' | 'nothing_set' | 'not_ready'
+  // The error center (#1046).
+  | 'unknown_kind' | 'bad_severity' | 'bad_recipients' | 'empty_setting';
+
+// ─── The error center (#1046) — builder/services/errorCenterOverview.js ──
+
+export type ErrorSeverity = 'critical' | 'high' | 'medium' | 'low';
+/** "Email from this severity up"; 'off' = never. */
+export type AlertMinSeverity = ErrorSeverity | 'off';
+
+export interface ErrorAlertSetting {
+  recipients: string[];
+  minSeverity: AlertMinSeverity;
+  /** False = the default (nobody changed it). */
+  custom: boolean;
+  by: string | null;
+  at: string | null;
+}
+
+export interface ErrorCenterKind {
+  id: string;
+  /** English name + line (Admin's words). */
+  label: string;
+  title: string;
+  /** Hebrew name + line — this page's words. */
+  name: string;
+  about: string;
+  /** In a customer conversation or the server itself. */
+  severity: ErrorSeverity;
+  /** In the Builder's test chat and simulations. */
+  severityInTests: ErrorSeverity;
+  where: {
+    admin: boolean;
+    customerProblems: {
+      noAnswer: { says: string; ask: 'customer' | 'shlomi' };
+      answered: { says: string; fixedByItself: boolean };
+    };
+    /** What a customer sees when a turn fails with this kind (English, as the chat sends it). */
+    customerSees: string;
+    simulations: boolean;
+    /** Model calls retried this many times first (0 = never). */
+    retried: number;
+  };
+  alert: ErrorAlertSetting;
+  /** The last `days` days, the whole environment; null when the count could not be read. */
+  counts: { total: number; customer: number; builder: number; simulation: number; other: number; lastSeen: string | null } | null;
+}
+
+export interface ErrorCenterResponse {
+  days: number;
+  severities: { id: ErrorSeverity; label: string; name: string }[];
+  minSeverities: AlertMinSeverity[];
+  defaultSetting: { recipients: string[]; minSeverity: AlertMinSeverity };
+  countsAvailable: boolean;
+  kinds: ErrorCenterKind[];
+}
 
 // ─── Data retention — builder/services/dataRetention.js ──────────
 

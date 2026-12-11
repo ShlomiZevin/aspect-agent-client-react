@@ -42,6 +42,7 @@ import {
   type ErrorSummary,
 } from '../../state/builderApi';
 import { Modal } from '../Modal/Modal';
+import { areaLabel, areaPhrase, kindLabel, kindTitle, useErrorRegistry } from '../../state/useErrorRegistry';
 import { ConversationDetail } from './ConversationsTab';
 import convStyles from './ConversationsTab.module.css';
 import simStyles from './SimulationsTab.module.css';
@@ -50,60 +51,7 @@ import styles from './ErrorsTab.module.css';
 const POLL_MS = 30_000;
 const BY_KEY = 'builder:simulationBy';
 
-const AREA_LABEL: Record<ErrorArea, string> = {
-  turn: 'Whole turn',
-  addon: 'Add-on',
-  model: 'Model call',
-  offline: 'Offline add-on',
-  trigger: 'Trigger',
-  profiler: 'Profiler',
-  'live-brain': 'Live Brain',
-  simulation: 'Simulation',
-  server: 'Server',
-};
-/** The subject of the "What happened" sentence. */
-const AREA_PHRASE: Record<ErrorArea, string> = {
-  turn: 'A whole turn',
-  addon: 'An add-on',
-  model: 'A model call',
-  offline: 'An offline add-on',
-  trigger: 'A trigger',
-  profiler: 'A Profiler panel',
-  'live-brain': 'A Live Brain panel',
-  simulation: 'A simulation',
-  server: 'The server',
-};
-
-const KIND_LABEL: Record<ErrorKind, string> = {
-  model_no_credit: 'Out of credit',
-  model_rate_limit: 'Rate limit',
-  model_timeout: 'Timeout',
-  model_refusal: 'Refusal',
-  model_refusal_handled: 'Refused · fixed reply',
-  model_bad_answer: 'Bad answer',
-  model_other: 'Model error',
-  database: 'Database',
-  external: 'External service',
-  server_unavailable: 'Server unavailable',
-  connection_lost: 'Connection lost',
-  user_input: 'User input',
-  code: 'Our code',
-};
-const KIND_TITLE: Record<ErrorKind, string> = {
-  model_no_credit: 'The model provider account ran out of prepaid credit — nothing on that provider runs until credit is added',
-  model_rate_limit: 'The model provider said "too many requests" — retried automatically',
-  model_timeout: 'A call took too long and was cut off',
-  model_refusal: 'The model refused to answer',
-  model_refusal_handled: 'The model provider refused the message (policy / safety); the customer got the fixed reply and the turn was left out of later history',
-  model_bad_answer: 'The model answered in a shape we could not use',
-  model_other: 'Any other error from the model provider',
-  database: 'Reading or writing the database failed',
-  external: 'Another service could not be reached',
-  server_unavailable: 'Our server could not take the request — busy or down',
-  connection_lost: "The customer's connection dropped while the reply was on its way — the chat fetched the saved reply by itself",
-  user_input: 'Something in what the user sent',
-  code: 'A bug or a broken setup on our side',
-};
+// Kind and area names come from the error registry (#1046) — useErrorRegistry().
 
 const SOURCE_LABEL: Record<ErrorSource, string> = { customer: 'Customer', builder: 'Builder', simulation: 'Simulation' };
 const SOURCE_ORDER: ErrorSource[] = ['customer', 'builder', 'simulation'];
@@ -312,9 +260,10 @@ export function ErrorsTab({ agentSlug }: { agentSlug: string }) {
 }
 
 function WhereChip({ g }: { g: ErrorGroup }) {
+  const reg = useErrorRegistry();
   return (
-    <span className={styles.where} title={`${AREA_LABEL[g.area] ?? g.area}${g.code ? ` · ${g.code}` : ''}`}>
-      {AREA_LABEL[g.area] ?? g.area}{g.where ? ` · ${g.where}` : ''}
+    <span className={styles.where} title={`${areaLabel(reg, g.area)}${g.code ? ` · ${g.code}` : ''}`}>
+      {areaLabel(reg, g.area)}{g.where ? ` · ${g.where}` : ''}
     </span>
   );
 }
@@ -350,6 +299,7 @@ function GroupDetail({ agentSlug, group, refreshKey, onStatus, onNote }: {
   const [failed, setFailed] = useState<string | null>(null);
   const [pickedId, setPickedId] = useState<number | null>(null);
   const [techOpen, setTechOpen] = useState(false);
+  const reg = useErrorRegistry();
 
   useEffect(() => {
     let cancelled = false;
@@ -364,7 +314,7 @@ function GroupDetail({ agentSlug, group, refreshKey, onStatus, onNote }: {
   const picked = occurrences?.find(o => o.id === pickedId) ?? occurrences?.[0] ?? null;
   const st = effective(group);
   const who = SOURCE_ORDER.filter(s => group.sources[s] > 0).map(s => plural(group.sources[s], s)).join(', ');
-  const sentence = `${AREA_PHRASE[group.area] ?? 'Something'}${group.where ? ` (${group.where})` : ''} failed ${plural(group.count, 'time')}`
+  const sentence = `${areaPhrase(reg, group.area)}${group.where ? ` (${group.where})` : ''} failed ${plural(group.count, 'time')}`
     + `${group.conversations ? ` in ${plural(group.conversations, 'conversation')}` : ''}${who ? ` (${who})` : ''}`
     + ` since ${fmtDay(group.firstSeen)}. Last time ${ago(group.lastSeen)}.`;
   const stack = picked && typeof picked.detail.stack === 'string' ? picked.detail.stack : '';
@@ -416,10 +366,10 @@ function GroupDetail({ agentSlug, group, refreshKey, onStatus, onNote }: {
             </span>
           )}
         </div>
-        <div className={styles.factCard} title={KIND_TITLE[group.kind]}>
+        <div className={styles.factCard} title={kindTitle(reg, group.kind)}>
           <span className={styles.label}>Kind</span>
-          <span className={styles.factValue}>{KIND_LABEL[group.kind] ?? group.kind}</span>
-          <span className={styles.factSub}>{KIND_TITLE[group.kind]}</span>
+          <span className={styles.factValue}>{kindLabel(reg, group.kind)}</span>
+          <span className={styles.factSub}>{kindTitle(reg, group.kind)}</span>
         </div>
         <div className={styles.factCard}>
           <span className={styles.label}>First seen</span>
@@ -532,6 +482,7 @@ function DayBars({ days, width, height, compact }: { days: ErrorDay[]; width: nu
 /** Who / where / kind / order — one window instead of a wall of dropdowns. */
 function FiltersModal({ value, onClose, onApply }: { value: Filters; onClose: () => void; onApply: (f: Filters) => void }) {
   const [f, setF] = useState<Filters>(value);
+  const reg = useErrorRegistry();
   return (
     <Modal open onClose={onClose} title="Filters" width={480}
       footer={
@@ -557,14 +508,14 @@ function FiltersModal({ value, onClose, onApply }: { value: Filters; onClose: ()
           <span className={simStyles.formLabel}>Where</span>
           <select className={simStyles.formInput} value={f.area} onChange={e => setF({ ...f, area: e.target.value as ErrorArea | '' })}>
             <option value="">Anywhere</option>
-            {(Object.keys(AREA_LABEL) as ErrorArea[]).map(a => <option key={a} value={a}>{AREA_LABEL[a]}</option>)}
+            {(reg?.areas ?? []).map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
           </select>
         </label>
         <label className={simStyles.formField}>
           <span className={simStyles.formLabel}>Kind</span>
           <select className={simStyles.formInput} value={f.kind} onChange={e => setF({ ...f, kind: e.target.value as ErrorKind | '' })}>
             <option value="">Any kind</option>
-            {(Object.keys(KIND_LABEL) as ErrorKind[]).map(k => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+            {(reg?.kinds ?? []).map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
           </select>
         </label>
         <div className={simStyles.formField}>

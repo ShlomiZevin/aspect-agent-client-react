@@ -30,7 +30,9 @@ import {
   type LoadTestRun,
   type NewLoadTest,
   type SimulationJob,
+  type ErrorRegistry,
 } from '../../state/builderApi';
+import { kindLabel, useErrorRegistry } from '../../state/useErrorRegistry';
 import { getProviders } from '../../registry/providerModels';
 import { Modal } from '../Modal/Modal';
 import { useConfirm } from '../Confirm/Confirm';
@@ -60,13 +62,8 @@ const RUN_STATUS: Record<LoadTestRun['status'], { label: string; cls: string }> 
 const JOB_STATUS: Record<SimulationJob['status'], string> = {
   pending: 'Waiting', running: 'Running', completed: 'Finished', failed: 'Failed', interrupted: 'Interrupted',
 };
-const KIND_LABEL: Record<string, string> = {
-  model_no_credit: 'Out of credit', model_rate_limit: 'Rate limit', model_timeout: 'Timeout', model_refusal: 'Refusal',
-  model_refusal_handled: 'Refused · fixed reply',
-  model_bad_answer: 'Bad answer', model_other: 'Model error', database: 'Database',
-  external: 'External service', server_unavailable: 'Server unavailable', user_input: 'User input', code: 'Our code',
-  other: 'Other',
-};
+/** A kind's name from the error registry (#1046); 'other' = a failure the error center has no kind for. */
+const failLabel = (reg: ErrorRegistry | null, kind: string | null | undefined) => (kind === 'other' ? 'Other' : kind ? kindLabel(reg, kind) : '');
 
 function fmtDate(iso: string): string {
   try { return new Date(iso).toLocaleString(); } catch { return iso; }
@@ -177,6 +174,7 @@ function RunDetail({ agentSlug, summary, refreshKey, onStopped }: {
   const [full, setFull] = useState<LoadTestRun | null>(null);
   const [pickedJobId, setPickedJobId] = useState<number | null>(null);
   const confirm = useConfirm();
+  const reg = useErrorRegistry();
 
   useEffect(() => {
     let cancelled = false;
@@ -232,7 +230,7 @@ function RunDetail({ agentSlug, summary, refreshKey, onStopped }: {
         <Fact label="Turns" value={`${run.turnsDone} of ${run.turnsPlanned}`} />
         <Fact label="Turns per second" value={run.turnsPerSecond != null ? String(run.turnsPerSecond) : null} />
         <Fact label="Errors" danger={errors.length > 0}
-          value={errors.length ? errors.map(([k, n]) => `${KIND_LABEL[k] ?? k} ${n}`).join(' · ') : 'None'} />
+          value={errors.length ? errors.map(([k, n]) => `${failLabel(reg, k)} ${n}`).join(' · ') : 'None'} />
         <Fact label="Add-on failures" danger={run.addonFailures > 0} value={String(run.addonFailures)} title="Add-ons that failed inside turns that still answered" />
         <Fact label="Cost" value={`${usd(run.costUsd)} of ${usd(run.estimate?.usd)} estimated`}
           title={`Cap $${run.capUsd}. ${run.unpriced.length ? `Counted at the top known rate (no list price): ${run.unpriced.join(', ')}.` : ''}`} />
@@ -280,7 +278,7 @@ function RunDetail({ agentSlug, summary, refreshKey, onStopped }: {
                       const t = j.timings.find(x => x.turn === n);
                       return (
                         <td key={n} className={`${styles.colTurn} ${t && !t.ok ? styles.cellFailed : ''} ${t?.addonFailures ? styles.cellWarn : ''}`}
-                          title={t ? (t.ok ? `${new Date(t.at).toLocaleTimeString()}${t.addonFailures ? ` · ${t.addonFailures} add-on(s) failed` : ''}` : KIND_LABEL[t.kind ?? ''] ?? 'Failed') : ''}>
+                          title={t ? (t.ok ? `${new Date(t.at).toLocaleTimeString()}${t.addonFailures ? ` · ${t.addonFailures} add-on(s) failed` : ''}` : failLabel(reg, t.kind) || 'Failed') : ''}>
                           {t ? (t.ok ? (t.ms / 1000).toFixed(1) : '✕') : ''}
                         </td>
                       );
@@ -340,6 +338,7 @@ function niceMax(v: number): number {
 function TurnTimeChart({ run, baselineJobId }: { run: LoadTestRun; baselineJobId: number | null }) {
   const [hover, setHover] = useState<Dot | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
+  const reg = useErrorRegistry();
   const start = new Date(run.createdAt).getTime();
   const loadJobs = run.jobs.filter(j => j.id !== baselineJobId);
   const dots: Dot[] = useMemo(() => run.jobs.flatMap(j => j.timings.map(t => ({
@@ -401,7 +400,7 @@ function TurnTimeChart({ run, baselineJobId }: { run: LoadTestRun; baselineJobId
         {hover && (
           <div className={styles.tooltip} style={{ left: `${(px(hover.x) / CH.w) * 100}%`, top: `${(py(hover.y) / CH.h) * 100}%` }}>
             <b>{hover.conv} · turn {hover.turn}</b>
-            <span>{hover.ok ? secs(hover.ms) : `failed — ${KIND_LABEL[hover.kind ?? ''] ?? 'error'}`} · at {fmtT(hover.x)}</span>
+            <span>{hover.ok ? secs(hover.ms) : `failed — ${failLabel(reg, hover.kind) || 'error'}`} · at {fmtT(hover.x)}</span>
           </div>
         )}
       </div>

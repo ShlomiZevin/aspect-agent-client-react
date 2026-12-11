@@ -1420,11 +1420,44 @@ export async function stopLoadTest(args: { id: number; by: string }): Promise<Lo
 }
 
 // ─── Error center (task #903) ─────────────────────────────────────
-// Shapes mirror builder/services/errorCenter.js.
+// Shapes mirror builder/services/errorCenter.js. The kinds and areas, with
+// their names, live ONCE in the server's error registry (#1046,
+// builder/services/errorRegistry.js) — read them with getErrorRegistry()
+// (state/useErrorRegistry.ts), never copy them here.
 
-export type ErrorArea = 'turn' | 'addon' | 'model' | 'offline' | 'trigger' | 'profiler' | 'live-brain' | 'simulation' | 'server';
-export type ErrorKind = 'model_no_credit' | 'model_rate_limit' | 'model_timeout' | 'model_refusal' | 'model_refusal_handled' | 'model_bad_answer' | 'model_other' | 'database' | 'external' | 'server_unavailable' | 'connection_lost' | 'user_input' | 'code';
+/** An area id from the registry ('turn', 'addon', 'model', …). */
+export type ErrorArea = string;
+/** A kind id from the registry ('model_no_credit', 'database', 'code', …). */
+export type ErrorKind = string;
 export type ErrorSource = 'builder' | 'customer' | 'simulation';
+export type ErrorSeverity = 'critical' | 'high' | 'medium' | 'low';
+
+/** GET /api/errors/registry — every kind, area, severity and report point. */
+export interface ErrorRegistry {
+  severities: { id: ErrorSeverity; label: string; name: string }[];
+  kinds: {
+    id: ErrorKind;
+    /** English name and one line — Admin, load tests, simulations. */
+    label: string;
+    title: string;
+    /** Hebrew name and one line — the management center. */
+    name: string;
+    about: string;
+    severity: ErrorSeverity;
+    severityInTests: ErrorSeverity;
+  }[];
+  areas: { id: ErrorArea; label: string; phrase: string; background: boolean }[];
+  codes: { code: string; about: string; kind: ErrorKind | null }[];
+}
+
+let registryLoad: Promise<ErrorRegistry> | null = null;
+/** The registry, fetched once per page load (a failed fetch is tried again next time). */
+export function getErrorRegistry(): Promise<ErrorRegistry> {
+  if (!registryLoad) {
+    registryLoad = http<ErrorRegistry>('/api/errors/registry').catch(err => { registryLoad = null; throw err; });
+  }
+  return registryLoad;
+}
 
 /** One kind of problem: every repeat of it counted on one line. */
 export interface ErrorGroup {
