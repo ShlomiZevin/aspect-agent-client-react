@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const HIDDEN = ['lybi-site/security/**', 'lybi-site/cco/**', 'lybi-site/data-map/**']; // data-map: #1047, a draft for Noa and Hila
+const HIDDEN = ['lybi-site/security/**', 'lybi-site/cco/**', 'lybi-site/data-map/**', 'lybi-site/data-model/**']; // data-map, data-model: #1047, for Noa and Hila
 
 const root = path.join(__dirname, '..');
 const config = JSON.parse(fs.readFileSync(path.join(root, 'firebase.json'), 'utf8'));
