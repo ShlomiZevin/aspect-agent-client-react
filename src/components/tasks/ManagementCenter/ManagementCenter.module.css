@@ -1936,7 +1936,8 @@
     padding-top: 16px;
   }
 
-  .panel, .agendaPanel, .actionsPanel, .ongoingPanel { height: auto; max-height: none; align-self: stretch; width: 100%; }
+  /* flex: none — with the desktop flex: 1 1 0 the agenda stays 200px tall and its list spills under the next panel */
+  .panel, .agendaPanel, .actionsPanel, .ongoingPanel { flex: none; height: auto; min-height: 0; max-height: none; align-self: stretch; width: 100%; }
   .rightCol { display: contents; }
   .scroll { overflow: visible; }
 
