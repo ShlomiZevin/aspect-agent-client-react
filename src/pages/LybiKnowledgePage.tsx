@@ -93,8 +93,8 @@ export function LybiKnowledgePage() {
             }}>
               <span style={{ fontSize: 28, flexShrink: 0 }}>{p.icon}</span>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 15, fontWeight: 600, color: '#1C1917' }}>{p.title}</div>
-                <div style={{ fontSize: 13, color: '#78716C', marginTop: 2 }}>{p.desc}</div>
+                <div dir="auto" style={{ fontSize: 15, fontWeight: 600, color: '#1C1917', textAlign: 'left' }}>{p.title}</div>
+                <div dir="auto" style={{ fontSize: 13, color: '#78716C', marginTop: 2, textAlign: 'left' }}>{p.desc}</div>
               </div>
               {p.slides && <span style={{ fontSize: 11, color: '#a8a29e', flexShrink: 0 }}>{p.slides} slides</span>}
               <span style={{ color: '#D6D3D1', fontSize: 16, flexShrink: 0 }}>→</span>
