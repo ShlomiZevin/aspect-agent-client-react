@@ -16,16 +16,16 @@ export const bigudConfig: AgentConfig = {
   baseURL: BASE_URL,
 
   pageTitle: 'ביגוד - Business Intelligence',
-  favicon: '/img/bigud-logo.svg',
+  favicon: '/img/bigud-icon.png',
   metaDescription: 'AI-powered business intelligence for ביגוד — sales, items, stores, categories and stock.',
 
   logo: {
-    src: '/img/bigud-logo.svg',
-    alt: 'Bigud Logo',
+    src: '/img/bigud-logo.png',
+    alt: 'Bgood Logo',
   },
   headerTitle: 'ביגוד',
   headerSubtitle: 'AI-powered business intelligence',
-  welcomeIcon: '/img/bigud-logo.svg',
+  welcomeIcon: '/img/bigud-logo.png',
   welcomeTitle: 'Welcome to Bigud BI',
   welcomeMessage: 'Ask me about sales, items, stores, categories and stock.',
   inputPlaceholder: 'Ask about your business...',
