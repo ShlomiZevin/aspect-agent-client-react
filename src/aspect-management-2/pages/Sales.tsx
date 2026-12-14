@@ -5,29 +5,53 @@ import { api } from '../api';
 import { useApi, useAction, useAi } from '../hooks';
 import { useAuth } from '../auth';
 import { Modal, Field, Kpi, Tag, Loading, ErrorBox } from '../components/ui';
-import { LEAD_STATUSES, STAGES, money, kMoney, date } from '../format';
+import { LEAD_STATUSES, STAGES, money, kMoney, date, todayIso, addDays } from '../format';
+
+const NEXT_TYPES = ['שיחת טלפון', 'פגישה', 'הדגמה', 'שליחת חומרים', 'הצעת מחיר', 'מייל', 'Follow-up', 'אחר'];
 
 /* ---------- Leads ---------- */
 export function Leads() {
-  const { data, isLoading, error } = useApi<any[]>('/sales/leads'); const [st, setSt] = useState(''); const [edit, setEdit] = useState<any>(null); const { openAi } = useAi();
+  const { data, isLoading, error } = useApi<any[]>('/sales/leads'); const [st, setSt] = useState(''); const [edit, setEdit] = useState<any>(null); const [act, setAct] = useState<any>(null); const { openAi } = useAi();
   if (isLoading) return <Loading />; if (error) return <ErrorBox error={error} />;
-  const list = data!.filter(l => !st || l.status === st);
+  const list = data!.filter(l => !st || l.status === st).sort((a, b) => String(a.nextActionDue || 'z').localeCompare(String(b.nextActionDue || 'z')));
   return <><div className="row"><div><h1>לידים</h1><p className="sub">{data!.filter(l => !['זכייה', 'הפסד'].includes(l.status)).length} פעילים</p></div><span className="sp" /><button className="btn ai" onClick={() => openAi('אילו לידים לתעדף השבוע ומה ה-Follow-up הנדרש?')}>✦ תעדוף לידים</button><button className="btn pri" onClick={() => setEdit({})}>+ ליד</button></div>
     <div className="chips"><button className={!st ? 'on' : ''} onClick={() => setSt('')}>הכל</button>{LEAD_STATUSES.map(s => <button key={s} className={st === s ? 'on' : ''} onClick={() => setSt(s)}>{s}</button>)}</div>
-    <div className="card scroll"><table className="stack"><thead><tr><th>חברה</th><th>מקור</th><th className="n">פוטנציאל</th><th>עניין</th><th>סטטוס</th><th>פעולה הבאה</th></tr></thead><tbody>
-      {list.map(l => <tr key={l.id} className="click" onClick={() => setEdit(l)}><td><b>{l.company}</b><div className="note">{l.contact}</div></td><td>{l.source}</td><td className="n">{money(l.potential)}</td><td>{l.interest}</td><td><Tag s={l.status} /></td><td>{l.nextAction}<div className="note">{date(l.nextActionDue)}</div></td></tr>)}</tbody></table></div>
-    {edit && <LeadModal l={edit} onClose={() => setEdit(null)} />}</>;
+    <div className="card scroll"><table className="stack"><thead><tr><th>חברה</th><th className="n">פוטנציאל</th><th>עניין</th><th>שלב</th><th>הפעולה הבאה</th><th>מתי</th><th>פעילות אחרונה</th><th /></tr></thead><tbody>
+      {list.map(l => { const closed = ['זכייה', 'הפסד'].includes(l.status), last = l.activities?.at(-1), today = todayIso();
+        return <tr key={l.id} className="click" onClick={() => setEdit(l)}><td><b>{l.company}</b><div className="note">{l.contact} · {l.source}</div></td><td className="n">{money(l.potential)}</td><td>{l.interest}</td><td><Tag s={l.status} /></td>
+          <td>{l.nextActionType || l.nextAction ? <><b>{l.nextActionType}</b>{l.nextActionType && l.nextAction ? ': ' : ''}{l.nextAction}</> : <span className="note warn">לא נקבעה</span>}{l.nextStage && <div className="note">→ {l.nextStage}</div>}</td>
+          <td style={{ whiteSpace: 'nowrap' }} className={l.nextActionDue && l.nextActionDue < today ? 'bad' : ''}>{closed ? '' : l.nextActionDue ? `${date(l.nextActionDue)} ${l.nextActionTime ?? ''}` : <span className="note warn">ללא תאריך</span>}</td>
+          <td className="note">{last ? `${last.kind} · ${date(String(last.at))}` : date(l.lastActivityAt)}</td>
+          <td>{!closed && <button className="btn sm" onClick={e => { e.stopPropagation(); setAct(l); }}>✓ בוצע</button>}</td></tr>; })}</tbody></table></div>
+    {edit && <LeadModal l={edit} onClose={() => setEdit(null)} />}{act && <ActivityModal l={act} onClose={() => setAct(null)} />}</>;
 }
 function LeadModal({ l, onClose }: { l: any; onClose: () => void }) {
   const [v, setV] = useState<any>({ status: 'ליד חדש', interest: 'בינונית', ...l });
-  const save = useAction(() => { const { id, createdAt, updatedAt, openedAt, lastActivityAt, ...b } = v; void createdAt; void updatedAt; void openedAt; void lastActivityAt; const body = { ...b, potential: b.potential ? Number(b.potential) : null }; return id ? api(`/sales/leads/${id}`, { method: 'PATCH', body }) : api('/sales/leads', { method: 'POST', body }); }, onClose);
+  const save = useAction(() => { const { id, createdAt, updatedAt, openedAt, lastActivityAt, activities, ...b } = v; void createdAt; void updatedAt; void openedAt; void lastActivityAt; void activities; const body = { ...Object.fromEntries(Object.entries(b).map(([k, x]) => [k, x === '' ? null : x])), potential: b.potential ? Number(b.potential) : null }; return id ? api(`/sales/leads/${id}`, { method: 'PATCH', body }) : api('/sales/leads', { method: 'POST', body }); }, onClose);
   const toOpp = useAction(() => api('/sales/opportunities', { method: 'POST', body: { leadId: l.id, name: `${l.products?.[0] ?? 'פרויקט'} – ${l.company}`, product: l.products?.[0], setupAmount: Number(l.potential || 0), stage: 'בתהליך בירור צרכים' } }), onClose);
   const inp = (k: string, type = 'text') => <input type={type} value={v[k] ?? ''} onChange={e => setV({ ...v, [k]: e.target.value })} />;
   return <Modal title={l.id ? l.company : 'ליד חדש'} onClose={onClose} footer={<><button className="btn pri" disabled={!v.company} onClick={() => save.mutate(undefined)}>שמירה</button>{l.id && <button className="btn" onClick={() => toOpp.mutate(undefined)}>המרה להזדמנות ←</button>}</>}>
     <div className="fx"><Field label="חברה *">{inp('company')}</Field><Field label="תחום">{inp('industry')}</Field><Field label="איש קשר" wide>{inp('contact')}</Field><Field label="מקור">{inp('source')}</Field><Field label="פוטנציאל (₪)">{inp('potential', 'number')}</Field>
       <Field label="סטטוס"><select value={v.status} onChange={e => setV({ ...v, status: e.target.value })}>{LEAD_STATUSES.map(s => <option key={s}>{s}</option>)}</select></Field>
       <Field label="רמת עניין"><select value={v.interest ?? ''} onChange={e => setV({ ...v, interest: e.target.value })}>{['נמוכה', 'בינונית', 'גבוהה'].map(s => <option key={s}>{s}</option>)}</select></Field>
-      <Field label="צורך עסקי" wide>{inp('need')}</Field><Field label="פעולה הבאה">{inp('nextAction')}</Field><Field label="תאריך יעד">{inp('nextActionDue', 'date')}</Field><Field label="הערות" wide><textarea value={v.notes ?? ''} onChange={e => setV({ ...v, notes: e.target.value })} /></Field></div></Modal>;
+      <Field label="צורך עסקי" wide>{inp('need')}</Field>
+      <Field label="▶ סוג הפעולה הבאה"><select value={v.nextActionType ?? ''} onChange={e => setV({ ...v, nextActionType: e.target.value })}><option value="">—</option>{NEXT_TYPES.map(t => <option key={t}>{t}</option>)}</select></Field>
+      <Field label="▶ השלב הבא (אם תצליח)"><select value={v.nextStage ?? ''} onChange={e => setV({ ...v, nextStage: e.target.value })}><option value="">ללא שינוי</option>{LEAD_STATUSES.map(t => <option key={t}>{t}</option>)}</select></Field>
+      <Field label="▶ מה בדיוק לעשות" wide>{inp('nextAction')}</Field><Field label="▶ מתי – תאריך">{inp('nextActionDue', 'date')}</Field><Field label="▶ מתי – שעה">{inp('nextActionTime', 'time')}</Field><Field label="הערות" wide><textarea value={v.notes ?? ''} onChange={e => setV({ ...v, notes: e.target.value })} /></Field></div></Modal>;
+}
+
+/** "Done": log the activity, move the stage, schedule the next step. */
+function ActivityModal({ l, onClose }: { l: any; onClose: () => void }) {
+  const [a, setA] = useState({ type: l.nextActionType || 'שיחת טלפון', note: l.nextAction || '', date: todayIso(), stage: l.nextStage || l.status });
+  const [n, setN] = useState({ type: 'Follow-up', action: '', due: addDays(todayIso(), 3), time: '', stage: '' }); const [none, setNone] = useState(false);
+  const save = useAction(() => api(`/sales/leads/${l.id}/activities`, { method: 'POST', body: { ...a, next: none ? null : n } }), onClose);
+  const sel = (val: string, set: (x: string) => void, opts: string[], blank?: string) => <select value={val} onChange={e => set(e.target.value)}>{blank !== undefined && <option value="">{blank}</option>}{opts.map(o => <option key={o}>{o}</option>)}</select>;
+  return <Modal title={`רישום פעילות · ${l.company}`} onClose={onClose} footer={<><button className="btn pri" disabled={!none && !n.due} onClick={() => save.mutate(undefined)}>שמירה</button><label className="note" style={{ display: 'flex', flexDirection: 'row', gap: 6, alignItems: 'center' }}><input type="checkbox" style={{ width: 18, height: 18 }} checked={none} onChange={e => setNone(e.target.checked)} /> אין פעולה הבאה</label></>}>
+    <h3>✓ מה בוצע</h3><div className="fx"><Field label="סוג">{sel(a.type, x => setA({ ...a, type: x }), NEXT_TYPES)}</Field><Field label="תאריך"><input type="date" value={a.date} onChange={e => setA({ ...a, date: e.target.value })} /></Field>
+      <Field label="סיכום" wide><textarea value={a.note} onChange={e => setA({ ...a, note: e.target.value })} /></Field><Field label="שלב אחרי הפעילות" wide>{sel(a.stage, x => { setA({ ...a, stage: x }); if (['זכייה', 'הפסד'].includes(x)) setNone(true); }, LEAD_STATUSES)}</Field></div>
+    {!none && <><h3>▶ הפעולה הבאה</h3><div className="fx"><Field label="סוג">{sel(n.type, x => setN({ ...n, type: x }), NEXT_TYPES)}</Field><Field label="השלב הבא">{sel(n.stage, x => setN({ ...n, stage: x }), LEAD_STATUSES, 'ללא שינוי')}</Field>
+      <Field label="מה בדיוק לעשות" wide><input value={n.action} onChange={e => setN({ ...n, action: e.target.value })} /></Field><Field label="מתי – תאריך"><input type="date" value={n.due} onChange={e => setN({ ...n, due: e.target.value })} /></Field><Field label="מתי – שעה"><input type="time" value={n.time} onChange={e => setN({ ...n, time: e.target.value })} /></Field></div></>}
+  </Modal>;
 }
 
 /* ---------- Pipeline ---------- */

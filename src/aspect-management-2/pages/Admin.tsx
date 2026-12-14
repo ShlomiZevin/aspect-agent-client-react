@@ -11,13 +11,13 @@ const ROLE_HE: Record<string, string> = { ceo: 'מנכ״ל', admin: 'מנהל מ
 
 /** Users & permissions: per-user role, personal add/deny, activate/deactivate; editable role matrix. */
 export function Admin() {
-  const [tab, setTab] = useState<'users' | 'roles'>('users'); const [adding, setAdding] = useState(false);
+  const [tab, setTab] = useState<'users' | 'roles' | 'partners'>('users'); const [adding, setAdding] = useState(false);
   const perms = useApi<any>('/admin/permissions'); const users = useApi<any[]>('/admin/users');
   if (perms.isLoading || users.isLoading) return <Loading />; if (perms.error) return <ErrorBox error={perms.error} />;
   return <><div className="row"><div><h1>הרשאות ומשתמשים</h1><p className="sub">שינוי נכנס לתוקף מיידית ונרשם ביומן הפעולות</p></div><span className="sp" /><button className="btn pri" onClick={() => setAdding(true)}>+ עובד חדש</button></div>
     {adding && <NewPerson onClose={() => setAdding(false)} />}
-    <div className="tabs"><button className={tab === 'users' ? 'on' : ''} onClick={() => setTab('users')}>משתמשים</button><button className={tab === 'roles' ? 'on' : ''} onClick={() => setTab('roles')}>הרשאות לפי תפקיד</button></div>
-    {tab === 'users' ? <Users rows={users.data!} catalogue={perms.data.catalogue} /> : <Roles data={perms.data} />}</>;
+    <div className="tabs"><button className={tab === 'users' ? 'on' : ''} onClick={() => setTab('users')}>משתמשים</button><button className={tab === 'roles' ? 'on' : ''} onClick={() => setTab('roles')}>הרשאות לפי תפקיד</button><button className={tab === 'partners' ? 'on' : ''} onClick={() => setTab('partners')}>שותפים</button></div>
+    {tab === 'users' ? <Users rows={users.data!} catalogue={perms.data.catalogue} /> : tab === 'roles' ? <Roles data={perms.data} /> : <Partners />}</>;
 }
 
 function Users({ rows, catalogue }: { rows: any[]; catalogue: { key: string; label: string }[] }) {
@@ -108,4 +108,17 @@ function Roles({ data }: { data: any }) {
   return <><div className="card scroll"><table><thead><tr><th>הרשאה</th>{roles.map(r => <th key={r} style={{ textAlign: 'center' }}>{ROLE_HE[r]}</th>)}</tr></thead><tbody>
     {data.catalogue.map((c: any) => <tr key={c.key}><td>{c.label}</td>{roles.map(r => { const on = data.roles[r].includes(c.key); return <td key={r} style={{ textAlign: 'center' }}><input type="checkbox" checked={on} style={{ width: 22, height: 22 }} onChange={() => put.mutate({ role: r, permissions: on ? data.roles[r].filter((x: string) => x !== c.key) : [...data.roles[r], c.key] })} /></td>; })}</tr>)}
   </tbody></table></div><div className="row" style={{ marginTop: 10 }}><button className="btn" onClick={() => reset.mutate(undefined)}>שחזור ברירת מחדל</button><span className="note">אי אפשר להסיר ניהול מערכת מהתפקיד שלך, כדי שלא תינעל בחוץ.</span></div></>;
+}
+
+/** Sales channels: Aspect direct / Verifone / Priority… The default (direct) one is used for new customers. */
+function Partners() {
+  const { data } = useApi<any[]>('/partners'); const [name, setName] = useState('');
+  const add = useAction(() => api('/admin/partners', { method: 'POST', body: { name } }), () => setName(''));
+  const patch = useAction(({ id, body }: { id: string; body: unknown }) => api(`/admin/partners/${id}`, { method: 'PATCH', body }));
+  const del = useAction((id: string) => api(`/admin/partners/${id}`, { method: 'DELETE' }));
+  return <div className="card" style={{ maxWidth: 640 }}><p>דרך מי הגיע כל לקוח: ישיר של אספקט, או דרך שותף תוכנה. בהסרת שותף, הלקוחות שלו עוברים לשותף ברירת המחדל.</p>
+    <ul className="list">{(data ?? []).map(p => <li key={p.id}><span><b>{p.name}</b> {p.isDirect && <Tag s="ברירת מחדל" />}</span><span className="row" style={{ flexWrap: 'nowrap' }}>
+      <button className="btn sm" onClick={() => { const n = window.prompt('שם חדש', p.name); if (n && n !== p.name) patch.mutate({ id: p.id, body: { name: n } }); }}>שינוי שם</button>
+      {!p.isDirect && <><button className="btn sm" onClick={() => patch.mutate({ id: p.id, body: { isDirect: true } })}>קבע כברירת מחדל</button><button className="btn sm danger" onClick={() => del.mutate(p.id)}>הסרה</button></>}</span></li>)}</ul>
+    <div className="row filters" style={{ marginTop: 10 }}><input value={name} onChange={e => setName(e.target.value)} placeholder="שותף חדש, למשל SAP Business One" style={{ flex: 1 }} /><button className="btn pri" disabled={name.trim().length < 2} onClick={() => add.mutate(undefined)}>הוספה</button></div></div>;
 }
