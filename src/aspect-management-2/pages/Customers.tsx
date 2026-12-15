@@ -32,7 +32,7 @@ export function Customers() {
 }
 
 function CustomerModal({ c, onClose }: { c: any; onClose: () => void }) {
-  const emps = useApi<any[]>('/employees'); const partners = useApi<any[]>('/partners'); const [v, setV] = useState<any>({ status: 'פעיל', engagementModel: 'פרויקט', ...c, products: (c.products ?? []).join(', ') });
+  const emps = useApi<any[]>('/employees/names'); const partners = useApi<any[]>('/partners'); const [v, setV] = useState<any>({ status: 'פעיל', engagementModel: 'פרויקט', ...c, products: (c.products ?? []).join(', ') });
   const save = useAction(() => { const body = { name: v.name, partnerId: v.partnerId || undefined, industry: v.industry, status: v.status, accountManagerId: v.accountManagerId || null, engagementModel: v.engagementModel, sla: v.sla, notes: v.notes, products: String(v.products || '').split(',').map((s: string) => s.trim()).filter(Boolean) }; return c.id ? api(`/customers/${c.id}`, { method: 'PATCH', body }) : api('/customers', { method: 'POST', body }); }, onClose);
   const inp = (k: string) => <input value={v[k] ?? ''} onChange={e => setV({ ...v, [k]: e.target.value })} />;
   return <Modal title={c.id ? 'עריכת לקוח' : 'לקוח חדש'} onClose={onClose} footer={<button className="btn pri" disabled={!v.name} onClick={() => save.mutate(undefined)}>שמירה</button>}>

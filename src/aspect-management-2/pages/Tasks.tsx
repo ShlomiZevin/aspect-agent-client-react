@@ -33,7 +33,7 @@ export function Tasks() {
 
 // eslint-disable-next-line react-refresh/only-export-components -- shared lookup hook, kept beside the page as in the original
 export function useLookups() {
-  const c = useApi<any[]>('/customers'), p = useApi<any[]>('/projects'), e = useApi<any[]>('/employees');
+  const c = useApi<any[]>('/customers'), p = useApi<any[]>('/projects'), e = useApi<any[]>('/employees/names');
   return { customers: (c.data ?? []).map(x => [x.id, x.name] as [string, string]), projects: (p.data ?? []).map(x => [x.id, x.name, x.customerId] as [string, string, string]), employees: (e.data ?? []).map(x => [x.id, x.name] as [string, string]) };
 }
 

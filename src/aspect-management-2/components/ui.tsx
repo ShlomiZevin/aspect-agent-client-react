@@ -27,11 +27,15 @@ export function HBars({ rows, fmt = r => hrs(r.v) }: { rows: { label: string; v:
   return <div className="hbars">{rows.map(r => <div className="hb" key={r.label} onClick={r.onClick} style={{ cursor: r.onClick ? 'pointer' : undefined }}><span>{r.label}</span><Bar v={r.v / (r.max || max)} cls={r.cls} /><span style={{ textAlign: 'end' }}>{fmt(r)}</span></div>)}</div>;
 }
 
+/** A dialog that always fits the screen: the title stays on top, the save buttons stay at the bottom and
+    only the middle scrolls (small laptop screens hid "שמירה"). Clicking the grey background does NOT close
+    it — grabbing the scrollbar there used to throw away what was typed. Close = ✕ or Esc. */
 export function Modal({ title, onClose, children, footer }: { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, [onClose]);
-  return <div className="ov show" onMouseDown={e => e.target === e.currentTarget && onClose()}><div className="modal" role="dialog" aria-modal="true">
-    <div className="row"><h2 style={{ margin: 0 }}>{title}</h2><span className="sp" /><button className="btn sm" onClick={onClose} aria-label="סגירה">✕</button></div>
-    {children}{footer && <div className="row" style={{ marginTop: 14 }}>{footer}</div>}</div></div>;
+  return <div className="ov show"><div className="modal" role="dialog" aria-modal="true">
+    <div className="row mh"><h2 style={{ margin: 0 }}>{title}</h2><span className="sp" /><button className="btn sm" onClick={onClose} aria-label="סגירה">✕</button></div>
+    <div className="mb">{children}</div>
+    {footer && <div className="row mf">{footer}</div>}</div></div>;
 }
 
 export interface TaskRow { id: string; num: number; title: string; customer?: string; project?: string; owner?: string; priority: string; status: string; dueDate?: string; late: boolean; lateDays: number; actualHours: number; estimateHours?: number; blockers?: string }
