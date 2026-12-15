@@ -1,0 +1,227 @@
+/* LiveDataScreen — only what TriggersScreen.module.css does not already
+   give (the screen, lane, chip, switch, pills, footer buttons and the
+   editor groups all come from there). */
+
+.missing {
+  padding: 14px 16px;
+  border: 1px dashed var(--border-color, #e5e7eb);
+  border-radius: 10px;
+  background: var(--bg-input, #fafafa);
+  font-size: 13px;
+  color: var(--text-secondary, #6b7280);
+}
+
+.laneErr {
+  flex: 1; min-width: 0; text-align: end;
+  font-size: 11.5px; color: #c5221f;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* ── the chip: wider than a trigger's, every line always drawn ── */
+.card {
+  min-width: 210px;
+  max-width: 240px;
+  width: 224px;
+  min-height: 164px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 16px 12px 12px;
+  cursor: pointer;
+  text-align: center;
+}
+.card:focus-visible { outline: 2px solid var(--card-color); outline-offset: 2px; }
+.cardSelected {
+  border-color: var(--card-color);
+  box-shadow: 0 0 0 1px var(--card-color);
+}
+.cardName {
+  max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cardSub {
+  max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cardStatus {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 20px; margin-top: 2px;
+}
+.cardWhen { font-size: 10.5px; color: var(--text-tertiary, #9ca3af); white-space: nowrap; }
+
+.addCard { min-height: 164px; min-width: 130px; }
+
+/* ── the token chip ── */
+.token {
+  max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px; font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--primary-color, #6366f1) 25%, transparent);
+  background: color-mix(in srgb, var(--primary-color, #6366f1) 7%, var(--bg-surface, #fff));
+  color: var(--primary-color, #6366f1);
+  cursor: copy;
+  transition: background 120ms, color 120ms, border-color 120ms;
+}
+.token:hover { border-color: var(--primary-color, #6366f1); }
+.tokenCopied { background: #e7f6ee; border-color: #9fd6b8; color: #0b6b3f; }
+
+/* ── the selected source ── */
+.detail {
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 10px;
+  background: var(--bg-input, #fafafa);
+  padding: 12px 14px 14px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+.detailHead { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.detailIcon { font-size: 18px; flex: none; }
+.detailName { font-size: 14px; font-weight: 700; white-space: nowrap; flex: none; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.detailMeta {
+  font-size: 12px; color: var(--text-tertiary, #9ca3af);
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.runErr {
+  font-size: 11.5px; color: #c5221f; max-width: 260px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* Fixed width so "Run now" ↔ "Running…" never moves its neighbours. */
+.runBtn { width: 96px; flex: none; }
+.runBtn:disabled { opacity: .6; cursor: default; filter: none; }
+
+.cols { display: flex; gap: 12px; align-items: stretch; }
+.panel {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column;
+  height: 460px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 10px;
+  background: var(--bg-surface, #fff);
+  overflow: hidden;
+}
+.runsPanel { flex: none; width: 380px; }
+.panelHead {
+  display: flex; align-items: center; gap: 8px; min-height: 22px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+  background: var(--bg-input, #fafafa);
+}
+.panelTitle { font-size: 12px; font-weight: 700; color: var(--text-primary, #111827); }
+.panelSub {
+  font-size: 11px; color: var(--text-tertiary, #9ca3af);
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.text {
+  flex: 1; min-height: 0; margin: 0;
+  overflow-y: auto;
+  padding: 12px 14px;
+  font-family: inherit; font-size: 13px; line-height: 1.65;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  color: var(--text-primary, #111827);
+}
+
+.runs { flex: 1; min-height: 0; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+.runsEmpty { padding: 10px 8px; font-size: 12px; color: var(--text-tertiary, #9ca3af); }
+.runRow {
+  display: flex; flex-direction: column; gap: 3px; align-items: stretch;
+  width: 100%;
+  padding: 7px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  font-family: inherit; text-align: start; cursor: pointer;
+}
+.runRow:hover { background: var(--bg-input, #fafafa); border-color: var(--border-color, #e5e7eb); }
+.runTop { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.runWhen { font-size: 11.5px; font-weight: 600; color: var(--text-primary, #111827); white-space: nowrap; }
+.runBy {
+  margin-inline-start: auto;
+  font-size: 11px; color: var(--text-tertiary, #9ca3af);
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.runFacts {
+  font-size: 11px; color: var(--text-secondary, #6b7280);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.runErrLine {
+  font-size: 11px; color: #c5221f;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* By the panel's own width (the canvas narrows when the chat is open),
+   not the window's. */
+.detail { container-type: inline-size; }
+@container (max-width: 860px) {
+  .cols { flex-direction: column; }
+  .runsPanel { width: auto; height: 320px; }
+}
+
+/* ── settings modal ── */
+.formError {
+  flex: 1; min-width: 0;
+  font-size: 12px; font-weight: 600; color: #b91c1c;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cancelBtn {
+  padding: 8px 14px; font-size: 13px; font-weight: 600;
+  background: #fff; color: var(--text-primary, #111827);
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 6px; cursor: pointer; font-family: inherit;
+}
+.cancelBtn:hover { background: var(--bg-input, #fafafa); }
+
+.keyInput { flex: 0 0 220px; width: 220px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+.keyInput:disabled { color: var(--text-secondary, #6b7280); cursor: not-allowed; }
+.tokenTrail { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; }
+/* As tall with the times as without — the switch never moves the rows below. */
+.timeRow { min-height: 35px; }
+.wideNumber { width: 92px; flex: 0 0 92px; }
+
+/* A field that needs the row's full width (inputs, prompt): label on top. */
+.block { display: flex; flex-direction: column; gap: 6px; padding: 2px 0; }
+.blockHead { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.promptTokens { display: flex; flex-wrap: wrap; gap: 4px; margin-inline-start: auto; justify-content: flex-end; }
+.promptToken {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px; font-weight: 600;
+  padding: 1px 6px; border-radius: 5px; cursor: pointer;
+  border: 1px solid var(--border-color, #e5e7eb);
+  background: var(--bg-input, #fafafa);
+  color: var(--text-secondary, #4b5563);
+}
+.promptToken:hover { border-color: var(--primary-color, #6366f1); color: var(--primary-color, #6366f1); }
+.promptArea {
+  min-height: 240px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px; line-height: 1.55;
+}
+
+.inputs { display: flex; flex-direction: column; gap: 6px; }
+.inputsEmpty { font-size: 12px; color: var(--text-tertiary, #9ca3af); padding: 4px 0; }
+.inputRow {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1.1fr) 150px minmax(0, 2fr) 26px;
+  gap: 6px; align-items: center;
+}
+.inputRow input:disabled { color: var(--text-tertiary, #9ca3af); cursor: not-allowed; }
+.inStatus {
+  font-size: 11px; font-weight: 700; text-align: center;
+  border-radius: 999px; padding: 2px 0; cursor: default;
+}
+.inOk   { color: #0b6b3f; background: #e7f6ee; border: 1px solid #9fd6b8; }
+.inBad  { color: #a51b18; background: #fdecec; border: 1px solid #f5c2c0; }
+.inNone { color: var(--text-tertiary, #9ca3af); background: var(--bg-input, #fafafa); border: 1px solid var(--border-color, #e5e7eb); }
+.inRemove {
+  width: 26px; height: 26px; padding: 0;
+  border: 1px solid transparent; border-radius: 6px; background: none;
+  color: var(--text-tertiary, #9ca3af); font-size: 16px; line-height: 1; cursor: pointer;
+}
+.inRemove:hover { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
+.inAdd {
+  align-self: flex-start;
+  padding: 5px 10px; font-size: 12px; font-weight: 600;
+  border: 1px dashed var(--border-color, #d1d5db); border-radius: 6px;
+  background: none; color: var(--text-secondary, #6b7280); cursor: pointer; font-family: inherit;
+}
+.inAdd:hover { border-color: var(--primary-color, #6366f1); color: var(--primary-color, #6366f1); }

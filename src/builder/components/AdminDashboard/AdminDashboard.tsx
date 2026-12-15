@@ -43,6 +43,7 @@ import { ErrorsTab } from './ErrorsTab';
 import { ProtectionTab } from './ProtectionTab';
 import { LoadTestsTab } from './LoadTestsTab';
 import { TriggersTab } from './TriggersTab';
+import { LiveDataTab } from './LiveDataTab';
 import { KBWorkbench } from './KBWorkbench';
 import { UsageTab } from './UsageTab';
 import styles from './AdminDashboard.module.css';
@@ -81,6 +82,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: 'errors',        icon: '⚠️', label: 'Errors' },
   { to: 'data-protection', icon: '🛡', label: 'Data protection' },
   { to: 'triggers',      icon: '🌙', label: 'Triggers' },
+  { to: 'live-data',     icon: '📡', label: 'Live data' },
   { to: 'knowledge-base', icon: '📚', label: 'Knowledge Base' },
   { to: 'usage',         icon: '📊', label: 'LLM Usage' },
   { to: 'billing',       icon: '💳', label: 'Billing' },
@@ -221,6 +223,11 @@ export function AdminDashboard() {
           <Route
             path="triggers"
             element={<TriggersTab agentSlug={slug} />}
+          />
+          <Route
+            path="live-data"
+            /* Live data runs (#1058): log + the text each wrote. */
+            element={<LiveDataTab agentSlug={slug} />}
           />
           <Route
             path="knowledge-base"

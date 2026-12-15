@@ -1,0 +1,43 @@
+/* LiveDataTab — only what the Conversations tab's styles don't cover. */
+
+.filterRow { padding: 10px 12px; border-bottom: 1px solid #f1f1f4; }
+.filter {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #111827;
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+/* Status chips — steady colours, the Simulations tab's. */
+.status {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.status_running { background: #dbeafe; color: #1d4ed8; }
+.status_updated { background: #d1fae5; color: #047857; }
+.status_unchanged { background: #f3f4f6; color: #4b5563; }
+.status_failed { background: #fee2e2; color: #b91c1c; }
+
+.rowErr {
+  margin-top: 3px;
+  font-size: 11px;
+  color: #b91c1c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.openLink { display: inline-flex; align-items: center; text-decoration: none; }
+
+.body { padding: 16px; }

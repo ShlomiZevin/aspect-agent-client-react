@@ -21,6 +21,7 @@ import { SchemaSectionModal } from './SchemaSectionModal';
 import { ModelRouteControl } from './ModelRouteControl';
 import { DataProtectionRow } from '../DataProtection/DataProtection';
 import type { SchemaSectionKind } from '../SchemaPanel/SchemaPanel';
+import { useLiveSources } from '../../state/useLiveSources';
 import type { AgentDoc } from '../../types';
 import styles from './AgentSetupArea.module.css';
 
@@ -53,6 +54,7 @@ export function AgentSetupArea({ agent }: Props) {
 
   const enumsCount    = (agent.enums ?? []).length;
   const personasCount = (agent.personas ?? []).length;
+  const liveSources   = useLiveSources(agent.slug);
 
   return (
     <div className={styles.area}>
@@ -179,6 +181,20 @@ export function AgentSetupArea({ agent }: Props) {
           <span className={styles.chipIcon}>🌙</span>
           <span className={styles.chipName}>Triggers</span>
           <span className={styles.chipCount}>{(agent.triggers?.triggers ?? []).length}</span>
+        </button>
+
+        {/* Live data (#1058) — own page; outside information on a
+            schedule, read by prompts as {{live:KEY}}. Sources live
+            outside the agent doc, so the count comes from their API. */}
+        <button
+          type="button"
+          className={styles.chip}
+          onClick={() => navigate(`/${agent.slug}/builder/live-data`)}
+          title="Outside information your prompts read, on a schedule"
+        >
+          <span className={styles.chipIcon}>📡</span>
+          <span className={styles.chipName}>Live data</span>
+          <span className={styles.chipCount}>{liveSources.length}</span>
         </button>
 
         {/* Targeted KB — its own full-screen page (#830; the old /enums

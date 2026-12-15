@@ -24,6 +24,7 @@ import { PinnedFieldsScreen } from './components/PinnedFieldsScreen/PinnedFields
 import { LiveBrainScreen } from './components/LiveBrainScreen/LiveBrainScreen';
 import { ProfilerScreen } from './components/ProfilerScreen/ProfilerScreen';
 import { TriggersScreen } from './components/TriggersScreen/TriggersScreen';
+import { LiveDataScreen } from './components/LiveDataScreen/LiveDataScreen';
 import { CrewMapScreen } from './components/CrewMapScreen/CrewMapScreen';
 // Side-effect: register the built-in trigger types (Silence today).
 import './triggers';
@@ -259,6 +260,10 @@ function BuilderShell() {
                 Live Brain and Profiler. See BUILDER_V2_TRIGGERS.md. */}
             <Route path="triggers" element={<TriggersScreen />} />
             <Route path="triggers/:triggerId" element={<TriggersScreen />} />
+            {/* Live data (#1058) — outside information on a schedule,
+                read by prompts as {{live:KEY}}. Not in the agent doc. */}
+            <Route path="live-data" element={<LiveDataScreen />} />
+            <Route path="live-data/:sourceKey" element={<LiveDataScreen />} />
           </Routes>
           {/* Brain dock drops down from the top-left of the canvas
               (under the TopBar 🧠 button beside the agent name), over
