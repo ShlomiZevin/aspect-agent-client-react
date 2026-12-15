@@ -20,7 +20,10 @@ import { ErrorCenterPage } from './pages/ErrorCenterPage/ErrorCenterPage';
 import { ERROR_CENTER_COPY } from './pages/ErrorCenterPage/errorCenterCopy';
 import { RetentionPage } from './pages/RetentionPage/RetentionPage';
 import { RETENTION_MENU_LABEL } from './pages/RetentionPage/retentionCopy';
-import { IconAlert, IconBell, IconChat, IconFields, IconHourglass, IconTeam, IconUsers } from './icons';
+import { LiveDataPage } from './pages/LiveDataPage/LiveDataPage';
+import { LIVE_MENU_LABEL } from './pages/LiveDataPage/liveDataCopy';
+import { LIVE_DATA_PATH } from './pages/LiveDataPage/liveState';
+import { IconAlert, IconBell, IconChat, IconFields, IconHourglass, IconLive, IconTeam, IconUsers } from './icons';
 import { COPY } from './copy';
 import type { ManageMe } from '../types/manage';
 
@@ -49,6 +52,7 @@ export const MANAGE_PAGES: ManagePageDef[] = [
   { path: 'users', label: COPY.usersMenu, Icon: IconUsers, Component: UsersPage },
   { path: 'fields', label: FIELDS_MENU_LABEL, Icon: IconFields, Component: FieldsPage },
   { path: 'gate', label: GATE_MENU_LABEL, Icon: IconGate, Component: GatePage },
+  { path: LIVE_DATA_PATH, label: LIVE_MENU_LABEL, Icon: IconLive, Component: LiveDataPage },
   { path: 'retention', label: RETENTION_MENU_LABEL, Icon: IconHourglass, Component: RetentionPage },
   { path: 'team', label: TEAM_COPY.menu, Icon: IconTeam, Component: TeamPage, allOnly: true },
   { path: 'error-center', label: ERROR_CENTER_COPY.menu, Icon: IconBell, Component: ErrorCenterPage, allOnly: true },

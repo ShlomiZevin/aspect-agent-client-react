@@ -97,3 +97,60 @@ export function everyLabel(min: number): string {
   if (min % 60 === 0) return min === 60 ? 'Every hour' : `Every ${min / 60} hours`;
   return `Every ${min} minutes`;
 }
+
+/** Every word the run detail shows — English by default (the Builder). */
+export interface LiveRunDetailText {
+  loading: string;
+  status: string;
+  started: string;
+  took: string;
+  stillRunning: string;
+  by: string;
+  itemsRead: string;
+  model: string;
+  notCalled: string;
+  tokens: string;
+  tokensValue: (inTokens: string, outTokens: string) => string;
+  cost: string;
+  error: string;
+  log: string;
+  noLog: string;
+  wrote: string;
+  cut: string;
+  cutTip: string;
+  unchanged: string;
+  noText: string;
+  statusLabel: Record<LiveRunStatus, string>;
+  statusTip: Record<LiveRunStatus, string>;
+  trigger: Record<LiveRun['trigger'], string>;
+  when: (iso: string | null | undefined) => string;
+  duration: (ms: number | null | undefined) => string;
+}
+
+export const LIVE_RUN_TEXT_EN: LiveRunDetailText = {
+  loading: 'Loading…',
+  status: 'Status',
+  started: 'Started',
+  took: 'Took',
+  stillRunning: 'still running',
+  by: 'By',
+  itemsRead: 'Items read',
+  model: 'Model',
+  notCalled: 'not called',
+  tokens: 'Tokens',
+  tokensValue: (i, o) => `${i} in · ${o} out`,
+  cost: 'Cost',
+  error: 'Error',
+  log: 'Log',
+  noLog: 'No log lines.',
+  wrote: 'Text it wrote',
+  cut: 'cut',
+  cutTip: "Cut to the source's character cap",
+  unchanged: 'Nothing new — the text stayed as it was.',
+  noText: 'No text.',
+  statusLabel: STATUS_LABEL,
+  statusTip: STATUS_TIP,
+  trigger: TRIGGER_LABEL,
+  when,
+  duration,
+};

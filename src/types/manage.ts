@@ -4,6 +4,8 @@
  * builder/services/customerProblems.js — the server writes every sentence.
  */
 
+import type { LiveRun, LiveSource } from '../builder/types';
+
 /** 'custom' = a from–to period of Israel days (#1001). */
 export type ProblemRange = 'today' | 'week' | 'custom';
 
@@ -150,7 +152,9 @@ export type ManageErrorCode =
   // Data retention.
   | 'bad_retention' | 'running' | 'nothing_set' | 'not_ready'
   // The error center (#1046).
-  | 'unknown_kind' | 'bad_severity' | 'bad_recipients' | 'empty_setting';
+  | 'unknown_kind' | 'bad_severity' | 'bad_recipients' | 'empty_setting'
+  // Live data (#1058) — liveData/service.js LiveDataError codes.
+  | 'live_data_missing' | 'agent_not_found' | 'source_not_found' | 'run_not_found';
 
 // ─── The error center (#1046) — builder/services/errorCenterOverview.js ──
 
@@ -417,3 +421,20 @@ export interface FieldSetupResponse {
 }
 
 export interface FieldSetupChange { field: string; crewId: string | null; handling: FieldSetupChoices | null }
+
+/**
+ * "מידע חי" (#1058) — GET /api/manage/agents/:slug/live-data (one agent:
+ * sources with their text + its runs) and GET /api/manage/live-data (every
+ * agent: sources without their text + the runs). Shapes: liveData/service.js
+ * sourceOut / runOut, the same as the Builder's (builder/types).
+ */
+export interface ManageLiveDataResponse {
+  scope: 'agent' | 'all';
+  /** The agent ("agent" scope only). */
+  agent?: { id: string; slug: string; name: string };
+  sources: LiveSource[];
+  runs: LiveRun[];
+}
+
+/** POST …/live-data/:key/run — a running source answers with its current run. */
+export interface ManageLiveRunStart { runId: string; alreadyRunning: boolean }

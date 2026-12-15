@@ -74,6 +74,31 @@ export const IconTrash = (p: P) => (
 export const IconGrid = (p: P) => (
   <Svg {...p}><rect x="4" y="4" width="6.5" height="6.5" rx="1.4" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.4" /></Svg>
 );
+/** A point sending waves — the live data page (#1058). */
+export const IconLive = (p: P) => (
+  <Svg {...p}><circle cx="12" cy="12" r="1.8" /><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6" /><path d="M5.3 5.3a9.5 9.5 0 0 0 0 13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4" /></Svg>
+);
+/* What a live source reads — one plain picture per kind of reader, never a publisher's logo. */
+/** A feed. */
+export const IconFeed = (p: P) => (
+  <Svg {...p}><path d="M5 11a8 8 0 0 1 8 8" /><path d="M5 5a14 14 0 0 1 14 14" /><circle cx="6" cy="18" r="1.3" fill="currentColor" /></Svg>
+);
+/** An API. */
+export const IconApi = (p: P) => (
+  <Svg {...p}><path d="M8.5 5C6.5 5 6 6 6 7.5v2.2c0 1-.6 2.3-2 2.3 1.4 0 2 1.3 2 2.3v2.2C6 18 6.5 19 8.5 19" /><path d="M15.5 5c2 0 2.5 1 2.5 2.5v2.2c0 1 .6 2.3 2 2.3-1.4 0-2 1.3-2 2.3v2.2c0 1.5-.5 2.5-2.5 2.5" /></Svg>
+);
+/** A web page. */
+export const IconGlobe = (p: P) => (
+  <Svg {...p}><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17" /><path d="M12 3.5c2.4 2.4 3.5 5.3 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.3-3.5-8.5s1.1-6.1 3.5-8.5z" /></Svg>
+);
+/** Figures (an official data service). */
+export const IconData = (p: P) => (
+  <Svg {...p}><path d="M4.5 19.5h15" /><path d="M7 16v-4.5M11 16V8M15 16v-6M19 16V5.5" /></Svg>
+);
+/** Anything else. */
+export const IconPlug = (p: P) => (
+  <Svg {...p}><path d="M9 3.5v4M15 3.5v4" /><path d="M6.5 7.5h11v3a5.5 5.5 0 0 1-11 0z" /><path d="M12 16v4.5" /></Svg>
+);
 /** A calendar — the period toggle's from–to (#1001). */
 export const IconCalendar = (p: P) => (
   <Svg {...p}><rect x="4" y="5.5" width="16" height="14.5" rx="2" /><path d="M4 10h16" /><path d="M8.5 3.5v4M15.5 3.5v4" /></Svg>

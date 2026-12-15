@@ -13,8 +13,9 @@ import type {
   CustomerProblemsResponse, ManageConversation, ManageErrorCode, ManageMe, ManageSignIn, ProblemPeriod,
   ManageUser, ManageUserDetail, ManageUsersResponse, ManageConversationsResponse,
   FieldSetupChange, FieldSetupResponse, TeamResponse, ErrorCenterResponse, AlertMinSeverity,
-  RetentionKind, RetentionPeriod, RetentionStatus,
+  RetentionKind, RetentionPeriod, RetentionStatus, ManageLiveDataResponse, ManageLiveRunStart,
 } from '../types/manage';
+import type { LiveRun } from '../builder/types';
 
 /** ?range=today|week, or ?from=&to= (#1001). */
 const periodQuery = (p: ProblemPeriod) => (p.range === 'custom'
@@ -174,6 +175,21 @@ export const manageService = {
 
   /** Run the deletion now (Lybi team only). 409 running | nothing_set | not_ready. */
   runRetention: () => request<RetentionStatus>('/retention/run', { method: 'POST', body: '{}' }),
+
+  /** One agent's live sources (with their latest text) + its runs (#1058). */
+  getAgentLiveData: (agentSlug: string) =>
+    request<ManageLiveDataResponse>(`/agents/${encodeURIComponent(agentSlug)}/live-data`),
+
+  /** Every agent's live sources (no text) + the latest runs (every-agent grant only). */
+  getAllLiveData: () => request<ManageLiveDataResponse>('/live-data'),
+
+  /** Run one source now. A source that is already running answers with that run. */
+  runLiveSource: (agentSlug: string, key: string) =>
+    request<ManageLiveRunStart>(`/agents/${encodeURIComponent(agentSlug)}/live-data/${encodeURIComponent(key)}/run`, { method: 'POST', body: '{}' }),
+
+  /** One run in full — its log and the text it wrote. */
+  getLiveRun: (runId: string) =>
+    request<{ run: LiveRun }>(`/live-data/runs/${encodeURIComponent(runId)}`).then(r => r.run),
 
   /** Delete the user and their conversations. */
   deleteUser: (agentSlug: string, userId: number) =>
