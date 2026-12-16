@@ -14,6 +14,7 @@ import type {
   ManageUser, ManageUserDetail, ManageUsersResponse, ManageConversationsResponse,
   FieldSetupChange, FieldSetupResponse, TeamResponse, ErrorCenterResponse, AlertMinSeverity,
   RetentionKind, RetentionPeriod, RetentionStatus, ManageLiveDataResponse, ManageLiveRunStart,
+  WhatsAppResponse, WhatsAppChangeResult,
 } from '../types/manage';
 import type { LiveRun } from '../builder/types';
 
@@ -24,18 +25,21 @@ const periodQuery = (p: ProblemPeriod) => (p.range === 'custom'
 
 const ROOT = () => `${import.meta.env.DEV && !import.meta.env.VITE_API_URL ? 'http://localhost:3000' : getBaseURL()}/api/manage`;
 
-/** A refused call: HTTP status + the server's code (+ the address on no_access). */
+/** A refused call: HTTP status + the server's code (+ the address on no_access, + the whole body). */
 export class ManageApiError extends Error {
   readonly status: number;
   readonly code: ManageErrorCode | null;
   readonly email: string | null;
+  /** The refusal's whole JSON body — e.g. a 409 confirm_needed's warning (WhatsApp, #1037). */
+  readonly body: Record<string, unknown> | null;
 
-  constructor(message: string, status: number, code: ManageErrorCode | null, email: string | null) {
+  constructor(message: string, status: number, code: ManageErrorCode | null, email: string | null, body: Record<string, unknown> | null = null) {
     super(message);
     this.name = 'ManageApiError';
     this.status = status;
     this.code = code;
     this.email = email;
+    this.body = body;
   }
 }
 
@@ -60,7 +64,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
   if (!res.ok) {
     const body = await res.json().catch(() => null) as { error?: string; code?: ManageErrorCode; email?: string } | null;
-    const err = new ManageApiError(body?.error || `${res.status} ${res.statusText}`, res.status, body?.code ?? null, body?.email ?? null);
+    const err = new ManageApiError(body?.error || `${res.status} ${res.statusText}`, res.status, body?.code ?? null, body?.email ?? null,
+      body as Record<string, unknown> | null);
     if (res.status === 401 && token && path !== '/auth/google') {
       clearToken();
       signedOutListeners.forEach(fn => fn());
@@ -190,6 +195,22 @@ export const manageService = {
   /** One run in full — its log and the text it wrote. */
   getLiveRun: (runId: string) =>
     request<{ run: LiveRun }>(`/live-data/runs/${encodeURIComponent(runId)}`).then(r => r.run),
+
+  /** The environment's WhatsApp numbers, who answers each, the latest changes (#1037, every-agent grant only). */
+  getWhatsApp: () => request<WhatsAppResponse>('/whatsapp'),
+
+  /**
+   * Point a number at an agent. Taking it from another agent without `confirm`
+   * → 409 code 'confirm_needed' (the body's `warning` — WhatsAppConfirmNeeded).
+   */
+  connectWhatsAppNumber: (phoneNumberId: string, agentId: string, confirm = false) =>
+    request<WhatsAppChangeResult>(`/whatsapp/numbers/${encodeURIComponent(phoneNumberId)}/connect`,
+      { method: 'POST', body: JSON.stringify({ agentId, ...(confirm ? { confirm: true } : {}) }) }),
+
+  /** Back to the default reply (no agent). Same 409 as connect. */
+  disconnectWhatsAppNumber: (phoneNumberId: string, confirm = false) =>
+    request<WhatsAppChangeResult>(`/whatsapp/numbers/${encodeURIComponent(phoneNumberId)}/disconnect`,
+      { method: 'POST', body: JSON.stringify(confirm ? { confirm: true } : {}) }),
 
   /** Delete the user and their conversations. */
   deleteUser: (agentSlug: string, userId: number) =>

@@ -99,6 +99,32 @@ export const IconData = (p: P) => (
 export const IconPlug = (p: P) => (
   <Svg {...p}><path d="M9 3.5v4M15 3.5v4" /><path d="M6.5 7.5h11v3a5.5 5.5 0 0 1-11 0z" /><path d="M12 16v4.5" /></Svg>
 );
+/** A chat bubble with a handset — the WhatsApp page (#1037). Our own line drawing, not the brand logo. */
+export const IconWhatsApp = (p: P) => (
+  <Svg {...p}>
+    <path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4A8 8 0 1 1 20 12z" />
+    <path d="M9.4 8.7c.3-.3.7-.3.9.1l.6 1.2c.1.3.1.6-.2.8l-.4.4c.5 1 1.3 1.8 2.4 2.4l.4-.4c.2-.3.5-.3.8-.2l1.2.6c.4.2.4.6.1.9l-.5.5c-.5.5-1.3.6-2 .3a8 8 0 0 1-3.9-3.9c-.3-.7-.2-1.5.3-2z" strokeWidth={1.4} />
+  </Svg>
+);
+/** A bubble with three dots — a number on the default (automatic) reply. */
+export const IconAutoReply = (p: P) => (
+  <Svg {...p}>
+    <path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4A8 8 0 1 1 20 12z" />
+    <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" strokeWidth={2.6} />
+  </Svg>
+);
+/** Two opposite arrows — switching who answers. */
+export const IconSwap = (p: P) => (
+  <Svg {...p}><path d="M4 8h14" /><path d="M15 5l3 3-3 3" /><path d="M20 16H6" /><path d="M9 13l-3 3 3 3" /></Svg>
+);
+/** An "i" in a circle. */
+export const IconInfo = (p: P) => (
+  <Svg {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5" /><path d="M12 8h.01" strokeWidth={2.4} /></Svg>
+);
+/** One person. */
+export const IconPerson = (p: P) => (
+  <Svg {...p}><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></Svg>
+);
 /** A calendar — the period toggle's from–to (#1001). */
 export const IconCalendar = (p: P) => (
   <Svg {...p}><rect x="4" y="5.5" width="16" height="14.5" rx="2" /><path d="M4 10h16" /><path d="M8.5 3.5v4M15.5 3.5v4" /></Svg>

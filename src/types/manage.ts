@@ -154,7 +154,10 @@ export type ManageErrorCode =
   // The error center (#1046).
   | 'unknown_kind' | 'bad_severity' | 'bad_recipients' | 'empty_setting'
   // Live data (#1058) — liveData/service.js LiveDataError codes.
-  | 'live_data_missing' | 'agent_not_found' | 'source_not_found' | 'run_not_found';
+  | 'live_data_missing' | 'agent_not_found' | 'source_not_found' | 'run_not_found'
+  // WhatsApp numbers (#1037) — whatsappWebhook/numbers.js NumbersError codes.
+  | 'whatsapp_numbers_missing' | 'whatsapp_not_configured' | 'meta_unreachable' | 'number_not_found'
+  | 'agent_archived' | 'agent_required' | 'agent_ambiguous' | 'confirm_needed';
 
 // ─── The error center (#1046) — builder/services/errorCenterOverview.js ──
 
@@ -438,3 +441,65 @@ export interface ManageLiveDataResponse {
 
 /** POST …/live-data/:key/run — a running source answers with its current run. */
 export interface ManageLiveRunStart { runId: string; alreadyRunning: boolean }
+
+// ─── WhatsApp (#1037) — whatsappWebhook/numbers.js, every-agent only ──
+
+export interface WhatsAppAgentRef { id: string; slug: string | null; name: string }
+
+/** One of the environment's numbers, as Meta has it, + who answers it. */
+export interface WhatsAppNumber {
+  phoneNumberId: string;
+  displayPhone: string | null;
+  /** Meta's verified name. */
+  name: string | null;
+  /** GREEN | YELLOW | RED | UNKNOWN (Meta). */
+  quality: string | null;
+  limit: string | null;
+  /** CONNECTED | … (Meta). */
+  status: string | null;
+  nameStatus: string | null;
+  agent: (WhatsAppAgentRef & { archived: boolean }) | null;
+  answeredBy: 'agent' | 'default-reply';
+  connectedBy: string | null;
+  connectedAt: string | null;
+}
+
+/** One change of who answers a number (newest first). */
+export interface WhatsAppChange {
+  id: string;
+  phoneNumberId: string;
+  displayPhone: string | null;
+  from: WhatsAppAgentRef | null;
+  to: WhatsAppAgentRef | null;
+  changedBy: string | null;
+  /** 'manage' | 'mcp' | 'agent-deleted' | … */
+  via: string | null;
+  changedAt: string;
+}
+
+/** GET /api/manage/whatsapp */
+export interface WhatsAppResponse {
+  numbers: WhatsAppNumber[];
+  changes: WhatsAppChange[];
+  /** Meta could not be read: the numbers are what we know from our own table. */
+  metaError: string | null;
+  /** Why Meta could not be read: 'whatsapp_not_configured' = no WhatsApp token / account on this server. */
+  metaErrorCode: 'whatsapp_not_configured' | 'meta_refused' | 'meta_failed' | null;
+  /** The agents a number can be connected to. */
+  agents: { id: string; slug: string; name: string }[];
+}
+
+/** POST …/connect | …/disconnect */
+export interface WhatsAppChangeResult {
+  changed: boolean;
+  number: { phoneNumberId: string; displayPhone: string | null; name: string | null };
+  from: WhatsAppAgentRef | null;
+  to: WhatsAppAgentRef | null;
+}
+
+/** The 409 `confirm_needed` body: the server's warning — shown as is. */
+export interface WhatsAppConfirmNeeded {
+  warning: { he: string; en: string };
+  current: WhatsAppAgentRef | null;
+  next: WhatsAppAgentRef | null;
+}
