@@ -179,18 +179,25 @@ audio{display:block;height:38px;min-width:0;border-radius:24px;max-width:100%}
   background:linear-gradient(107deg,#261d39 0,#221b32 74%,#251d34 100%);border-radius:1.45rem;box-shadow:inset 0 0 0 1px #b897f582
 }
 .answer .who{display:block;font-size:.93rem;font-weight:700;color:#bc91ff;margin-bottom:.2rem}
-/* the play button sits in the name's line: that line's height is fixed and the button's place is
-   always kept (hidden until there is an answer to play), so nothing moves when it appears */
-.answer-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;height:1.35rem;margin-bottom:.2rem}
-.answer-head .who{margin:0}
-.play{display:inline-grid;place-items:center;width:30px;height:30px;flex:none;margin-inline-end:-.45rem;border-radius:50%;color:#bc91ff;opacity:.8;transition:opacity .2s,background-color .2s,color .2s}
-.play svg{width:15px;height:15px;fill:currentColor}
-.play .playstop,.play.on .playstart{display:none}
-.play.on .playstop{display:block}
-.play.on{color:#e6d6ff;opacity:1;background:#b388ee26}
-.play:not(:disabled):hover{opacity:1;background:#b388ee26}
-.play[data-off]{visibility:hidden}
-.play:disabled{opacity:.35}
+/* "listen to her answer", like a voice message: play / stop, her answer's sound wave filling as she speaks,
+   and its length (while playing: the time so far). Its row is part of the bubble from the start and only
+   becomes visible once the answer is complete, so nothing moves when it appears. */
+.voice{display:flex;align-items:center;gap:.7rem;height:44px;margin-top:.55rem}
+.voice[data-off]{visibility:hidden}
+.vplay{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;color:#fff;
+  background:linear-gradient(145deg,#8a4dff,#6635d5);box-shadow:0 0 0 1px #c9a8ff59,0 4px 18px #7b39c566;transition:transform .2s,box-shadow .2s}
+.vplay svg{width:20px;height:20px;fill:currentColor}
+.vplay .playstop,.voice.on .playstart{display:none}
+.voice.on .playstop{display:block}
+.voice.on .vplay{box-shadow:0 0 0 1px #dcc4ff8c,0 0 22px #a467ff99}
+.vplay:not(:disabled):active{transform:scale(.95)}
+.wave{position:relative;flex:0 1 auto;min-width:0;height:28px;display:flex;align-items:center;gap:2px;overflow:hidden}
+.wave i{flex:none;width:3px;min-height:4px;border-radius:2px;background:#b897f55c;transition:background-color .15s}
+.wave i.done{background:#e6d6ff}
+.wave .dot{position:absolute;top:50%;inset-inline-start:var(--at,0%);width:11px;height:11px;margin:-5.5px -5.5px 0;border-radius:50%;background:#f1e7ff;box-shadow:0 0 8px #c298ffcc;opacity:0;transition:opacity .2s}
+.voice.on .dot,.voice.played .dot{opacity:1}
+.vtime{flex:none;min-width:2.4rem;font-size:.85rem;color:#cbb6ee;font-variant-numeric:tabular-nums;text-align:start}
+@media(max-width:660px){.voice{gap:.55rem}.vtime{font-size:.8rem}}
 #answer-text{white-space:pre-line;max-height:min(16rem,38svh);overflow:auto}
 .typing{display:inline-flex;gap:5px;padding:.35rem 0}
 .typing i{width:7px;height:7px;border-radius:50%;background:#c298ff;opacity:.35;animation:typing 1.2s infinite}

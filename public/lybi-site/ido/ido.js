@@ -134,6 +134,7 @@ motion();
 const stageEl=document.querySelector('.stage');
 const libiVoice=(()=>{
   let ctx=null, analyser=null, samples=null, out=null, ends=0, chain=Promise.resolve(), sources=new Set(), gen=0, raf=0, lvl=0;
+  let t0=-1; // when this playback's first piece started (audio clock)
   let open=false, pending=0; // open: more pieces of this answer may still come
   function unlock(){
     try{
@@ -175,7 +176,7 @@ const libiVoice=(()=>{
         if(g===gen){
           const src=ctx.createBufferSource();src.buffer=buffer;src.connect(out);
           const at=Math.max(ctx.currentTime+.05,ends);
-          src.start(at);ends=at+buffer.duration;
+          src.start(at);if(t0<0)t0=at;ends=at+buffer.duration;
           sources.add(src);src.onended=()=>{sources.delete(src)};
           if(!stageEl.classList.contains('speaking')){stageEl.classList.add('speaking');refreshSend();watch()}
         }
@@ -186,14 +187,20 @@ const libiVoice=(()=>{
   /** The answer's stream ended: no more pieces will come. */
   function close(){open=false}
   function stop(){
-    gen++;chain=Promise.resolve();ends=0;open=false;pending=0;
+    gen++;chain=Promise.resolve();ends=0;open=false;pending=0;t0=-1;
     sources.forEach(s=>{try{s.stop()}catch{}});sources.clear();
   }
   function busy(){return !!ctx&&(sources.size>0||pending>0||(open&&ends>0))}
   function level(){return busy()?.35+lvl*.9:0}
   /** Her audio graph once it exists (after the first click): the talking face (face.js) listens to it too. */
   function graph(){return ctx?{ctx,out}:null}
-  return {unlock,play,close,stop,busy,level,graph};
+  /** This playback so far: seconds played, seconds received, and whether all of it has arrived. */
+  function progress(){
+    if(!ctx||t0<0)return null;
+    const total=Math.max(0,ends-t0);
+    return {elapsed:Math.min(total,Math.max(0,ctx.currentTime-t0)),total,complete:!open&&pending===0};
+  }
+  return {unlock,play,close,stop,busy,level,graph,progress};
 })();
 
 // The composer (as in the sketch).
@@ -202,6 +209,7 @@ const send=byId('send'), cancel=byId('cancel'), live=byId('live'), recorded=byId
 const player=recorded.querySelector('audio'), statusLine=byId('status');
 const sent=byId('sent'), content=byId('sent-content');
 const answer=byId('answer'), answerText=byId('answer-text'), playBtn=byId('play');
+const voiceRow=byId('voice'), wave=byId('wave'), vtime=byId('vtime');
 const meter=live.querySelector('.meter');
 for(let i=0;i<42;i++)meter.append(document.createElement('i'));
 let recorder=null, audioStream=null, audioCtx=null, tick=0, request=0;
@@ -215,13 +223,45 @@ function refreshSend(){
   mic.disabled=mode==='waiting'||mode==='finishing'||(mode==='text'&&libiVoice.busy());
   refreshPlay();
 }
+// "Listen to her answer" (like a voice message): shown once the answer is complete (its id is known).
+// Before the first listen its length is an estimate from the text; once heard, the real length.
+const BARS=34, lengths={};
+let bars=[], waveFor=null, progressRaf=0;
+function clock(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
+function estimate(){return (forChat(answerText.textContent).replace(/https?:\/\/\S+/g,'').match(/\p{L}/gu)||[]).length/8.6}
+function drawWave(){
+  if(!wave||waveFor===answerId)return;
+  waveFor=answerId;
+  bars.forEach(b=>b.remove());bars=[];
+  let seed=(answerId||1)*9301%233280;
+  for(let i=0;i<BARS;i++){
+    seed=(seed*9301+49297)%233280;
+    const edge=Math.min(1,(i+1)/4,(BARS-i)/4);           // softer at both ends, like a voice note
+    const b=document.createElement('i');b.style.height=Math.round((22+78*(seed/233280))*(.45+.55*edge))+'%';
+    wave.insertBefore(b,wave.lastElementChild);bars.push(b);
+  }
+}
+function showProgress(){
+  const p=libiVoice.progress(), on=libiVoice.busy()||!!playing;
+  if(p&&p.complete&&answerId)lengths[answerId]=p.total;
+  const total=(answerId&&lengths[answerId])||(p&&p.complete?p.total:Math.max(estimate(),p?p.total:0));
+  const done=on&&p?Math.min(1,p.elapsed/Math.max(total,.1)):0;
+  const lit=Math.round(done*BARS);
+  bars.forEach((b,i)=>b.classList.toggle('done',i<lit));
+  if(wave)wave.style.setProperty('--at',(done*100).toFixed(2)+'%');
+  if(vtime)vtime.textContent=on&&p?clock(p.elapsed):(answerId?clock(total):'');
+  cancelAnimationFrame(progressRaf);
+  if(on)progressRaf=requestAnimationFrame(showProgress);
+}
 function refreshPlay(){
   if(!playBtn)return;
   const on=libiVoice.busy()||!!playing;
-  playBtn.toggleAttribute('data-off',!speechOn||(!answerId&&!on));
-  playBtn.classList.toggle('on',on);
+  voiceRow.toggleAttribute('data-off',!speechOn||!answerId);
+  voiceRow.classList.toggle('on',on);
   playBtn.title=on?'עצירת ההשמעה':'השמעת התשובה';
   playBtn.setAttribute('aria-label',playBtn.title);
+  if(answerId)drawWave();
+  showProgress();
 }
 function toMode(next) {
   mode=next;

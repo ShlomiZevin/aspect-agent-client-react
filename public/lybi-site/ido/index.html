@@ -5,9 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>מזל טוב עידו! יש לך ליבי משלך</title>
 <meta name="robots" content="noindex, nofollow">
+<meta name="description" content="ליום ההולדת הכנו לך מתנה: ליבי שתעקוב בשבילך אחרי החדשות ותשוחח איתך.">
+<!-- Link preview (WhatsApp & co. read only this static HTML, no JS): absolute URLs. To swap the picture,
+     give it a new file name so WhatsApp's cache of the old one doesn't stick. -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="מזל טוב עידו! יש לך ליבי משלך">
-<meta property="og:image" content="/lybi-site/ido/img/og-ido.jpg">
+<meta property="og:locale" content="he_IL">
+<meta property="og:site_name" content="Lybi">
+<meta property="og:url" content="https://lybi-staging.web.app/lybi/for-ido">
+<meta property="og:title" content="מזל טוב עידו, יש לך ליבי משלך">
+<meta property="og:description" content="ליום ההולדת הכנו לך מתנה: ליבי שתעקוב בשבילך אחרי החדשות ותשוחח איתך.">
+<meta property="og:image" content="https://lybi-staging.web.app/lybi-site/ido/img/og-libi.jpg">
+<meta property="og:image:secure_url" content="https://lybi-staging.web.app/lybi-site/ido/img/og-libi.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ליבי, הסוכנת האישית של עידו">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="מזל טוב עידו, יש לך ליבי משלך">
+<meta name="twitter:description" content="ליום ההולדת הכנו לך מתנה: ליבי שתעקוב בשבילך אחרי החדשות ותשוחח איתך.">
+<meta name="twitter:image" content="https://lybi-staging.web.app/lybi-site/ido/img/og-libi.jpg">
 <meta name="theme-color" content="#100b1b">
 <link rel="icon" href="/img/lybi-spiral.png">
 <link rel="preload" href="/lybi-site/ido/img/libi-portrait.webp" as="image" fetchpriority="high">
@@ -53,14 +69,16 @@
         </button>
       </section>
       <section class="answer" id="answer" hidden aria-label="התשובה של ליבי" aria-live="polite">
-        <div class="answer-head">
-          <span class="who">ליבי</span>
-          <button type="button" class="play" id="play" data-off aria-label="השמעת התשובה" title="השמעת התשובה">
-            <svg class="playstart" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
-            <svg class="playstop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.6"/></svg>
-          </button>
-        </div>
+        <span class="who">ליבי</span>
         <div id="answer-text" dir="auto"></div>
+        <div class="voice" id="voice" data-off>
+          <button type="button" class="vplay" id="play" aria-label="השמעת התשובה" title="השמעת התשובה">
+            <svg class="playstart" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.7 5.1a.8.8 0 0 0-1.2.7z"/></svg>
+            <svg class="playstop" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.8"/></svg>
+          </button>
+          <span class="wave" id="wave" aria-hidden="true"><b class="dot"></b></span>
+          <span class="vtime" id="vtime" dir="ltr"></span>
+        </div>
       </section>
       <form id="reply" autocomplete="off">
         <div class="field">
