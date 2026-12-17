@@ -23,6 +23,10 @@
         "destination": "/lybi-site/team/index.html"
       },
       {
+        "source": "/lybi/for-ido",
+        "destination": "/lybi-site/ido/index.html"
+      },
+      {
         "source": "/lybi/marketing/social",
         "destination": "/lybi-site/marketing/social/index.html"
       },
