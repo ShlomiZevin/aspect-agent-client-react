@@ -219,3 +219,7 @@ audio{display:block;height:38px;min-width:0;border-radius:24px;max-width:100%}
   #filaments{animation:ido-breathe 6s ease-in-out infinite}
   .portrait:before{animation:ido-glow 6s ease-in-out infinite}
 }
+
+/* ---- The live face (?face=heygen, heygen.js): the avatar's video over her photo, in the photo's box and fade ---- */
+.portrait video.live-face{position:absolute;object-fit:cover;opacity:0;transition:opacity .6s ease;pointer-events:none;background:transparent}
+.portrait video.live-face.on{opacity:1}

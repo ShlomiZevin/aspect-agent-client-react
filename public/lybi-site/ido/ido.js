@@ -6,6 +6,8 @@
  * audio while she is still writing (libiVoice below plays them in order and lights her up).
  * Any answer (typed or spoken) can be played again with the small play button: the server speaks
  * the SAVED answer by its id (POST /api/voice/speak), never text from the page.
+ * With ?face=heygen (heygen.js) her face is live: HeyGen LiveAvatar lip-syncs the same answers, and her voice
+ * comes through the face (the server sends 'face' events with each piece's length instead of the audio).
  * Server side: POST /api/voice/chat (SSE) — aspect-agent-server/voiceChannel/README.md. */
 
 // Lybi's WhatsApp number, digits only, with the country code.
@@ -16,6 +18,10 @@ const OPENING_MESSAGE = 'היי ליבי, אני לא יכול לחכות להמ
 const API = new URLSearchParams(location.search).get('api') ||
   (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? location.origin : 'https://lybi-server-700084613835.me-west1.run.app');
 const PAGE = 'ido';
+// Which face: none (the photo), 'talk' (face.js: the photo talks) or 'heygen' (heygen.js: a live avatar).
+const FACE = new URLSearchParams(location.search).get('face');
+// The live face (heygen.js sets it; absent otherwise): wake / ready / unlock / interrupt / lost.
+const face = () => (typeof window.libiFace === 'object' && window.libiFace) || null;
 
 function whatsappURL(number) {
   const recipient = /^[1-9]\d{6,14}$/.test(number) ? number : '';
@@ -136,6 +142,11 @@ const libiVoice=(()=>{
   let ctx=null, analyser=null, samples=null, out=null, ends=0, chain=Promise.resolve(), sources=new Set(), gen=0, raf=0, lvl=0;
   let t0=-1; // when this playback's first piece started (audio clock)
   let open=false, pending=0; // open: more pieces of this answer may still come
+  // The live face speaks it (heygen.js): only each piece's length arrives; her timeline in page seconds.
+  let rt0=-1, rends=0, remoteAn=null, remoteSamples=null;
+  const LAG=.45; // from our server to her lips
+  const now=()=>performance.now()/1000;
+  const remote=()=>rt0>=0&&(open||rends>now());
   function unlock(){
     try{
       // iPhone: play even with the ringer switch on silent (Safari 16.4+).
@@ -156,8 +167,9 @@ const libiVoice=(()=>{
     cancelAnimationFrame(raf);
     const step=()=>{
       if(!busy()){lvl=0;stageEl.style.setProperty('--voice','0');stageEl.classList.remove('speaking');refreshSend();return}
-      analyser.getByteTimeDomainData(samples);
-      let peak=0;for(let i=0;i<samples.length;i+=4)peak=Math.max(peak,Math.abs(samples[i]-128));
+      const an=remote()?remoteAn:analyser, buf=remote()?remoteSamples:samples;
+      let peak=0;
+      if(an){an.getByteTimeDomainData(buf);for(let i=0;i<buf.length;i+=4)peak=Math.max(peak,Math.abs(buf[i]-128))}
       lvl+=(Math.min(1,peak/70)-lvl)*.35;
       stageEl.style.setProperty('--voice',lvl.toFixed(3));
       raf=requestAnimationFrame(step);
@@ -184,23 +196,34 @@ const libiVoice=(()=>{
       },()=>done());
     }));
   }
+  /** One piece the live face is saying (its length): her timeline grows, she lights up. */
+  function queue(ms){
+    const t=now();
+    if(rends<t+.05)rends=t+(rt0<0?LAG:.05);
+    if(rt0<0)rt0=rends;
+    rends+=ms/1000;open=true;
+    if(!stageEl.classList.contains('speaking')){stageEl.classList.add('speaking');refreshSend();watch()}
+  }
+  /** The live face's sound, for her light (heygen.js hands its analyser here). */
+  function listen(node){remoteAn=node;remoteSamples=node?new Uint8Array(node.fftSize):null}
   /** The answer's stream ended: no more pieces will come. */
   function close(){open=false}
   function stop(){
-    gen++;chain=Promise.resolve();ends=0;open=false;pending=0;t0=-1;
+    gen++;chain=Promise.resolve();ends=0;open=false;pending=0;t0=-1;rt0=-1;rends=0;
     sources.forEach(s=>{try{s.stop()}catch{}});sources.clear();
   }
-  function busy(){return !!ctx&&(sources.size>0||pending>0||(open&&ends>0))}
+  function busy(){return (!!ctx&&(sources.size>0||pending>0||(open&&ends>0)))||remote()}
   function level(){return busy()?.35+lvl*.9:0}
   /** Her audio graph once it exists (after the first click): the talking face (face.js) listens to it too. */
   function graph(){return ctx?{ctx,out}:null}
   /** This playback so far: seconds played, seconds received, and whether all of it has arrived. */
   function progress(){
+    if(rt0>=0){const total=Math.max(0,rends-rt0);return {elapsed:Math.min(total,Math.max(0,now()-rt0)),total,complete:!open}}
     if(!ctx||t0<0)return null;
     const total=Math.max(0,ends-t0);
     return {elapsed:Math.min(total,Math.max(0,ctx.currentTime-t0)),total,complete:!open&&pending===0};
   }
-  return {unlock,play,close,stop,busy,level,graph,progress};
+  return {unlock,play,queue,listen,close,stop,busy,level,graph,progress};
 })();
 
 // The composer (as in the sketch).
@@ -385,7 +408,7 @@ async function startRecording(){
 input.addEventListener('input',()=>toMode('text'));
 mic.addEventListener('click',()=>{
   if(mode==='recording')finishRecording();
-  else if(mode==='text')startRecording();
+  else if(mode==='text'){if(face())face().wake();startRecording()}
 });
 cancel.addEventListener('click',()=>{resetRecording();mic.focus()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode!=='text')resetRecording()});
@@ -403,6 +426,7 @@ form.addEventListener('submit',event=>{
     audio.src=sentUrl=pendingUrl;pendingUrl='';
     content.append(audio);discardAudio();
     libiVoice.unlock(); // inside the click: browsers let sound start only from a gesture
+    if(face())face().unlock();
     message={audio:blob};
   }else{
     const text=input.value.trim();
@@ -440,12 +464,15 @@ function typing(){
 }
 // A typed message goes as JSON; a recorded one as the recording itself: the server transcribes it,
 // answers in writing as for typed text, and also SPEAKS the answer (audio events, in order).
-function chatRequest(message,signal){
+async function chatRequest(message,signal){
   if(message.audio){
     const blob=message.audio;
     const ext=/mp4|m4a/.test(blob.type)?'m4a':/ogg/.test(blob.type)?'ogg':'webm';
     const fd=new FormData();
     fd.append('page',PAGE);fd.append('visitorId',visitor);fd.append('audio',blob,'ido-voice.'+ext);
+    // With a live face, her spoken answer goes to the face (its ticket); no face → the audio comes here.
+    const ticket=face()?await face().ready(4500):null;
+    if(ticket)fd.append('face',ticket);
     return fetch(API+'/api/voice/chat',{method:'POST',body:fd,signal});
   }
   return fetch(API+'/api/voice/chat',{
@@ -473,6 +500,7 @@ async function readEvents(res,onEvent){
 // Silences her: the answer being spoken (its pieces still to come too, until the next message) and any replay.
 function stopPlaying(){
   hushed=true;
+  if(face()&&libiVoice.busy())face().interrupt();
   if(playing){playing.abort();playing=null}
   libiVoice.stop();
   refreshSend();
@@ -484,18 +512,23 @@ async function playAnswer(){
   stopPlaying(); // also keeps the rest of a spoken answer still streaming silent
   playing=ctrl;
   libiVoice.unlock(); // inside the click: browsers let sound start only from a gesture
+  if(face()){face().wake();face().unlock()}
   refreshSend();
   let got=0;
   try{
+    const ticket=face()?await face().ready(6000):null;
+    if(playing!==ctrl)return;
     const res=await fetch(API+'/api/voice/speak',{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({page:PAGE,visitorId:visitor,messageId:id}),signal:ctrl.signal
+      body:JSON.stringify({page:PAGE,visitorId:visitor,messageId:id,...(ticket?{face:ticket}:{})}),signal:ctrl.signal
     });
     if(res.status===429){statusLine.textContent=LIMIT_NOTE;return}
     if(!res.ok||!res.body)throw new Error('status '+res.status);
     await readEvents(res,ev=>{
       if(playing!==ctrl)return;
       if(ev.type==='audio'){got++;libiVoice.play(ev.data)}
+      else if(ev.type==='face'){if(ev.lost){if(face())face().lost()}else{got++;libiVoice.queue(ev.ms)}}
+      else if(ev.type==='speech'){if(ev.face===false&&face())face().lost()}
       else if(ev.type==='error')throw new Error(ev.message||'error');
     });
     if(!got)throw new Error('silent');
@@ -533,8 +566,9 @@ async function answerTo(message){
         if(n!==turn)continue;
         if(ev.type==='error'){const e=new Error(ev.message||'error');e.voice=ev.code==='not_heard';throw e}
         if(ev.type==='audio'){if(!hushed)libiVoice.play(ev.data);continue}
+        if(ev.type==='face'){if(ev.lost){if(face())face().lost()}else if(!hushed)libiVoice.queue(ev.ms);continue}
         if(ev.type==='saved'){answerId=ev.messageId||null;refreshPlay();continue}
-        if(ev.type==='speech'){if(ev.reason==='limit')statusLine.textContent=LIMIT_NOTE;continue}
+        if(ev.type==='speech'){if(ev.reason==='limit')statusLine.textContent=LIMIT_NOTE;if(ev.face===false&&face())face().lost();continue}
         if(ev.type!=='text')continue;
         got+=ev.text;
         const shown=forChat(got);
@@ -553,7 +587,8 @@ async function answerTo(message){
   }
 }
 
-// The talking face (?face=talk): the same page, only the portrait talks. Not loaded otherwise.
-if(new URLSearchParams(location.search).get('face')==='talk'){
-  const f=document.createElement('script');f.src='/lybi-site/ido/face.js';document.body.append(f);
+// The talking face (?face=talk): the same page, only the portrait talks. The live face (?face=heygen): HeyGen
+// LiveAvatar says her answers. Neither is loaded otherwise.
+if(FACE==='talk'||FACE==='heygen'){
+  const f=document.createElement('script');f.src='/lybi-site/ido/'+(FACE==='talk'?'face.js':'heygen.js');document.body.append(f);
 }
