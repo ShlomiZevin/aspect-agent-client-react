@@ -4,6 +4,8 @@
  * recorded) goes to Ido's conversation with Libi and her answer is shown under it. To a recorded
  * message she also answers aloud: the server transcribes it, and her answer arrives as pieces of
  * audio while she is still writing (libiVoice below plays them in order and lights her up).
+ * Any answer (typed or spoken) can be played again with the small play button: the server speaks
+ * the SAVED answer by its id (POST /api/voice/speak), never text from the page.
  * Server side: POST /api/voice/chat (SSE) — aspect-agent-server/voiceChannel/README.md. */
 
 // Lybi's WhatsApp number, digits only, with the country code.
@@ -197,16 +199,27 @@ const form=byId('reply'), input=byId('message'), mic=byId('mic');
 const send=byId('send'), cancel=byId('cancel'), live=byId('live'), recorded=byId('recorded');
 const player=recorded.querySelector('audio'), statusLine=byId('status');
 const sent=byId('sent'), content=byId('sent-content');
-const answer=byId('answer'), answerText=byId('answer-text');
+const answer=byId('answer'), answerText=byId('answer-text'), playBtn=byId('play');
 const meter=live.querySelector('.meter');
 for(let i=0;i<42;i++)meter.append(document.createElement('i'));
 let recorder=null, audioStream=null, audioCtx=null, tick=0, request=0;
 let pendingUrl='', pendingBlob=null, sentUrl='';
 let answering=false, turn=0, aborter=null;
+// "Play this answer": the shown answer's saved id (the server speaks only a saved answer, by id).
+let answerId=null, hushed=false, playing=null, speechOn=false;
 function refreshSend(){
   send.disabled=answering || (mode!=='review' && (mode!=='text' || !input.value.trim()));
   // While Libi speaks, she is not interrupted: no new recording until she is done.
   mic.disabled=mode==='waiting'||mode==='finishing'||(mode==='text'&&libiVoice.busy());
+  refreshPlay();
+}
+function refreshPlay(){
+  if(!playBtn)return;
+  const on=libiVoice.busy()||!!playing;
+  playBtn.toggleAttribute('data-off',!speechOn||(!answerId&&!on));
+  playBtn.classList.toggle('on',on);
+  playBtn.title=on?'עצירת ההשמעה':'השמעת התשובה';
+  playBtn.setAttribute('aria-label',playBtn.title);
 }
 function toMode(next) {
   mode=next;
@@ -249,7 +262,8 @@ function clearPreview(){
   // and Libi's answer to it
   turn++;
   if(aborter)aborter.abort();
-  libiVoice.stop();
+  stopPlaying();
+  answerId=null;
   aborter=null;answering=false;
   answer.hidden=true;answerText.replaceChildren();
   refreshSend();
@@ -397,9 +411,68 @@ function chatRequest(message,signal){
     body:JSON.stringify({page:PAGE,visitorId:visitor,text:message.text}),signal
   });
 }
+const LIMIT_NOTE='להיום נגמרו התשובות הקוליות. ליבי ממשיכה לענות בכתב.';
+// Reads an SSE response, one event at a time.
+async function readEvents(res,onEvent){
+  const reader=res.body.getReader(), dec=new TextDecoder();
+  let buf='';
+  for(;;){
+    const step=await reader.read();if(step.done)break;
+    buf+=dec.decode(step.value,{stream:true});
+    let cut;
+    while((cut=buf.indexOf('\n\n'))!==-1){
+      const line=buf.slice(0,cut).trim();buf=buf.slice(cut+2);
+      if(!line.startsWith('data:'))continue;
+      let ev;try{ev=JSON.parse(line.slice(5))}catch{continue}
+      onEvent(ev);
+    }
+  }
+}
+// Silences her: the answer being spoken (its pieces still to come too, until the next message) and any replay.
+function stopPlaying(){
+  hushed=true;
+  if(playing){playing.abort();playing=null}
+  libiVoice.stop();
+  refreshSend();
+}
+// "Play this answer": the server speaks the saved answer by its id, in her voice.
+async function playAnswer(){
+  if(!answerId)return;
+  const ctrl=new AbortController(), id=answerId;
+  stopPlaying(); // also keeps the rest of a spoken answer still streaming silent
+  playing=ctrl;
+  libiVoice.unlock(); // inside the click: browsers let sound start only from a gesture
+  refreshSend();
+  let got=0;
+  try{
+    const res=await fetch(API+'/api/voice/speak',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({page:PAGE,visitorId:visitor,messageId:id}),signal:ctrl.signal
+    });
+    if(res.status===429){statusLine.textContent=LIMIT_NOTE;return}
+    if(!res.ok||!res.body)throw new Error('status '+res.status);
+    await readEvents(res,ev=>{
+      if(playing!==ctrl)return;
+      if(ev.type==='audio'){got++;libiVoice.play(ev.data)}
+      else if(ev.type==='error')throw new Error(ev.message||'error');
+    });
+    if(!got)throw new Error('silent');
+  }catch(e){
+    if(e.name!=='AbortError'&&playing===ctrl)statusLine.textContent='לא הצלחתי להשמיע את התשובה כרגע. אפשר לנסות שוב.';
+  }finally{
+    if(playing===ctrl){playing=null;libiVoice.close();refreshSend()}
+  }
+}
+if(playBtn)playBtn.addEventListener('click',()=>{
+  if(libiVoice.busy()||playing)stopPlaying();
+  else playAnswer();
+});
+// Is there a voice on this page? (no voice → no play button)
+fetch(API+'/api/voice/pages/'+PAGE).then(r=>r.ok?r.json():{}).then(j=>{speechOn=!!(j&&j.speech);refreshPlay()}).catch(()=>{});
+
 async function answerTo(message){
   const n=++turn, ctrl=new AbortController();
-  aborter=ctrl;answering=true;refreshSend();
+  aborter=ctrl;answering=true;hushed=false;answerId=null;refreshSend();
   answer.hidden=false;answerText.replaceChildren(typing());
   let got='';
   try{
@@ -417,7 +490,9 @@ async function answerTo(message){
         let ev;try{ev=JSON.parse(line.slice(5))}catch{continue}
         if(n!==turn)continue;
         if(ev.type==='error'){const e=new Error(ev.message||'error');e.voice=ev.code==='not_heard';throw e}
-        if(ev.type==='audio'){libiVoice.play(ev.data);continue}
+        if(ev.type==='audio'){if(!hushed)libiVoice.play(ev.data);continue}
+        if(ev.type==='saved'){answerId=ev.messageId||null;refreshPlay();continue}
+        if(ev.type==='speech'){if(ev.reason==='limit')statusLine.textContent=LIMIT_NOTE;continue}
         if(ev.type!=='text')continue;
         got+=ev.text;
         const shown=forChat(got);

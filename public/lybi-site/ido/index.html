@@ -53,7 +53,13 @@
         </button>
       </section>
       <section class="answer" id="answer" hidden aria-label="התשובה של ליבי" aria-live="polite">
-        <span class="who">ליבי</span>
+        <div class="answer-head">
+          <span class="who">ליבי</span>
+          <button type="button" class="play" id="play" data-off aria-label="השמעת התשובה" title="השמעת התשובה">
+            <svg class="playstart" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+            <svg class="playstop" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="1.6"/></svg>
+          </button>
+        </div>
         <div id="answer-text" dir="auto"></div>
       </section>
       <form id="reply" autocomplete="off">

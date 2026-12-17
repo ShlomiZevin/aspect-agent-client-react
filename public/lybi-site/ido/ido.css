@@ -179,6 +179,18 @@ audio{display:block;height:38px;min-width:0;border-radius:24px;max-width:100%}
   background:linear-gradient(107deg,#261d39 0,#221b32 74%,#251d34 100%);border-radius:1.45rem;box-shadow:inset 0 0 0 1px #b897f582
 }
 .answer .who{display:block;font-size:.93rem;font-weight:700;color:#bc91ff;margin-bottom:.2rem}
+/* the play button sits in the name's line: that line's height is fixed and the button's place is
+   always kept (hidden until there is an answer to play), so nothing moves when it appears */
+.answer-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;height:1.35rem;margin-bottom:.2rem}
+.answer-head .who{margin:0}
+.play{display:inline-grid;place-items:center;width:30px;height:30px;flex:none;margin-inline-end:-.45rem;border-radius:50%;color:#bc91ff;opacity:.8;transition:opacity .2s,background-color .2s,color .2s}
+.play svg{width:15px;height:15px;fill:currentColor}
+.play .playstop,.play.on .playstart{display:none}
+.play.on .playstop{display:block}
+.play.on{color:#e6d6ff;opacity:1;background:#b388ee26}
+.play:not(:disabled):hover{opacity:1;background:#b388ee26}
+.play[data-off]{visibility:hidden}
+.play:disabled{opacity:.35}
 #answer-text{white-space:pre-line;max-height:min(16rem,38svh);overflow:auto}
 .typing{display:inline-flex;gap:5px;padding:.35rem 0}
 .typing i{width:7px;height:7px;border-radius:50%;background:#c298ff;opacity:.35;animation:typing 1.2s infinite}
