@@ -23,11 +23,11 @@ import { useEffect, useMemo, useState } from 'react';
 import type { WhatsAppChange, WhatsAppConfirmNeeded, WhatsAppNumber, WhatsAppResponse } from '../../../types/manage';
 import { ManageApiError, manageService } from '../../../services/manageService';
 import type { ManagePageProps } from '../../pages';
-import { IconAgent, IconAlert, IconAutoReply, IconPerson, IconPlug, IconRefresh, IconSwap, IconWhatsApp } from '../../icons';
+import { IconAgent, IconAlert, IconAutoReply, IconPerson, IconPlug, IconRefresh, IconSwap, IconTeam, IconWhatsApp } from '../../icons';
 import { COPY } from '../../copy';
 import { agoText, shortWhen } from '../../when';
-import { PickAgentModal, SwitchConfirmModal } from './WhatsAppModals';
-import { WA, numberName, qualityPill, statusPill, waErrorText, waLoadText } from './whatsAppCopy';
+import { PickAgentModal, SwitchConfirmModal, TeamPhonesModal } from './WhatsAppModals';
+import { WA, numberName, qualityPill, statusPill, teamPhone, waErrorText, waLoadText } from './whatsAppCopy';
 import p from '../CustomerProblemsPage/CustomerProblemsPage.module.css';
 import u from '../UsersPage/UsersPage.module.css';
 import w from './WhatsAppPage.module.css';
@@ -139,6 +139,7 @@ export function WhatsAppPage(_props: ManagePageProps) {
   const [busy, setBusy] = useState<string | null>(null);
   const [picking, setPicking] = useState<WhatsAppNumber | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [editingTeam, setEditingTeam] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -189,6 +190,20 @@ export function WhatsAppPage(_props: ManagePageProps) {
       return waErrorText(err);
     } finally {
       setBusy(null);
+    }
+  };
+
+  /** Our team's phones: the server normalizes each and refuses one that can't be a phone. */
+  const saveTeam = async (phones: string[]): Promise<string | null> => {
+    try {
+      await manageService.setWhatsAppTeam(phones);
+      setEditingTeam(false);
+      setNotice({ text: WA.teamSaved });
+      reload();
+      return null;
+    } catch (err) {
+      if (err instanceof ManageApiError && (err.code === 'bad_phone' || err.code === 'too_many')) return WA.teamRefused;
+      return waErrorText(err);
     }
   };
 
@@ -246,6 +261,23 @@ export function WhatsAppPage(_props: ManagePageProps) {
 
             <section className={`${p.card} ${u.card}`}>
               <header className={p.cardHead}>
+                <h2 className={p.cardTitle} title={WA.teamTip(data.team?.command || '#reset')}>
+                  <IconTeam size={14} /> {WA.teamTitle} <span className={p.count}>({data.team?.phones.length ?? 0})</span>
+                </h2>
+                <button type="button" className={p.refresh} onClick={() => { setNotice(null); setEditingTeam(true); }}>{WA.teamEdit}</button>
+              </header>
+              {!data.team?.phones.length ? (
+                <p className={w.noChanges}>{WA.teamNone}</p>
+              ) : (
+                <ul className={w.teamList}>
+                  {data.team.phones.map(ph => <li key={ph} className={w.teamPhone}>{teamPhone(ph)}</li>)}
+                </ul>
+              )}
+              {data.team?.updatedAt && <p className={w.teamMeta}>{WA.teamChanged(shortWhen(data.team.updatedAt, now), data.team.updatedBy)}</p>}
+            </section>
+
+            <section className={`${p.card} ${u.card}`}>
+              <header className={p.cardHead}>
                 <h2 className={p.cardTitle}>{WA.historyTitle} <span className={p.count}>({data.changes.length})</span></h2>
               </header>
               {data.changes.length === 0 ? (
@@ -266,6 +298,13 @@ export function WhatsAppPage(_props: ManagePageProps) {
           agents={data.agents}
           onSave={agentId => save(picking, agentId)}
           onClose={() => setPicking(null)}
+        />
+      )}
+      {editingTeam && data && (
+        <TeamPhonesModal
+          phones={data.team?.phones || []}
+          onSave={saveTeam}
+          onClose={() => setEditingTeam(false)}
         />
       )}
       {confirm && (

@@ -157,7 +157,9 @@ export type ManageErrorCode =
   | 'live_data_missing' | 'agent_not_found' | 'source_not_found' | 'run_not_found'
   // WhatsApp numbers (#1037) — whatsappWebhook/numbers.js NumbersError codes.
   | 'whatsapp_numbers_missing' | 'whatsapp_not_configured' | 'meta_unreachable' | 'number_not_found'
-  | 'agent_archived' | 'agent_required' | 'agent_ambiguous' | 'confirm_needed';
+  | 'agent_archived' | 'agent_required' | 'agent_ambiguous' | 'confirm_needed'
+  // WhatsApp team phones (#1077) — whatsappWebhook/team.js TeamError codes.
+  | 'bad_phone' | 'phones_required' | 'too_many';
 
 // ─── The error center (#1046) — builder/services/errorCenterOverview.js ──
 
@@ -487,6 +489,18 @@ export interface WhatsAppResponse {
   metaErrorCode: 'whatsapp_not_configured' | 'meta_refused' | 'meta_failed' | null;
   /** The agents a number can be connected to. */
   agents: { id: string; slug: string; name: string }[];
+  /** Our team's phones — only they may send the reset command (#1077). */
+  team: WhatsAppTeam | null;
+}
+
+/** GET (inside /whatsapp) · PUT /api/manage/whatsapp/team { phones } — whatsappWebhook/team.js */
+export interface WhatsAppTeam {
+  /** Digits with the country code, as Meta writes them (972501234567). */
+  phones: string[];
+  updatedBy: string | null;
+  updatedAt: string | null;
+  /** The hidden command ("#reset"). */
+  command: string;
 }
 
 /** POST …/connect | …/disconnect */

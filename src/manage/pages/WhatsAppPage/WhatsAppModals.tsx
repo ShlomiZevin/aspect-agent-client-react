@@ -155,3 +155,53 @@ export function SwitchConfirmModal({ kind, number, currentAgent, warning, onConf
     </div>
   );
 }
+
+/** Our team's phones (#1077): one per line. The server normalizes and checks each; a refusal shows in the reserved line. */
+export function TeamPhonesModal({ phones, onSave, onClose }: {
+  phones: string[];
+  /** An error to show, or null when saved (the page closes the window). */
+  onSave: (phones: string[]) => Promise<string | null>;
+  onClose: () => void;
+}) {
+  const [text, setText] = useState(phones.map(p => `+${p}`).join('\n'));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+  useEscape(onClose, busy);
+  useEffect(() => { input.current?.focus(); }, []);
+
+  const submit = async () => {
+    const list = text.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
+    const bad = list.find(x => !/^\+?[\d\s().-]{8,22}$/.test(x));
+    if (bad) { setError(WA.teamBad(bad)); return; }
+    setBusy(true);
+    setError(null);
+    const problem = await onSave(list);
+    if (problem) { setError(problem); setBusy(false); }
+  };
+
+  return (
+    <div className={m.backdrop} data-manage-root dir="rtl" lang="he" onMouseDown={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+      <div className={`${m.dialog} ${w.pickDialog}`} role="dialog" aria-modal="true" aria-labelledby="wa-team-title">
+        <header className={m.head}>
+          <div className={m.headText}>
+            <h2 id="wa-team-title" className={m.title}>{WA.teamEditTitle}</h2>
+          </div>
+          <button type="button" className={m.close} onClick={onClose} disabled={busy} aria-label={COPY.close}><IconClose size={16} /></button>
+        </header>
+        <div className={`${m.body} ${w.pickBody}`}>
+          <label className={w.teamField}>
+            <span className={w.teamLabel}>{WA.teamField}</span>
+            <textarea ref={input} className={w.teamInput} dir="ltr" rows={5} spellCheck={false} value={text}
+              placeholder={WA.teamPlaceholder} disabled={busy} onChange={e => { setText(e.target.value); setError(null); }} />
+          </label>
+          <p className={c.error} role="status">{error || ' '}</p>
+        </div>
+        <footer className={m.foot}>
+          <button type="button" className={m.closeBtn} onClick={onClose} disabled={busy}>{COPY.cancel}</button>
+          <button type="button" className={c.confirm} onClick={() => void submit()} disabled={busy}>{busy ? COPY.working : WA.save}</button>
+        </footer>
+      </div>
+    </div>
+  );
+}

@@ -14,7 +14,7 @@ import type {
   ManageUser, ManageUserDetail, ManageUsersResponse, ManageConversationsResponse,
   FieldSetupChange, FieldSetupResponse, TeamResponse, ErrorCenterResponse, AlertMinSeverity,
   RetentionKind, RetentionPeriod, RetentionStatus, ManageLiveDataResponse, ManageLiveRunStart,
-  WhatsAppResponse, WhatsAppChangeResult,
+  WhatsAppResponse, WhatsAppChangeResult, WhatsAppTeam,
 } from '../types/manage';
 import type { LiveRun } from '../builder/types';
 
@@ -206,6 +206,10 @@ export const manageService = {
   connectWhatsAppNumber: (phoneNumberId: string, agentId: string, confirm = false) =>
     request<WhatsAppChangeResult>(`/whatsapp/numbers/${encodeURIComponent(phoneNumberId)}/connect`,
       { method: 'POST', body: JSON.stringify({ agentId, ...(confirm ? { confirm: true } : {}) }) }),
+
+  /** Replace our team's phones (#1077). A phone that can't be one → 400 bad_phone. */
+  setWhatsAppTeam: (phones: string[]) =>
+    request<WhatsAppTeam>('/whatsapp/team', { method: 'PUT', body: JSON.stringify({ phones }) }),
 
   /** Back to the default reply (no agent). Same 409 as connect. */
   disconnectWhatsAppNumber: (phoneNumberId: string, confirm = false) =>

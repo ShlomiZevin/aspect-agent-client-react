@@ -113,7 +113,23 @@ export const WA = {
   } as Record<string, string>,
   viaOther: (via: string) => `דרך ${via}`,
   noOne: '—',
+
+  // Our team's phones (#1077) — only they may send the reset command
+  teamTitle: 'מספרי הצוות',
+  teamTip: (command: string) => `רק מהמספרים האלה ההודעה ${command} פותחת שיחה חדשה עם הסוכן. מכל מספר אחר זו הודעה רגילה, והסוכן לא יודע עליה.`,
+  teamNone: 'עוד אין מספרים',
+  teamEdit: 'עריכה',
+  teamEditTitle: 'מספרי הצוות',
+  teamField: 'מספר בכל שורה',
+  teamPlaceholder: '+972 50-123-4567',
+  teamBad: (p: string) => `זה לא נראה כמו מספר טלפון: ${p}`,
+  teamRefused: 'אחד המספרים לא נראה כמו מספר טלפון, או שיש יותר מ-50 מספרים',
+  teamSaved: 'מספרי הצוות נשמרו',
+  teamChanged: (when: string, who: string | null) => `עודכן ${when}${who ? ` · ${who}` : ''}`,
 };
+
+/** "972501234567" → "+972 501234567" (left to right in a Hebrew line). */
+export const teamPhone = (digits: string) => ltr(`+${digits.slice(0, 3)} ${digits.slice(3)}`);
 
 /** "Lybi (+972 55-988-0607)" · "+972 55-988-0607" — a number as a sentence names it. */
 export function numberName(name: string | null, phone: string | null, id: string): string {

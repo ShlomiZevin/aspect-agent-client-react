@@ -669,3 +669,54 @@
     flex: 0 0 auto;
   }
 }
+
+/* ─── Our team's phones (#1077) ───────────────────────────────── */
+
+.teamList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+}
+
+.teamPhone {
+  padding: 3px 10px;
+  border: 1px solid var(--m-line);
+  border-radius: 999px;
+  font-size: var(--m-fs-sm);
+  color: var(--m-text);
+  direction: ltr;
+}
+
+.teamMeta {
+  margin: 0;
+  padding: 0 14px 12px;
+  font-size: var(--m-fs-xs);
+  color: var(--m-faint);
+}
+
+.teamField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.teamLabel {
+  font-size: var(--m-fs-sm);
+  color: var(--m-muted);
+}
+
+.teamInput {
+  min-height: 110px;
+  padding: 8px 10px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  font: inherit;
+  font-size: var(--m-fs-sm);
+  text-align: left;
+  resize: vertical;
+  background: var(--m-card);
+  color: var(--m-text);
+}
