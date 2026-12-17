@@ -161,6 +161,7 @@ export function ChatWelcome({ datasetId, onSend, demoCrew, onDemoCrewChange }: P
                   type="button"
                   role="tab"
                   aria-selected={w.id === world}
+                  title={w.label}
                   className={`${styles.worldTab} ${w.id === world ? styles.worldActive : ''}`}
                   onClick={() => setPickedWorld(w.id)}
                 >

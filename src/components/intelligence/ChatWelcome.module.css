@@ -49,6 +49,9 @@
   flex-direction: column;
   align-items: center;
   min-width: 72px;
+  /* A client's own tab titles can be long (task #127): a tab keeps its width
+     and the row scrolls, rather than squeezing labels into each other. */
+  flex-shrink: 0;
   padding: 4px;
   border: none;
   border-radius: 8px;
@@ -75,6 +78,9 @@
   font-size: 11px;
   line-height: 1.2;
   white-space: nowrap;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--ai-text-mute);
 }
 .worldActive .worldLabel { color: var(--ai-accent); font-weight: 600; }
@@ -299,6 +305,6 @@
 @media (max-width: 640px) {
   .topBar { padding: 6px 12px; }
   .worldTab { min-width: 56px; }
-  .worldLabel { font-size: 10px; }
+  .worldLabel { font-size: 10px; max-width: 140px; }
   .demoPickLabel { display: none; }
 }
