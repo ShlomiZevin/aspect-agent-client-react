@@ -42,6 +42,9 @@ const ASPECT_ONLY_REWRITES = [
   // and everything the server says stay on this domain.
   { source: '/intelligence/*/chat-mcp/**', run: DOOR },
   { source: '/intelligence/*/chat-mcp', run: DOOR },
+  // ...and the same editor for every client on one short link (Aspect's own people).
+  { source: '/chat-mcp/**', run: DOOR },
+  { source: '/chat-mcp', run: DOOR },
   // ZolStock creative daily store inventory (tasks #106 / #107): the link Reut's
   // Qlik loads. The server answers with a redirect to a signed storage URL.
   { source: '/zolstock/creative-stock/**', run: DOOR },
