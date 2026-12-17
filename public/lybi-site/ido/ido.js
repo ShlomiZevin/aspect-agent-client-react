@@ -191,7 +191,9 @@ const libiVoice=(()=>{
   }
   function busy(){return !!ctx&&(sources.size>0||pending>0||(open&&ends>0))}
   function level(){return busy()?.35+lvl*.9:0}
-  return {unlock,play,close,stop,busy,level};
+  /** Her audio graph once it exists (after the first click): the talking face (face.js) listens to it too. */
+  function graph(){return ctx?{ctx,out}:null}
+  return {unlock,play,close,stop,busy,level,graph};
 })();
 
 // The composer (as in the sketch).
@@ -509,4 +511,9 @@ async function answerTo(message){
   }finally{
     if(n===turn){libiVoice.close();answering=false;aborter=null;refreshSend()}
   }
+}
+
+// The talking face (?face=talk): the same page, only the portrait talks. Not loaded otherwise.
+if(new URLSearchParams(location.search).get('face')==='talk'){
+  const f=document.createElement('script');f.src='/lybi-site/ido/face.js';document.body.append(f);
 }
