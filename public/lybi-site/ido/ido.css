@@ -186,3 +186,8 @@ audio{display:block;height:38px;min-width:0;border-radius:24px;max-width:100%}
 @keyframes typing{0%,80%,100%{opacity:.3}40%{opacity:1}}
 @media(max-width:660px){.answer{font-size:1.05rem;padding:.7rem 1rem}}
 @media(prefers-reduced-motion:reduce){.typing i{animation:none;opacity:.7}}
+
+/* ---- Live version: while Libi speaks, the glow behind her portrait follows her voice (--voice 0..1, set by ido.js) ---- */
+.portrait:before{transition:transform .12s linear,filter .12s linear}
+.stage.speaking .portrait:before{transform:scale(calc(1 + var(--voice,0) * .1));filter:brightness(calc(1.15 + var(--voice,0) * .9)) saturate(calc(1 + var(--voice,0) * .4))}
+@media(prefers-reduced-motion:reduce){.stage.speaking .portrait:before{transform:none;filter:brightness(1.3)}}

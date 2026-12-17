@@ -1,7 +1,9 @@
 'use strict';
 /* Lybi for Ido — a birthday gift. This is Hila & Noa's sketch script (Lybi-Ido-Handoff.html), kept as
  * they wrote it. The one change is what their spec asks for in the live version: a message (typed, or
- * recorded and transcribed) goes to Ido's conversation with Libi and her answer is shown under it.
+ * recorded) goes to Ido's conversation with Libi and her answer is shown under it. To a recorded
+ * message she also answers aloud: the server transcribes it, and her answer arrives as pieces of
+ * audio while she is still writing (libiVoice below plays them in order and lights her up).
  * Server side: POST /api/voice/chat (SSE) — aspect-agent-server/voiceChannel/README.md. */
 
 // Lybi's WhatsApp number, digits only, with the country code.
@@ -105,7 +107,7 @@ function animate(now){
   const elapsed = now-lastFrame;
   if(elapsed>=1000/24){
     lastFrame=now;
-    const target=mode==='recording' ? .65+speaking*.5 : 0;
+    const target=mode==='recording' ? .65+speaking*.5 : libiVoice.level();
     energy+=(target-energy)*.13;
     time+=Math.min(.07,elapsed/1000)*(1+energy*2.35);
     paint();
@@ -124,6 +126,72 @@ reducedMotion.addEventListener('change',motion);
 document.addEventListener('visibilitychange',motion);
 motion();
 
+// ---- Libi's voice: her spoken answer arrives in pieces (mp3, in order) and plays back to back.
+// While she speaks, her light reacts to her voice: the filaments (energy, above) and the glow
+// behind her portrait (--voice in ido.css).
+const stageEl=document.querySelector('.stage');
+const libiVoice=(()=>{
+  let ctx=null, analyser=null, samples=null, out=null, ends=0, chain=Promise.resolve(), sources=new Set(), gen=0, raf=0, lvl=0;
+  let open=false, pending=0; // open: more pieces of this answer may still come
+  function unlock(){
+    try{
+      // iPhone: play even with the ringer switch on silent (Safari 16.4+).
+      if(navigator.audioSession)navigator.audioSession.type='playback';
+      if(!ctx){
+        ctx=new (window.AudioContext||window.webkitAudioContext)();
+        analyser=ctx.createAnalyser();analyser.fftSize=512;
+        samples=new Uint8Array(analyser.fftSize);
+        out=ctx.createGain();out.connect(analyser);analyser.connect(ctx.destination);
+      }
+      if(ctx.state==='suspended')ctx.resume();
+      // a silent tick, so the context counts as started by this click
+      const s=ctx.createBufferSource();s.buffer=ctx.createBuffer(1,1,22050);s.connect(ctx.destination);s.start(0);
+    }catch{ctx=null}
+  }
+  function bytes(b64){const bin=atob(b64), a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a.buffer}
+  function watch(){
+    cancelAnimationFrame(raf);
+    const step=()=>{
+      if(!busy()){lvl=0;stageEl.style.setProperty('--voice','0');stageEl.classList.remove('speaking');refreshSend();return}
+      analyser.getByteTimeDomainData(samples);
+      let peak=0;for(let i=0;i<samples.length;i+=4)peak=Math.max(peak,Math.abs(samples[i]-128));
+      lvl+=(Math.min(1,peak/70)-lvl)*.35;
+      stageEl.style.setProperty('--voice',lvl.toFixed(3));
+      raf=requestAnimationFrame(step);
+    };
+    raf=requestAnimationFrame(step);
+  }
+  /** One piece of her answer (base64 mp3). Decoded one after another, played back to back. */
+  function play(b64){
+    if(!ctx)return;
+    const g=gen;
+    open=true;pending++;
+    chain=chain.then(()=>new Promise(resolve=>{
+      const done=()=>{if(g===gen)pending--;resolve()};
+      if(g!==gen)return resolve();
+      ctx.decodeAudioData(bytes(b64),buffer=>{
+        if(g===gen){
+          const src=ctx.createBufferSource();src.buffer=buffer;src.connect(out);
+          const at=Math.max(ctx.currentTime+.05,ends);
+          src.start(at);ends=at+buffer.duration;
+          sources.add(src);src.onended=()=>{sources.delete(src)};
+          if(!stageEl.classList.contains('speaking')){stageEl.classList.add('speaking');refreshSend();watch()}
+        }
+        done();
+      },()=>done());
+    }));
+  }
+  /** The answer's stream ended: no more pieces will come. */
+  function close(){open=false}
+  function stop(){
+    gen++;chain=Promise.resolve();ends=0;open=false;pending=0;
+    sources.forEach(s=>{try{s.stop()}catch{}});sources.clear();
+  }
+  function busy(){return !!ctx&&(sources.size>0||pending>0||(open&&ends>0))}
+  function level(){return busy()?.35+lvl*.9:0}
+  return {unlock,play,close,stop,busy,level};
+})();
+
 // The composer (as in the sketch).
 const form=byId('reply'), input=byId('message'), mic=byId('mic');
 const send=byId('send'), cancel=byId('cancel'), live=byId('live'), recorded=byId('recorded');
@@ -137,6 +205,8 @@ let pendingUrl='', pendingBlob=null, sentUrl='';
 let answering=false, turn=0, aborter=null;
 function refreshSend(){
   send.disabled=answering || (mode!=='review' && (mode!=='text' || !input.value.trim()));
+  // While Libi speaks, she is not interrupted: no new recording until she is done.
+  mic.disabled=mode==='waiting'||mode==='finishing'||(mode==='text'&&libiVoice.busy());
 }
 function toMode(next) {
   mode=next;
@@ -145,7 +215,6 @@ function toMode(next) {
   recorded.hidden = next!=='review';
   input.hidden = listening || next==='review';
   input.disabled=busy;
-  mic.disabled=busy;
   mic.hidden=next==='review';
   mic.classList.toggle('active',listening);
   mic.title=listening?'עצירה והאזנה להקלטה':'הקלטת הודעה קולית';
@@ -180,6 +249,7 @@ function clearPreview(){
   // and Libi's answer to it
   turn++;
   if(aborter)aborter.abort();
+  libiVoice.stop();
   aborter=null;answering=false;
   answer.hidden=true;answerText.replaceChildren();
   refreshSend();
@@ -276,11 +346,12 @@ form.addEventListener('submit',event=>{
     audio.controls=true;audio.setAttribute('aria-label','ההודעה הקולית שלך');
     audio.src=sentUrl=pendingUrl;pendingUrl='';
     content.append(audio);discardAudio();
-    message=signal=>transcribe(blob,signal);
+    libiVoice.unlock(); // inside the click: browsers let sound start only from a gesture
+    message={audio:blob};
   }else{
     const text=input.value.trim();
     content.textContent=text;input.value='';
-    message=()=>Promise.resolve(text);
+    message={text};
   }
   sent.hidden=false;
   toMode('text');
@@ -311,14 +382,20 @@ function typing(){
   for(let i=0;i<3;i++)t.append(document.createElement('i'));
   return t;
 }
-async function transcribe(blob,signal){
-  const ext=/mp4|m4a/.test(blob.type)?'m4a':/ogg/.test(blob.type)?'ogg':'webm';
-  const fd=new FormData();fd.append('audio',blob,'ido-voice.'+ext);
-  const r=await fetch(API+'/api/voice/transcribe',{method:'POST',body:fd,signal});
-  const j=await r.json().catch(()=>({}));
-  const text=(j&&j.text||'').trim();
-  if(!r.ok||!text){const e=new Error('no text');e.voice=true;throw e}
-  return text;
+// A typed message goes as JSON; a recorded one as the recording itself: the server transcribes it,
+// answers in writing as for typed text, and also SPEAKS the answer (audio events, in order).
+function chatRequest(message,signal){
+  if(message.audio){
+    const blob=message.audio;
+    const ext=/mp4|m4a/.test(blob.type)?'m4a':/ogg/.test(blob.type)?'ogg':'webm';
+    const fd=new FormData();
+    fd.append('page',PAGE);fd.append('visitorId',visitor);fd.append('audio',blob,'ido-voice.'+ext);
+    return fetch(API+'/api/voice/chat',{method:'POST',body:fd,signal});
+  }
+  return fetch(API+'/api/voice/chat',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({page:PAGE,visitorId:visitor,text:message.text}),signal
+  });
 }
 async function answerTo(message){
   const n=++turn, ctrl=new AbortController();
@@ -326,11 +403,7 @@ async function answerTo(message){
   answer.hidden=false;answerText.replaceChildren(typing());
   let got='';
   try{
-    const text=await message(ctrl.signal);
-    const res=await fetch(API+'/api/voice/chat',{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({page:PAGE,visitorId:visitor,text}),signal:ctrl.signal
-    });
+    const res=await chatRequest(message,ctrl.signal);
     if(!res.ok||!res.body)throw new Error('status '+res.status);
     const reader=res.body.getReader(), dec=new TextDecoder();
     let buf='';
@@ -342,8 +415,10 @@ async function answerTo(message){
         const line=buf.slice(0,cut).trim();buf=buf.slice(cut+2);
         if(!line.startsWith('data:'))continue;
         let ev;try{ev=JSON.parse(line.slice(5))}catch{continue}
-        if(ev.type==='error')throw new Error(ev.message||'error');
-        if(ev.type!=='text'||n!==turn)continue;
+        if(n!==turn)continue;
+        if(ev.type==='error'){const e=new Error(ev.message||'error');e.voice=ev.code==='not_heard';throw e}
+        if(ev.type==='audio'){libiVoice.play(ev.data);continue}
+        if(ev.type!=='text')continue;
         got+=ev.text;
         const shown=forChat(got);
         if(shown)answerText.textContent=shown; // until then: only a stage direction, keep the dots
@@ -357,6 +432,6 @@ async function answerTo(message){
       'לא הצלחתי להבין את ההקלטה. אפשר לנסות שוב או לכתוב הודעה.':
       'משהו השתבש. אפשר לנסות שוב או לעבור לוואטסאפ.';
   }finally{
-    if(n===turn){answering=false;aborter=null;refreshSend()}
+    if(n===turn){libiVoice.close();answering=false;aborter=null;refreshSend()}
   }
 }
