@@ -203,3 +203,12 @@ audio{display:block;height:38px;min-width:0;border-radius:24px;max-width:100%}
 .portrait:before{transition:transform .12s linear,filter .12s linear}
 .stage.speaking .portrait:before{transform:scale(calc(1 + var(--voice,0) * .1));filter:brightness(calc(1.15 + var(--voice,0) * .9)) saturate(calc(1 + var(--voice,0) * .4))}
 @media(prefers-reduced-motion:reduce){.stage.speaking .portrait:before{transform:none;filter:brightness(1.3)}}
+
+/* ---- Live version: with Reduce Motion on (a phone setting, also turned on by some battery savers) the filaments
+   stand still, so the page would look frozen. Nothing moves then, but the light still breathes, slowly. ---- */
+@keyframes ido-breathe{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes ido-glow{0%,100%{opacity:.7}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  #filaments{animation:ido-breathe 6s ease-in-out infinite}
+  .portrait:before{animation:ido-glow 6s ease-in-out infinite}
+}
