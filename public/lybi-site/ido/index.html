@@ -1,178 +1,102 @@
 <!doctype html>
-<html lang="he" dir="rtl">
+<html dir="rtl" lang="he">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ליבי, במיוחד לעידו</title>
-<meta name="description" content="סקירות, מחקר ושיחה טובה על עסקים וכלכלה. הכול מחכה לך בוואטסאפ.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מזל טוב עידו! יש לך ליבי משלך</title>
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Lybi">
-<meta property="og:title" content="ליבי, במיוחד לעידו">
-<meta property="og:description" content="סקירות, מחקר ושיחה טובה על עסקים וכלכלה. הכול מחכה לך בוואטסאפ.">
+<meta property="og:title" content="מזל טוב עידו! יש לך ליבי משלך">
 <meta property="og:image" content="/lybi-site/ido/img/og-ido.jpg">
-<meta name="theme-color" content="#100B1B">
+<meta name="theme-color" content="#100b1b">
 <link rel="icon" href="/img/lybi-spiral.png">
-<link rel="preload" href="/lybi-site/ido/img/libi-hello-poster.jpg" as="image">
+<link rel="preload" href="/lybi-site/ido/img/libi-portrait.webp" as="image" fetchpriority="high">
 <link rel="stylesheet" href="/lybi-site/ido/ido.css">
 </head>
-<body class="is-booting">
-<a class="skip" href="#talk">דלג לשיחה עם ליבי</a>
-
-<!-- Boot: the click that unlocks sound -->
-<div id="boot" role="dialog" aria-modal="true" aria-labelledby="boot-title">
-  <canvas class="boot__lines" aria-hidden="true"></canvas>
-  <div class="boot__inner">
-    <img class="boot__logo" src="/lybi-site/team/img/lybi-wordmark-white.svg" alt="Lybi">
-    <p class="eyebrow">מתנה קטנה לעידו</p>
-    <h1 id="boot-title" class="boot__title">יש לך הודעה<br><span class="grad">מליבי.</span></h1>
-    <div class="boot__actions">
-      <button class="site-action site-action--dark" id="enter-sound" type="button">כניסה עם סאונד</button>
-      <button class="site-link site-link--dark" id="enter-quiet" type="button">כניסה בלי סאונד</button>
-    </div>
-    <p class="boot__fine">הסאונד שווה את זה.</p>
-  </div>
-</div>
-
-<header class="nav" id="nav">
-  <a class="nav__logo" href="#hero" aria-label="Lybi"><img src="/lybi-site/team/img/lybi-wordmark-white.svg" alt="Lybi"></a>
-  <button class="sound" id="sound" type="button" aria-pressed="false" aria-label="סאונד">
-    <span class="sound__eq" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span class="sound__label">סאונד</span>
-  </button>
-</header>
-
-<main>
-  <!-- Hero: Libi says hello -->
-  <section class="hero" id="hero">
-    <canvas class="hero__lines" aria-hidden="true"></canvas>
-    <div class="hero__inner gutter">
-      <div class="hero__text">
-        <p class="eyebrow">נעים להכיר, אני ליבי</p>
-        <h2 class="hero__title">מזל טוב עידו!<br><span class="grad">תתחדש, יש לך ליבי משלך.</span></h2>
-        <p class="hero__lede">עסקים וכלכלה בישראל, עם עין על מה שמאחורי הכותרות. סקירה כל בוקר ב־7:00 וכל ערב ב־18:00, ובין לבין אפשר פשוט לדבר.</p>
-        <div class="hero__actions">
-          <a class="site-action site-action--dark wa-link" href="#" target="_blank" rel="noopener">
-            <svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.23 8.23 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24a8.2 8.2 0 0 1 5.83 2.42 8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28Z"/></svg>
-            דבר עם ליבי בוואטסאפ
-          </a>
-          <a class="site-link site-link--dark" href="#what">הכר את ליבי</a>
-        </div>
-        <p class="hero__note"><span class="dot" aria-hidden="true"></span>מתנה מהילה ונועה</p>
+<body>
+  <main class="welcome">
+    <header class="intro">
+      <img class="logo" src="/lybi-site/ido/img/lybi-logo.svg" alt="Lybi" width="1292" height="596">
+      <div class="salute">
+        <svg class="flare flare-start" viewBox="0 0 78 80" aria-hidden="true">
+          <path d="M39 26Q39 41 52 42Q39 43 39 58Q38 43 26 42Q38 41 39 26" fill="#D4B9FF"/>
+          <path d="M63 6Q63 15 71 16Q63 17 63 26Q62 17 55 16Q62 15 63 6" fill="#9E50EF"/>
+          <circle cx="12" cy="19" r="2.8" fill="#AE80FF"/>
+          <circle cx="64" cy="62" r="2.3" fill="#F5F3F8"/>
+          <path d="M8 58 18 61 15 68" fill="none" stroke="#9454FC" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h1>מזל טוב עידו!</h1>
+        <svg class="flare flare-end" viewBox="0 0 78 80" aria-hidden="true">
+          <path d="M46 7Q46 20 57 21Q46 22 46 35Q45 22 35 21Q45 20 46 7" fill="#D4B9FF"/>
+          <path d="M23 41Q23 50 31 51Q23 52 23 61Q22 52 15 51Q22 50 23 41" fill="#AE80FF"/>
+          <circle cx="65" cy="43" r="2.3" fill="#AB73F5"/>
+          <circle cx="16" cy="19" r="2.1" fill="#EADBFF"/>
+          <path d="M54 59 51 68 59 70" fill="none" stroke="#AE80FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
       </div>
-
-      <figure class="card" id="card">
-        <div class="card__frame">
-          <video class="card__video" id="hello" playsinline preload="metadata" poster="/lybi-site/ido/img/libi-hello-poster.jpg">
-            <source src="/lybi-site/ido/media/libi-hello.mp4" type="video/mp4">
-          </video>
-          <span class="card__tag">LYBI · AGENT</span>
-          <button class="card__play" id="hello-play" type="button" aria-label="להשמיע את ליבי">
-            <span class="card__play-ico" aria-hidden="true"></span>
-            <span class="card__play-label">ליבי רוצה להגיד לך משהו</span>
-          </button>
-          <div class="card__sheen" aria-hidden="true"></div>
-        </div>
-        <figcaption class="card__cap">
-          <span class="card__name">ליבי</span>
-          <span class="card__role">הסוכנת האישית של עידו</span>
-        </figcaption>
-      </figure>
-    </div>
-    <div class="hero__cue" aria-hidden="true"><span></span></div>
-  </section>
-
-  <!-- What Libi does: pick one, watch an exchange -->
-  <section class="what" id="what" aria-labelledby="what-title">
-    <div class="what__wrap gutter">
-      <div class="what__head">
-        <p class="eyebrow">ליבי בשבילך</p>
-        <h2 id="what-title" class="h2">כל מה שחשוב,<br><span class="grad">בלי כל הרעש.</span></h2>
+      <p>תתחדש, יש לך <strong>ליבי משלך.</strong></p>
+    </header>
+    <div class="stage">
+      <div class="portrait">
+        <img src="/lybi-site/ido/img/libi-portrait.webp" width="2048" height="1152" fetchpriority="high" alt="ליבי, הסוכנת האישית של עידו">
       </div>
-      <div class="station">
-        <div class="roster" role="tablist" aria-label="מה ליבי עושה" id="roster"></div>
-        <div class="console" id="console" role="tabpanel" aria-live="polite">
-          <div class="console__bar">
-            <img class="console__face" src="/lybi-site/ido/img/libi-face.jpg" alt="">
-            <span class="console__who"><b>ליבי</b><small>בוואטסאפ</small></span>
-            <span class="console__live" aria-hidden="true"></span>
+      <canvas id="filaments" aria-hidden="true"></canvas>
+    </div>
+    <section class="conversation" aria-labelledby="prompt">
+      <p id="prompt">אתה יכול לענות לי כאן או פשוט לדבר איתי.</p>
+      <section class="sent" id="sent" hidden aria-label="ההודעה שלך" aria-live="polite">
+        <div>
+          <div id="sent-content" dir="auto"></div>
+        </div>
+        <button type="button" class="icon" id="clear" aria-label="ניקוי השיחה">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+        </button>
+      </section>
+      <section class="answer" id="answer" hidden aria-label="התשובה של ליבי" aria-live="polite">
+        <span class="who">ליבי</span>
+        <div id="answer-text" dir="auto"></div>
+      </section>
+      <form id="reply" autocomplete="off">
+        <div class="field">
+          <input id="message" type="text" maxlength="2000" enterkeyhint="send" placeholder="כתוב לי הודעה..." aria-label="כתוב לי הודעה" dir="auto">
+          <div id="live" hidden>
+            <span id="duration" dir="ltr">0:00</span>
+            <span class="meter" aria-hidden="true"></span>
+            <span id="record-label">מקשיבה...</span>
           </div>
-          <div class="console__log" id="demo-log"></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Talk to Libi -->
-  <section class="talk" id="talk" aria-labelledby="talk-title">
-    <div class="talk__bg" aria-hidden="true"><img src="/lybi-site/ido/img/libi-studio.jpg" alt="" loading="lazy"></div>
-    <div class="talk__wrap gutter">
-      <div class="talk__head">
-        <p class="eyebrow">לדבר עם ליבי</p>
-        <h2 id="talk-title" class="h2">יש לך שאלה?<br><span class="grad">אפשר להתחיל כאן.</span></h2>
-        <p class="talk__lede">אפשר לכתוב או להקליט, והתשובה מגיעה כאן. ההמשך בוואטסאפ, איפה שנוח.</p>
-      </div>
-
-      <div class="chat" id="chat">
-        <div class="chat__log" id="chat-log" aria-live="polite">
-          <div class="msg msg--agent msg--hello"><span class="msg__from">ליבי</span><p>היי עידו. אפשר לענות לי כאן או פשוט לדבר איתי.</p></div>
-        </div>
-        <p class="chat__status" id="chat-status" role="status"></p>
-        <form class="composer" id="composer" autocomplete="off">
-          <div class="composer__rec" id="rec" hidden>
-            <span class="rec__dot" aria-hidden="true"></span>
-            <span class="rec__time" id="rec-time">0:00</span>
-            <span class="rec__meter" id="rec-meter" aria-hidden="true"></span>
+          <div id="recorded" hidden>
+            <audio controls preload="metadata" aria-label="האזנה להקלטה"></audio>
           </div>
-          <textarea class="composer__input" id="chat-input" rows="1" maxlength="2000" placeholder="מה תרצה לשאול את ליבי?" aria-label="הודעה לליבי"></textarea>
-          <button class="composer__btn composer__mic" id="chat-mic" type="button" aria-label="הקלטת הודעה קולית" title="הקלטת הודעה קולית">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+          <button type="button" class="icon" id="cancel" hidden aria-label="ביטול ההקלטה" title="ביטול ההקלטה">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V4h6v2m3 0-.8 13a2 2 0 0 1-2 2H8.8a2 2 0 0 1-2-2L6 6M10 10v7m4-7v7"/></svg>
           </button>
-          <button class="composer__btn composer__send" id="chat-send" type="submit" aria-label="שליחה" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z" transform="matrix(-1 0 0 1 24 0)"/></svg>
+          <button id="send" class="icon" type="submit" aria-label="שליחת הודעה" disabled title="שליחת הודעה">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 11.5 20.1 3a.79.79 0 0 1 1.1 1L17.5 21a.79.79 0 0 1-1.36.32l-5.1-6.23-8.3-2.07a.8.8 0 0 1-.14-1.52ZM11 15 20.7 3.5"/></svg>
           </button>
-        </form>
-      </div>
-
-      <div class="talk__more">
-        <div class="talk__wa">
-          <a class="site-action site-action--dark wa-link wa-link--continue" href="#" target="_blank" rel="noopener">
-            <svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#wa"/></svg>
-            להמשיך את השיחה בוואטסאפ
-          </a>
-          <p class="talk__hint">ההודעה כבר מוכנה. רק ללחוץ ״שליחה״.</p>
         </div>
-        <div class="talk__live">
-          <button class="talk-now" id="talk-now" type="button" disabled aria-describedby="talk-now-soon">
-            <span class="talk-now__ring" aria-hidden="true"></span>
-            לדבר איתה עכשיו
-          </button>
-          <span class="soon" id="talk-now-soon">בקרוב</span>
+        <button type="button" class="mic icon" id="mic" aria-label="הקלטת הודעה קולית" title="הקלטת הודעה קולית">
+          <svg class="micstart" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.55" y="2" width="6.9" height="13" rx="3.45"/><path d="M5 10.7v1.1a7 7 0 0 0 14 0v-1.1M12 19v3m-3.3 0h6.6"/></svg>
+          <svg class="micstop" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" stroke="none"/></svg>
+        </button>
+      </form>
+      <p role="status" id="status"></p>
+    </section>
+    <section class="whatsapp" aria-labelledby="continue">
+      <div class="divider" aria-hidden="true"><span>או</span></div>
+      <div class="wa-row">
+        <div class="wa-text">
+          <h2 id="continue">להמשיך את השיחה עם ליבי בוואטסאפ</h2>
+          <p id="hint">ההודעה כבר מוכנה. בחר בליבי ולחץ על ״שליחה״.</p>
         </div>
+        <a class="wa-link" id="whatsapp" href="https://wa.me/" rel="noopener noreferrer" target="_blank" aria-describedby="hint">
+          <svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor">
+            <path fill-rule="evenodd" d="M27.23 4.69A15.79 15.79 0 0 0 16 .04C7.26.04.15 7.15.15 15.89c0 2.79.73 5.51 2.12 7.92L.02 32l8.4-2.2a15.85 15.85 0 0 0 7.58 1.93h.01c8.74 0 15.85-7.1 15.85-15.84 0-4.23-1.65-8.21-4.63-11.2ZM16.01 29.05c-2.36 0-4.69-.63-6.72-1.84l-.48-.28-4.98 1.3 1.33-4.86-.31-.5a13.15 13.15 0 0 1-2.02-6.98C2.83 8.62 8.74 2.72 16 2.72c3.52 0 6.83 1.37 9.32 3.86a13.1 13.1 0 0 1 3.86 9.32c0 7.25-5.91 13.15-13.17 13.15Zm7.22-9.85c-.4-.2-2.34-1.16-2.71-1.29-.36-.13-.62-.2-.89.2-.26.39-1.02 1.28-1.25 1.55-.23.26-.46.29-.86.09-.39-.19-1.67-.61-3.18-1.96-1.17-1.04-1.96-2.34-2.19-2.74-.23-.4-.03-.61.17-.81.18-.18.4-.46.6-.69.19-.23.26-.4.39-.66.13-.27.07-.5-.03-.7-.1-.19-.89-2.15-1.22-2.94-.32-.77-.65-.67-.89-.68h-.76c-.26 0-.69.1-1.05.49-.37.4-1.39 1.36-1.39 3.31s1.42 3.83 1.62 4.09c.19.27 2.79 4.26 6.75 5.98.94.41 1.68.65 2.25.83.95.3 1.81.26 2.5.16.76-.12 2.35-.96 2.68-1.88.33-.93.33-1.72.23-1.89-.1-.16-.37-.26-.76-.46Z"/>
+          </svg>
+          <span>מעבר לוואטסאפ</span>
+        </a>
       </div>
-    </div>
-  </section>
-
-  <!-- From Hila and Noa -->
-  <section class="sign" aria-label="מהילה ונועה">
-    <div class="sign__card">
-      <p class="sign__to">עידו,</p>
-      <p>רצינו לתת לך משהו שתוכל לקחת איתך לכל יום.</p>
-      <p>מקוות שליבי תהיה חברה טובה לקפה. היא כבר יודעת עלינו יותר מדי.</p>
-      <p class="sign__from">הילה ונועה</p>
-    </div>
-  </section>
-</main>
-
-<footer class="foot">
-  <img src="/lybi-site/team/img/lybi-wordmark-white.svg" alt="Lybi">
-  <span>ליבי היא סוכנת AI של Lybi</span>
-</footer>
-
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.23 8.23 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24a8.2 8.2 0 0 1 5.83 2.42 8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.230-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.87.85-.87 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28Z"/></symbol>
-</svg>
-
-<script src="/lybi-site/ido/ido.js"></script>
+    </section>
+  </main>
+  <script src="/lybi-site/ido/ido.js"></script>
 </body>
 </html>
