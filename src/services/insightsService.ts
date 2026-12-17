@@ -4,7 +4,7 @@
  * server counterpart at aspect-agent-server/insights/routes/insights.routes.js.
  */
 import type { InsightSummary, TrackedMetric, InsightDetail, InvestigateResult, IntelligenceDatasetMeta, ActionPlan, InvestigationProgress } from '../types/insights';
-import type { QuickQuestion } from '../types/agent';
+import type { ChatCategory, QuickQuestion } from '../types/agent';
 
 const PROD_BASE = 'https://aspect-agent-server-1018338671074.europe-west1.run.app';
 const BASE = import.meta.env.DEV ? '' : (import.meta.env.VITE_API_URL || PROD_BASE);
@@ -20,9 +20,19 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       const body = await res.json();
       detail = body?.error || body?.message || null;
     } catch { /* ignore */ }
-    throw new Error(detail || `Request failed: ${res.status}`);
+    // `status` lets a caller tell "someone else saved first" (409) from a failure.
+    throw Object.assign(new Error(detail || `Request failed: ${res.status}`), { status: res.status });
   }
   return res.json();
+}
+
+/** The chat welcome screen as stored for a client (task #127). */
+export interface ChatWelcomeContent {
+  quickQuestions: QuickQuestion[];
+  /** The client's own tabs, in order; empty = tabs guessed from each tile's words. */
+  chatCategories: ChatCategory[];
+  /** Sent back on save so a save cannot overwrite a newer one. */
+  version: number;
 }
 
 export const insightsService = {
@@ -50,16 +60,27 @@ export const insightsService = {
       .catch(() => []),
 
   /**
+   * The same tiles plus the client's own tabs and the version they were read
+   * at (task #127). An unreachable server reads as "nothing configured", like
+   * getQuickQuestions, so the welcome screen falls back to the built-in tiles.
+   */
+  getChatWelcome: (datasetId: string): Promise<ChatWelcomeContent> =>
+    request<Partial<ChatWelcomeContent>>(`/${encodeURIComponent(datasetId)}/quick-questions`)
+      .then(r => ({ quickQuestions: r.quickQuestions || [], chatCategories: r.chatCategories || [], version: r.version || 0 }))
+      .catch(() => ({ quickQuestions: [], chatCategories: [], version: 0 })),
+
+  /**
    * Customer-facing write side of the above (task #69, Intelligence Center
    * settings page). Hits the same /quick-questions path as the getter above,
-   * but PUT — the server route only ever touches the quickQuestions field,
-   * never the rest of the dataset's admin config (see insights.routes.js).
+   * but PUT — the server route only ever touches the tiles, never the rest of
+   * the dataset's admin config (see insights.routes.js). `version` is the one
+   * read; a newer save on the server makes this throw with status 409.
    */
-  setQuickQuestions: (datasetId: string, quickQuestions: QuickQuestion[]) =>
-    request<{ quickQuestions: QuickQuestion[] }>(`/${encodeURIComponent(datasetId)}/quick-questions`, {
+  setQuickQuestions: (datasetId: string, quickQuestions: QuickQuestion[], version?: number): Promise<ChatWelcomeContent> =>
+    request<ChatWelcomeContent>(`/${encodeURIComponent(datasetId)}/quick-questions`, {
       method: 'PUT',
-      body: JSON.stringify({ quickQuestions }),
-    }).then(r => r.quickQuestions),
+      body: JSON.stringify({ quickQuestions, version }),
+    }),
 
   /** `lang` follows the viewer's Intelligence UI toggle — the server localises a
    *  dataset's display name where it has one, English otherwise. */

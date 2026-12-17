@@ -965,10 +965,23 @@
   color: var(--text-primary);
 }
 
-.qqRow input:focus {
+.qqRow input:focus, .qqTabSelect:focus {
   outline: none;
   border-color: var(--primary-color);
   box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+/* The tile's tab, for a client with its own tabs (task #127). */
+.qqTabSelect {
+  width: 170px;
+  flex-shrink: 0;
+  padding: 8px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  font-family: inherit;
+  background: var(--surface);
+  color: var(--text-primary);
 }
 
 .qqIconInput { width: 44px; text-align: center; flex-shrink: 0; }

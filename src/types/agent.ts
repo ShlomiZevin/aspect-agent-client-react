@@ -20,10 +20,25 @@ export interface QuickQuestion {
    * it the world is read from the label and question (see ChatWelcome).
    */
   world?: QuickQuestionWorld;
+  /** Stable id of a DB-set tile (task #127) — what the editors address it by. */
+  id?: string;
+  /** The ChatCategory (tab) this DB-set tile sits under, when the client has its own tabs (task #127). */
+  category?: string;
   /** Per-language version of text/question/group, shown when the UI is in that language (e.g. `he`). */
   i18n?: Partial<Record<string, { text: string; question: string; group?: string }>>;
   textKey?: string;
   questionKey?: string;
+}
+
+/**
+ * A client's own welcome-screen tab (task #127). When a client has any, they
+ * replace the guessed "worlds": their order is the tab order and each tile
+ * names its tab in `category`. `title` is the English base.
+ */
+export interface ChatCategory {
+  id: string;
+  title: string;
+  i18n?: Partial<Record<string, { title: string }>>;
 }
 
 /** A DB-set tile's label, question and topic in the viewer's language, falling back to the base. */
@@ -34,6 +49,11 @@ export function localizedQuickQuestion(q: QuickQuestion, language: string): { te
     question: loc?.question || q.question || '',
     group: loc?.group || q.group || '',
   };
+}
+
+/** A tab's title in the viewer's language, falling back to the English base. */
+export function localizedCategoryTitle(c: ChatCategory, language: string): string {
+  return c.i18n?.[language]?.title || c.title;
 }
 
 export interface AgentTheme {

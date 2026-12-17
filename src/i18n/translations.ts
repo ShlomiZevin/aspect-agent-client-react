@@ -894,6 +894,10 @@ export const translations: LanguageConfig = {
     'intel.settings.save': 'Save',
     'intel.settings.saving': 'Saving…',
     'intel.settings.saved': 'Saved',
+    'intel.settings.tab': 'Tab',
+    'intel.settings.conflict': 'Someone changed these questions since you opened this page, so nothing was saved.',
+    'intel.settings.saveFailed': 'Could not save. Try again.',
+    'intel.settings.reload': 'Load the latest',
 
     'intel.home.greeting.morning': 'Good morning',
     'intel.home.greeting.afternoon': 'Good afternoon',
@@ -2252,6 +2256,10 @@ export const translations: LanguageConfig = {
     'intel.settings.save': 'שמירה',
     'intel.settings.saving': 'שומר…',
     'intel.settings.saved': 'נשמר',
+    'intel.settings.tab': 'לשונית',
+    'intel.settings.conflict': 'מישהו שינה את השאלות מאז שפתחת את הדף, ולכן לא נשמר דבר.',
+    'intel.settings.saveFailed': 'השמירה נכשלה. נסו שוב.',
+    'intel.settings.reload': 'טעינת הגרסה האחרונה',
 
     'intel.home.greeting.morning': 'בוקר טוב',
     'intel.home.greeting.afternoon': 'צהריים טובים',

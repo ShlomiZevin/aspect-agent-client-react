@@ -37,6 +37,11 @@ const ASPECT_ONLY_REWRITES = [
   // so without this the SPA answered and the AI got an HTML app shell instead
   // of the server's "this link is missing its personal key".
   { source: '/intelligence/*/mcp', run: DOOR },
+  // The chat welcome screen editor (task #127): a named person's own AI edits
+  // a client's chat tabs and quick questions. Same rule: proxied, so the link
+  // and everything the server says stay on this domain.
+  { source: '/intelligence/*/chat-mcp/**', run: DOOR },
+  { source: '/intelligence/*/chat-mcp', run: DOOR },
   // ZolStock creative daily store inventory (tasks #106 / #107): the link Reut's
   // Qlik loads. The server answers with a redirect to a signed storage URL.
   { source: '/zolstock/creative-stock/**', run: DOOR },

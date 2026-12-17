@@ -8,11 +8,16 @@
  * endpoint (PUT /api/insights/:datasetId/quick-questions — quickQuestions
  * only, see insights.routes.js) rather than the admin PUT, which also
  * touches enabled/brandLabel/prompts.
+ *
+ * A client with its own tabs (task #127) gets a Tab column: each tile shows
+ * and keeps its tab, and a new tile can be put in one. The tabs themselves are
+ * managed elsewhere (the chat-editor MCP). The page saves with the version it
+ * read, so it cannot overwrite a change made meanwhile from another editor.
  */
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { insightsService } from '../../../services/insightsService';
 import { useLanguage } from '../../../context/LanguageContext';
-import { localizedQuickQuestion, type QuickQuestion } from '../../../types/agent';
+import { localizedCategoryTitle, localizedQuickQuestion, type ChatCategory, type QuickQuestion } from '../../../types/agent';
 import styles from './SettingsPage.module.css';
 
 interface Props {
@@ -22,18 +27,26 @@ interface Props {
 export function SettingsPage({ datasetId }: Props) {
   const { t, language } = useLanguage();
   const [rows, setRows] = useState<QuickQuestion[]>([]);
+  const [categories, setCategories] = useState<ChatCategory[]>([]);
+  const [version, setVersion] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let cancelled = false;
     setLoading(true);
-    insightsService.getQuickQuestions(datasetId).then(qs => {
-      if (!cancelled) setRows(qs);
+    setError(null);
+    insightsService.getChatWelcome(datasetId).then(c => {
+      if (cancelled) return;
+      setRows(c.quickQuestions);
+      setCategories(c.chatCategories);
+      setVersion(c.version);
     }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [datasetId]);
+  useEffect(load, [load]);
 
   const update = (i: number, patch: Partial<QuickQuestion>) => {
     setSaved(false);
@@ -57,11 +70,12 @@ export function SettingsPage({ datasetId }: Props) {
   };
   const add = () => {
     setSaved(false);
-    setRows(rs => [...rs, { icon: '✦', text: '', question: '' }]);
+    setRows(rs => [...rs, { icon: '✦', text: '', question: '', ...(categories[0] ? { category: categories[0].id } : {}) }]);
   };
 
   const save = async () => {
     setSaving(true);
+    setError(null);
     try {
       // A tile typed only in a non-English UI has no base yet; the base is
       // required, so it takes that wording (English falls back to it).
@@ -69,9 +83,13 @@ export function SettingsPage({ datasetId }: Props) {
         const loc = localizedQuickQuestion(r, language);
         return { ...r, text: r.text || loc.text, question: r.question || loc.question };
       });
-      const clean = await insightsService.setQuickQuestions(datasetId, withBase);
-      setRows(clean);
+      const result = await insightsService.setQuickQuestions(datasetId, withBase, version);
+      setRows(result.quickQuestions);
+      setCategories(result.chatCategories);
+      setVersion(result.version);
       setSaved(true);
+    } catch (err) {
+      setError((err as { status?: number }).status === 409 ? t('intel.settings.conflict') : t('intel.settings.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -90,9 +108,10 @@ export function SettingsPage({ datasetId }: Props) {
         <div className={styles.card}>
           {rows.length === 0 && <div className={styles.empty}>{t('intel.settings.empty')}</div>}
           {rows.length > 0 && (
-            <div className={styles.headerLabels}>
+            <div className={`${styles.headerLabels} ${categories.length > 0 ? styles.withTabs : ''}`}>
               <span className={styles.iconCol}>{t('intel.settings.icon')}</span>
               <span className={styles.labelCol}>{t('intel.settings.label')}</span>
+              {categories.length > 0 && <span className={styles.tabCol}>{t('intel.settings.tab')}</span>}
               <span className={styles.topicCol}>{t('intel.settings.topic')}</span>
               <span className={styles.questionCol}>{t('intel.settings.question')}</span>
               <span className={styles.removeCol} />
@@ -100,7 +119,7 @@ export function SettingsPage({ datasetId }: Props) {
           )}
           <div className={styles.qqList}>
             {rows.map((r, i) => (
-              <div className={styles.qqRow} key={i}>
+              <div className={`${styles.qqRow} ${categories.length > 0 ? styles.withTabs : ''}`} key={r.id || i}>
                 <input
                   className={styles.qqIconInput}
                   value={r.icon}
@@ -113,6 +132,16 @@ export function SettingsPage({ datasetId }: Props) {
                   onChange={e => updateText(i, 'text', e.target.value)}
                   placeholder={t('intel.settings.label')}
                 />
+                {categories.length > 0 && (
+                  <select
+                    className={styles.qqTabSelect}
+                    value={r.category && categories.some(c => c.id === r.category) ? r.category : categories[0].id}
+                    onChange={e => update(i, { category: e.target.value })}
+                    aria-label={t('intel.settings.tab')}
+                  >
+                    {categories.map(c => <option key={c.id} value={c.id}>{localizedCategoryTitle(c, language)}</option>)}
+                  </select>
+                )}
                 {/* The heading this tile sits under on the welcome screen.
                     Tiles sharing a topic are shown together under its name;
                     leave it empty and they all sit in one grid as before. */}
@@ -135,6 +164,12 @@ export function SettingsPage({ datasetId }: Props) {
           <div className={styles.actionsRow}>
             <button className={styles.addBtn} onClick={add}>{t('intel.settings.add')}</button>
             <div className={styles.saveGroup}>
+              {error && (
+                <span className={styles.errorNote} role="alert">
+                  {error}{' '}
+                  <button type="button" className={styles.reloadBtn} onClick={load}>{t('intel.settings.reload')}</button>
+                </span>
+              )}
               {saved && <span className={styles.savedNote}>{t('intel.settings.saved')}</span>}
               <button className={styles.saveBtn} onClick={save} disabled={saving}>
                 {saving ? t('intel.settings.saving') : t('intel.settings.save')}

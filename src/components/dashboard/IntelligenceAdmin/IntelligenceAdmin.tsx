@@ -31,7 +31,9 @@ import {
   type IntelligenceConfigVersion,
 } from '../../../services/intelligenceAdminService';
 import type { InsightDetail } from '../../../types/insights';
-import type { QuickQuestion } from '../../../types/agent';
+import type { ChatCategory, QuickQuestion } from '../../../types/agent';
+import { getAgentConfig } from '../../../agents/agentRegistry';
+import { startTabsFromScreen } from '../../intelligence/chatWorlds';
 import { useDocumentMeta } from '../../../hooks';
 import { AdminPage, AdminPageHeader, adminUi } from '../AdminPage';
 import { intelligenceAdminPath } from './paths';
@@ -691,31 +693,51 @@ function DatasetPromptsPage() {
  * and the actual question text sent to the chat. Unlike PromptChipList
  * these three fields don't fit a single-string chip, so this is a plain
  * row list rather than reusing that component.
+ *
+ * Task #127 adds the client's own tabs: a one-click start that turns today's
+ * screen into editable tabs (nothing moves), a Tab column per tile, and the
+ * personal link a named person (Itzik) uses to edit the tabs and tiles with
+ * their own AI. Saves carry the version read, so this page cannot overwrite
+ * a change made meanwhile through that link or the client's Settings page.
  */
 function DatasetQuickQuestionsPage() {
   const { dataset, reload } = useOutletContext<DatasetOutletContext>();
   const [rows, setRows] = useState<QuickQuestion[]>(dataset.config.quickQuestions ?? []);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const categories = dataset.config.chatCategories ?? [];
+  const meta = dataset.config.quickQuestionsMeta;
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => setRows(dataset.config.quickQuestions ?? []), [dataset.id]);
+  useEffect(() => setRows(dataset.config.quickQuestions ?? []), [dataset.id, meta?.rev]);
 
   const update = (i: number, patch: Partial<QuickQuestion>) => {
     setRows(rs => rs.map((r, idx) => (idx === i ? { ...r, ...patch } : r)));
   };
   const remove = (i: number) => setRows(rs => rs.filter((_, idx) => idx !== i));
-  const add = () => setRows(rs => [...rs, { icon: '✦', text: '', question: '' }]);
+  const add = () => setRows(rs => [...rs, { icon: '✦', text: '', question: '', ...(categories[0] ? { category: categories[0].id } : {}) }]);
 
-  const save = async () => {
+  const persist = async (patch: { quickQuestions: QuickQuestion[]; chatCategories?: ChatCategory[] }) => {
     setSaving(true);
+    setError(null);
     try {
-      // Drop rows the admin left blank rather than saving a dead tile.
-      const clean = rows.filter(r => r.text?.trim() && r.question?.trim());
-      await intelligenceAdminService.updateConfig(dataset.id, { quickQuestions: clean });
+      await intelligenceAdminService.updateConfig(dataset.id, { ...patch, expectedRev: meta?.rev ?? 0 });
       reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Save failed');
     } finally {
       setSaving(false);
     }
+  };
+
+  // Drop rows the admin left blank rather than saving a dead tile.
+  const save = () => persist({ quickQuestions: rows.filter(r => r.text?.trim() && r.question?.trim()) });
+
+  // The tiles the chat shows right now: this client's saved ones, else the
+  // agent's built-in ones — the same choice ChatWelcome makes.
+  const startTabs = () => {
+    const onScreen = rows.length ? rows : (getAgentConfig(dataset.id)?.quickQuestions ?? []);
+    persist(startTabsFromScreen(onScreen));
   };
 
   return (
@@ -725,6 +747,37 @@ function DatasetQuickQuestionsPage() {
         The quick-question tiles on the Data Chat welcome screen for this client. Leave empty to keep using
         the agent's built-in default questions. Hidden from customers — set here, not by them, for now.
       </p>
+
+      <div className={styles.card}>
+        <div className={styles.editGrid}>
+          <div className={styles.field}>
+            <label>Tabs</label>
+            {categories.length === 0 ? (
+              <>
+                <div className={styles.statusLine}>
+                  The chat picks each tile's tab from its words (Sales &amp; profitability, Inventory, Customers &amp; loyalty clubs, General).
+                </div>
+                <div className={styles.addRow}>
+                  <button className={styles.btn} onClick={startTabs} disabled={saving}>Make the tabs editable</button>
+                </div>
+                <div className={styles.fieldHint}>
+                  Saves today's screen as this client's own tabs: the same tabs in the same order, every tile under the tab it shows
+                  under now, built-in tiles copied as editable English and Hebrew text. Nothing on the screen moves. After this, tabs
+                  can be added, renamed, reordered and deleted through the personal AI link below.
+                </div>
+              </>
+            ) : (
+              <div className={styles.statusLine}>
+                {categories.map(c => `${c.title} / ${c.i18n?.he?.title ?? ''}`).join('  ·  ')}
+                {meta?.rev ? `  —  version ${meta.rev}${meta.by ? `, last changed by ${meta.by}` : ''}${meta.changedAt ? ` on ${new Date(meta.changedAt).toLocaleString()}` : ''}` : ''}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {categories.length > 0 && <ChatEditorLinkCard datasetId={dataset.id} />}
+
       <div className={styles.card}>
         <div className={styles.editGrid}>
           <div className={styles.field}>
@@ -732,7 +785,7 @@ function DatasetQuickQuestionsPage() {
             <div className={styles.qqList}>
               {rows.length === 0 && <div className={styles.statusLine}>No quick questions set — using the built-in defaults.</div>}
               {rows.map((r, i) => (
-                <div className={styles.qqRow} key={i}>
+                <div className={styles.qqRow} key={r.id || i}>
                   <input
                     className={styles.qqIconInput}
                     value={r.icon}
@@ -746,6 +799,16 @@ function DatasetQuickQuestionsPage() {
                     onChange={e => update(i, { text: e.target.value })}
                     placeholder="Button label"
                   />
+                  {categories.length > 0 && (
+                    <select
+                      className={styles.qqTabSelect}
+                      value={r.category && categories.some(c => c.id === r.category) ? r.category : categories[0].id}
+                      onChange={e => update(i, { category: e.target.value })}
+                      title="The tab this tile sits under"
+                    >
+                      {categories.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
+                    </select>
+                  )}
                   {/* The heading the tile sits under on the welcome screen.
                       Tiles sharing a topic are grouped under its name; leave
                       it empty and they all sit in one grid, as before. */}
@@ -772,6 +835,7 @@ function DatasetQuickQuestionsPage() {
             <div className={styles.fieldHint}>Icon is a single emoji. Label is the short text on the tile; question is the full text sent when it's clicked. Topic is optional — tiles that share one are grouped under it on the welcome screen.</div>
           </div>
           <div className={styles.actionsRow}>
+            {error && <span className={styles.statusLineError} role="alert">{error}</span>}
             <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={save} disabled={saving} title="Makes these the live quick questions end users see">
               {saving ? 'Saving…' : 'Save quick questions'}
             </button>
@@ -779,6 +843,74 @@ function DatasetQuickQuestionsPage() {
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * The personal link for editing this client's chat tabs and tiles with one's
+ * own AI (task #127) — issued to a named person, whose changes are recorded
+ * under that name. Needs the module "Chat questions with your own AI" on for
+ * the client; the server says so in plain words when it is off.
+ */
+function ChatEditorLinkCard({ datasetId }: { datasetId: string }) {
+  const [person, setPerson] = useState('');
+  const [url, setUrl] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const create = async () => {
+    setBusy(true);
+    setError(null);
+    setUrl(null);
+    try {
+      setUrl(await intelligenceAdminService.chatEditorLink(datasetId, person));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not create the link');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copy = () => {
+    if (!url) return;
+    navigator.clipboard?.writeText(url)
+      .then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); })
+      .catch(() => {});
+  };
+
+  return (
+    <div className={styles.card}>
+      <div className={styles.editGrid}>
+        <div className={styles.field}>
+          <label>Edit with your own AI</label>
+          <div className={styles.addRow}>
+            <input
+              value={person}
+              onChange={e => setPerson(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && person.trim()) create(); }}
+              placeholder="Who is it for (e.g. Itzik)"
+              maxLength={60}
+            />
+            <button className={styles.btn} onClick={create} disabled={busy || !person.trim()}>
+              {busy ? 'Creating…' : 'Create link'}
+            </button>
+          </div>
+          {error && <div className={styles.statusLineError}>{error}</div>}
+          {url && (
+            <div className={styles.addRow}>
+              <input readOnly value={url} onFocus={e => e.target.select()} />
+              <button className={styles.btn} onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
+            </div>
+          )}
+          <div className={styles.fieldHint}>
+            A personal link: the person adds it once as a connector in Claude, ChatGPT or Cursor, then edits this client's
+            chat tabs and quick questions by talking. Every change is saved under their name and can be undone. Send it to them
+            privately — anyone holding it can edit this screen.
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 

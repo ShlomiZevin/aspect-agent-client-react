@@ -14,6 +14,11 @@
  * (worldOf) unless it names one, so nobody has to tag a question for it to
  * land somewhere sensible, and a customer's own new question does too. The
  * question lists themselves are untouched.
+ *
+ * A client with its own tabs (task #127, edited by a person's own AI through
+ * the chat-editor MCP) shows those instead, in their order — chatWorlds.ts
+ * decides both cases. Either way a tab is only where a tile sits: clicking it
+ * sends the question text and nothing else.
  */
 import { useEffect, useRef, useState, type ReactElement } from 'react';
 import { getAgentConfig } from '../../agents/agentRegistry';
@@ -25,8 +30,9 @@ import { AttachmentChips } from '../chat/Attachments/AttachmentChips';
 import { useChatAttachments } from '../chat/Attachments/useChatAttachments';
 import { translations } from '../../i18n/translations';
 import { useLanguage } from '../../context/LanguageContext';
-import { insightsService } from '../../services/insightsService';
-import { localizedQuickQuestion, type QuickQuestion, type QuickQuestionWorld } from '../../types/agent';
+import { insightsService, type ChatWelcomeContent } from '../../services/insightsService';
+import { localizedQuickQuestion, type QuickQuestion } from '../../types/agent';
+import { welcomeTabs } from './chatWorlds';
 import styles from './ChatWelcome.module.css';
 // The simple chat's per-agent colours (.theme-<slug>), worn by the welcome below.
 import '../../styles/themes/aspect-theme.css';
@@ -51,34 +57,6 @@ const ICONS: Record<string, ReactElement> = {
 };
 
 const KEY_TO_ICON = ['revenue', 'topProducts', 'topStores', 'margin', 'targets', 'cashiers', 'inventory', 'crossBrand'];
-
-const WORLDS: QuickQuestionWorld[] = ['sales', 'inventory', 'customers', 'general'];
-
-// Checked in this order; the first match wins. Financial statements come
-// first because "profit and loss" would otherwise read as a sales question,
-// and stock before sales because "sales vs stock" is an inventory question.
-const WORLD_WORDS: [QuickQuestionWorld, RegExp][] = [
-  ['general', /רווח והפסד|מאזן|תזרים|הוצאות תפעול|profit (&|and) loss|p&l|balance sheet|cash ?flow|operating cost/],
-  ['customers', /לקוח|מועדון|נטיש|customer|club|member|churn|loyal/],
-  ['inventory', /מלאי(?![םת])|הזמנות דחופות|הזמנות רכש|העבר|רכש|חוסר|איטי|ספק|stock|inventor|reorder|transfer|purchas|slow|supplier|shortage/],
-  ['sales', /מכיר|נמכר|רווח|הכנס|סל |מבצע|קופון|סניפ|השוואה|sales|sell|revenue|profit|margin|basket|promotion|coupon|branch|store|year over year|ytd|top products/],
-];
-
-/** Every wording the tile has — English and Hebrew alike — so the world does not depend on the UI language. */
-function tileWords(q: QuickQuestion): string {
-  const parts = [q.text, q.question];
-  for (const loc of Object.values(q.i18n ?? {})) parts.push(loc?.text, loc?.question);
-  for (const key of [q.textKey, q.questionKey]) {
-    if (key) parts.push(translations.en[key], translations.he[key]);
-  }
-  return parts.filter(Boolean).join(' ').toLowerCase();
-}
-
-function worldOf(q: QuickQuestion): QuickQuestionWorld {
-  if (q.world) return q.world;
-  const words = tileWords(q);
-  return WORLD_WORDS.find(([, re]) => re.test(words))?.[0] ?? 'general';
-}
 
 interface Props {
   datasetId: string;
@@ -112,24 +90,26 @@ export function ChatWelcome({ datasetId, onSend, demoCrew, onDemoCrewChange }: P
   // yet" — kept separate from "loaded, empty" so a slow request never
   // flashes the static questions and then swaps them out from under the
   // user's finger.
-  const [dbQuestions, setDbQuestions] = useState<QuickQuestion[] | null>(null);
+  const [dbContent, setDbContent] = useState<ChatWelcomeContent | null>(null);
   useEffect(() => {
     let cancelled = false;
-    insightsService.getQuickQuestions(datasetId).then(qs => { if (!cancelled) setDbQuestions(qs); });
+    insightsService.getChatWelcome(datasetId).then(c => { if (!cancelled) setDbContent(c); });
     return () => { cancelled = true; };
   }, [datasetId]);
 
+  const dbQuestions: QuickQuestion[] | null = dbContent ? dbContent.quickQuestions : null;
   const usingDbQuestions = !!dbQuestions && dbQuestions.length > 0;
   const allQuestions = usingDbQuestions ? dbQuestions! : (config?.quickQuestions || []);
+  // The client's own tabs belong to its own (DB) tiles; built-in tiles keep the guessed worlds.
+  const categories = usingDbQuestions ? dbContent!.chatCategories : [];
 
   // Tabs only when there is something to choose between: a short list that
-  // all falls in one world stays the single grid it was.
-  const worldOfTile = allQuestions.map(worldOf);
-  const worlds = WORLDS.filter(w => worldOfTile.includes(w));
-  const [pickedWorld, setPickedWorld] = useState<QuickQuestionWorld | null>(null);
-  const world = pickedWorld && worlds.includes(pickedWorld) ? pickedWorld : worlds[0];
-  const showWorlds = worlds.length > 1;
-  const questions = showWorlds ? allQuestions.filter((_, i) => worldOfTile[i] === world) : allQuestions;
+  // all falls in one tab stays the single grid it was.
+  const { tabs, tabOf } = welcomeTabs(allQuestions, categories, language, t);
+  const [pickedWorld, setPickedWorld] = useState<string | null>(null);
+  const world = pickedWorld && tabs.some(x => x.id === pickedWorld) ? pickedWorld : tabs[0]?.id;
+  const showWorlds = tabs.length > 1;
+  const questions = showWorlds ? allQuestions.filter((_, i) => tabOf[i] === world) : allQuestions;
 
   // The demo agents (the Aspect demo's crews: technology, fashion, FMCG…).
   const [crews, setCrews] = useState<CrewMember[]>([]);
@@ -175,17 +155,17 @@ export function ChatWelcome({ datasetId, onSend, demoCrew, onDemoCrewChange }: P
         <div className={styles.topBar}>
           {showWorlds ? (
             <div className={styles.worlds} role="tablist">
-              {worlds.map(w => (
+              {tabs.map(w => (
                 <button
-                  key={w}
+                  key={w.id}
                   type="button"
                   role="tab"
-                  aria-selected={w === world}
-                  className={`${styles.worldTab} ${w === world ? styles.worldActive : ''}`}
-                  onClick={() => setPickedWorld(w)}
+                  aria-selected={w.id === world}
+                  className={`${styles.worldTab} ${w.id === world ? styles.worldActive : ''}`}
+                  onClick={() => setPickedWorld(w.id)}
                 >
-                  <span className={styles.worldCircle}>{w === world && <span className={styles.worldDot} />}</span>
-                  <span className={styles.worldLabel}>{t(`intel.world.${w}`)}</span>
+                  <span className={styles.worldCircle}>{w.id === world && <span className={styles.worldDot} />}</span>
+                  <span className={styles.worldLabel}>{w.label}</span>
                 </button>
               ))}
             </div>

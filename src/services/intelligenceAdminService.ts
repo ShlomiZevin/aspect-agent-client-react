@@ -6,7 +6,7 @@
  */
 import { apiRequest, getBaseURL } from './api';
 import type { InsightDetail } from '../types/insights';
-import type { QuickQuestion } from '../types/agent';
+import type { ChatCategory, QuickQuestion } from '../types/agent';
 
 export interface IntelligenceDatasetConfig {
   enabled: boolean;
@@ -16,6 +16,10 @@ export interface IntelligenceDatasetConfig {
   examplePrompts: string[];
   /** Data Chat quick-question tiles (task #63) — overrides the agent's hardcoded quickQuestions when non-empty. */
   quickQuestions: QuickQuestion[];
+  /** The client's own welcome-screen tabs (task #127); empty = tabs guessed from each tile's words. */
+  chatCategories: ChatCategory[];
+  /** Version of the tiles + tabs, and who changed them last (task #127). */
+  quickQuestionsMeta: { rev: number; changedAt: string | null; by: string | null; note: string | null };
 }
 
 export interface IntelligenceAdminDataset {
@@ -137,12 +141,24 @@ export const intelligenceAdminService = {
       baseURL || getBaseURL()
     ).then(r => r.apps),
 
-  updateConfig: (datasetId: string, patch: Partial<IntelligenceDatasetConfig>, baseURL?: string) =>
+  /** `expectedRev`: the tiles' version the page read — a newer save on the server refuses this one (409). */
+  updateConfig: (datasetId: string, patch: Partial<IntelligenceDatasetConfig> & { expectedRev?: number }, baseURL?: string) =>
     apiRequest<{ id: string; config: IntelligenceDatasetConfig }>(
       `/api/admin/intelligence/datasets/${datasetId}`,
       { method: 'PUT', body: JSON.stringify(patch) },
       baseURL || getBaseURL()
     ),
+
+  /**
+   * A named person's link for editing the chat welcome screen with their own
+   * AI (task #127). The URL is on the public site, never the backend.
+   */
+  chatEditorLink: (datasetId: string, person: string, baseURL?: string) =>
+    apiRequest<{ url: string }>(
+      `/api/admin/intelligence/datasets/${datasetId}/chat-editor-link`,
+      { method: 'POST', body: JSON.stringify({ person }) },
+      baseURL || getBaseURL()
+    ).then(r => r.url),
 
   listInsights: (datasetId: string, baseURL?: string) =>
     apiRequest<{ insights: InsightDetail[] }>(
