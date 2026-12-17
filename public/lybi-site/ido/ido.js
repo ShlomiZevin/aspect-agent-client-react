@@ -213,6 +213,15 @@
     store.set('lybi-ido-visitor', visitor);
   }
 
+  // The agent writes stage directions for its voice ("[בחיוך, טון חם]") at the start of a line.
+  // They belong to speech, not to the text chat: drop them from what is shown here (display only).
+  function forChat(t) {
+    return String(t || '')
+      .replace(/^[ \t]*(?:\[[^\]\n]*\][ \t]*)+/gm, '')   // [..] at the start of a line (or a line of only [..])
+      .replace(/(^|\n)[ \t]*\[[^\]\n]*$/, '$1')         // still streaming: an unclosed [.. at a line start
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
   function setStatus(t) { statusLine.textContent = t || ''; }
   function refreshSend() { sendBtn.disabled = busy || !input.value.trim(); }
   function grow() { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 140) + 'px'; }
@@ -234,7 +243,10 @@
     fetch(API + '/api/voice/chat/history?page=' + PAGE + '&visitorId=' + encodeURIComponent(visitor))
       .then(function (r) { return r.ok ? r.json() : { messages: [] }; })
       .then(function (j) {
-        (j.messages || []).forEach(function (m) { bubble(chatLog, m.role === 'user' ? 'you' : 'agent', m.text); });
+        (j.messages || []).forEach(function (m) {
+          var mine = m.role === 'user', text = mine ? m.text : forChat(m.text);
+          if (text) bubble(chatLog, mine ? 'you' : 'agent', text);
+        });
       }).catch(function () {});
   }
 
@@ -263,8 +275,11 @@
           if (line.indexOf('data:') !== 0) continue;
           var ev; try { ev = JSON.parse(line.slice(5)); } catch (e) { continue; }
           if (ev.type === 'text') {
+            got += ev.text;
+            var shown = forChat(got);
+            if (!shown) continue; // only a stage direction so far: keep the typing dots
             if (!m) { dots.remove(); m = bubble(chatLog, 'agent', ''); p = $('p', m); m.classList.add('msg--typing'); }
-            got += ev.text; p.textContent = got.trim(); chatLog.scrollTop = chatLog.scrollHeight;
+            p.textContent = shown; chatLog.scrollTop = chatLog.scrollHeight;
           } else if (ev.type === 'error') {
             throw new Error(ev.message || 'error');
           }
