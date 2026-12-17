@@ -154,6 +154,8 @@ export function Message({ message, isStreaming = false, precedingUserText }: Mes
       title?: string;
       sql?: string;
       schema?: string;
+      /** The server's signature of schema + sql — it re-runs only a signed query. */
+      sig?: string;
       fileQuery?: FileQueryRef;
     };
     return {
@@ -164,6 +166,7 @@ export function Message({ message, isStreaming = false, precedingUserText }: Mes
       count: meta.rowCount ?? meta.rows?.length ?? 0,
       sql: meta.sql,
       schema: meta.schema,
+      sig: meta.sig,
       fileQuery: meta.fileQuery,
     };
   });
@@ -180,6 +183,7 @@ export function Message({ message, isStreaming = false, precedingUserText }: Mes
         count: tbl.rows.length,
         sql: undefined as string | undefined,
         schema: undefined as string | undefined,
+        sig: undefined as string | undefined,
         fileQuery: undefined as FileQueryRef | undefined,
       }))
     : [];
@@ -467,6 +471,7 @@ export function Message({ message, isStreaming = false, precedingUserText }: Mes
                 displayColumns={viewerTables[openTableIdx].displayColumns}
                 sql={viewerTables[openTableIdx].sql}
                 schema={viewerTables[openTableIdx].schema}
+                sig={viewerTables[openTableIdx].sig}
                 fileQuery={viewerTables[openTableIdx].fileQuery}
                 title={viewerTables[openTableIdx].title || t('chat.dataTableTitle')}
                 baseURL={config.baseURL}
@@ -485,7 +490,7 @@ export function Message({ message, isStreaming = false, precedingUserText }: Mes
                       tbl.fileQuery
                         ? { fileQuery: tbl.fileQuery }
                         : tbl.sql && tbl.schema
-                          ? { schema: tbl.schema, sql: tbl.sql }
+                          ? { schema: tbl.schema, sql: tbl.sql, sig: tbl.sig }
                           : { columns: Object.keys(tbl.rows[0] ?? {}), rows: tbl.rows },
                       config.baseURL,
                     );

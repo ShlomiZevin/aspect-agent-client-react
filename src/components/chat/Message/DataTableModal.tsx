@@ -33,6 +33,8 @@ interface Props {
   displayColumns?: DisplayColumn[];
   sql?: string;
   schema?: string;
+  /** The server's signature of schema + sql; the re-run and the Excel export need it. */
+  sig?: string;
   title?: string;
   baseURL: string;
   exportLabel: string;
@@ -66,7 +68,7 @@ function formatCell(value: unknown, col: DisplayColumn): string {
 }
 
 export function DataTableModal({
-  rows, columns, displayColumns, sql, schema, title, baseURL,
+  rows, columns, displayColumns, sql, schema, sig, title, baseURL,
   exportLabel, filterPlaceholder, rowsLabel, closeLabel, loadingLabel, onClose, templateExport, fileQuery,
 }: Props) {
   const [templateBusy, setTemplateBusy] = useState(false);
@@ -114,7 +116,7 @@ export function DataTableModal({
     fetch(`${baseURL}/api/data-query/rerun`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ schema, sql }),
+      body: JSON.stringify({ schema, sql, sig }),
       signal: controller.signal,
     })
       .then(res => {
@@ -214,7 +216,7 @@ export function DataTableModal({
         const res = await fetch(`${baseURL}/api/data-query/export-excel`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ schema, sql, displayColumns: cols, title }),
+          body: JSON.stringify({ schema, sql, sig, displayColumns: cols, title }),
         });
         if (!res.ok) throw new Error(`Export failed (${res.status})`);
         blob = await res.blob();

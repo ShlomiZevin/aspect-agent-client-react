@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { AdminPage, adminUi } from '../AdminPage';
 import styles from './QueryOptimizerPage.module.css';
+import { getSuperAdminKey } from '../../../services/superAdminService';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -280,9 +281,11 @@ export function QueryOptimizerPage({ agentName: _agentName, baseURL }: QueryOpti
     if (!query.recommendation) return;
     setExecuting(query.id);
     try {
+      // Running an index job is super-admin only (it is DDL on the clients' database).
+      const superKey = getSuperAdminKey();
       const res = await fetch(`${baseURL}/api/admin/optimization-jobs`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(superKey ? { 'X-Super-Admin-Key': superKey } : {}) },
         body: JSON.stringify({
           slowQueryId: query.id,
           agentName: query.agent_name,

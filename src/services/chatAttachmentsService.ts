@@ -95,7 +95,7 @@ export async function uploadAttachment(
  */
 export async function downloadFilledAttachment(
   attachmentId: string,
-  source: { schema?: string; sql?: string; fileQuery?: FileQueryRef; columns?: string[]; rows?: Record<string, unknown>[] },
+  source: { schema?: string; sql?: string; sig?: string; fileQuery?: FileQueryRef; columns?: string[]; rows?: Record<string, unknown>[] },
   baseURL?: string,
 ): Promise<void> {
   const res = await fetch(`${baseURL || getBaseURL()}/api/chat-attachments/${attachmentId}/fill`, {
