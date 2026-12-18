@@ -159,7 +159,9 @@ export type ManageErrorCode =
   | 'whatsapp_numbers_missing' | 'whatsapp_not_configured' | 'meta_unreachable' | 'number_not_found'
   | 'agent_archived' | 'agent_required' | 'agent_ambiguous' | 'confirm_needed'
   // WhatsApp team phones (#1077) — whatsappWebhook/team.js TeamError codes.
-  | 'bad_phone' | 'phones_required' | 'too_many';
+  | 'bad_phone' | 'phones_required' | 'too_many'
+  // WhatsApp templates outside the 24 hours (#1094) — whatsappWebhook/templates.js TemplatesError codes.
+  | 'templates_required' | 'template_not_found' | 'template_ambiguous' | 'template_needs_params';
 
 // ─── The error center (#1046) — builder/services/errorCenterOverview.js ──
 
@@ -491,6 +493,37 @@ export interface WhatsAppResponse {
   agents: { id: string; slug: string; name: string }[];
   /** Our team's phones — only they may send the reset command (#1077). */
   team: WhatsAppTeam | null;
+  /** The WABA's templates + each number's picks for a customer silent over a day (#1094). null = could not be read. */
+  templates: WhatsAppTemplates | null;
+}
+
+/** One message template in the WhatsApp account, live from Meta (#1094). */
+export interface WhatsAppTemplate {
+  id: string;
+  name: string;
+  language: string | null;
+  /** APPROVED | PENDING | REJECTED | PAUSED | DISABLED | … (Meta). */
+  status: string | null;
+  category: string | null;
+  /** The body text. */
+  text: string | null;
+  rejectedReason: string | null;
+  /** Has variables / media / a dynamic button — can't be picked (we send templates as they are). */
+  needsParams: boolean;
+}
+
+/** A template picked for a number, with its status at Meta now ('MISSING' = deleted there; null = Meta unread). */
+export interface WhatsAppTemplatePick { name: string; language: string; status: string | null; text: string | null }
+
+export interface WhatsAppTemplateChoice { templates: WhatsAppTemplatePick[]; updatedBy: string | null; updatedAt: string | null }
+
+/** GET (inside /whatsapp) — whatsappWebhook/templates.js view() */
+export interface WhatsAppTemplates {
+  list: WhatsAppTemplate[];
+  /** By phoneNumberId. A number with no entry has nothing picked. */
+  choices: Record<string, WhatsAppTemplateChoice>;
+  metaError: string | null;
+  metaErrorCode: string | null;
 }
 
 /** GET (inside /whatsapp) · PUT /api/manage/whatsapp/team { phones } — whatsappWebhook/team.js */

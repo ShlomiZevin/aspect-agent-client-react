@@ -13,6 +13,9 @@
  *   a change   always asks the server first: Save sends without `confirm`;
  *              409 confirm_needed → SwitchConfirmModal with the server's own
  *              warning; "כן" sends again with confirm. Then everything reloads.
+ *   templates  per number, the templates sent when the customer hasn't
+ *              written for over a day (#1094) — Meta's status on each; the
+ *              window TemplatesModal ticks them.
  *   history    the latest changes, newest first.
  * Nothing resizes: the notice line is reserved; a running change disables
  * its card in place. Numbers are Meta's: nothing here adds or removes one.
@@ -23,11 +26,11 @@ import { useEffect, useMemo, useState } from 'react';
 import type { WhatsAppChange, WhatsAppConfirmNeeded, WhatsAppNumber, WhatsAppResponse } from '../../../types/manage';
 import { ManageApiError, manageService } from '../../../services/manageService';
 import type { ManagePageProps } from '../../pages';
-import { IconAgent, IconAlert, IconAutoReply, IconPerson, IconPlug, IconRefresh, IconSwap, IconTeam, IconWhatsApp } from '../../icons';
+import { IconAgent, IconAlert, IconAutoReply, IconClock, IconPerson, IconPlug, IconRefresh, IconSwap, IconTeam, IconWhatsApp } from '../../icons';
 import { COPY } from '../../copy';
 import { agoText, shortWhen } from '../../when';
-import { PickAgentModal, SwitchConfirmModal, TeamPhonesModal } from './WhatsAppModals';
-import { WA, numberName, qualityPill, statusPill, teamPhone, waErrorText, waLoadText } from './whatsAppCopy';
+import { PickAgentModal, SwitchConfirmModal, TeamPhonesModal, TemplatesModal } from './WhatsAppModals';
+import { WA, numberName, qualityPill, statusPill, teamPhone, templatePill, waErrorText, waLoadText } from './whatsAppCopy';
 import p from '../CustomerProblemsPage/CustomerProblemsPage.module.css';
 import u from '../UsersPage/UsersPage.module.css';
 import w from './WhatsAppPage.module.css';
@@ -140,6 +143,7 @@ export function WhatsAppPage(_props: ManagePageProps) {
   const [picking, setPicking] = useState<WhatsAppNumber | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [editingTeam, setEditingTeam] = useState(false);
+  const [editingAway, setEditingAway] = useState<WhatsAppNumber | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -203,6 +207,19 @@ export function WhatsAppPage(_props: ManagePageProps) {
       return null;
     } catch (err) {
       if (err instanceof ManageApiError && (err.code === 'bad_phone' || err.code === 'too_many')) return WA.teamRefused;
+      return waErrorText(err);
+    }
+  };
+
+  /** The templates for a customer silent over a day (#1094): the server checks each against Meta's list. */
+  const saveAway = async (n: WhatsAppNumber, templates: { name: string; language: string }[]): Promise<string | null> => {
+    try {
+      await manageService.setWhatsAppTemplates(n.phoneNumberId, templates);
+      setEditingAway(null);
+      setNotice({ text: WA.awaySaved });
+      reload();
+      return null;
+    } catch (err) {
       return waErrorText(err);
     }
   };
@@ -276,6 +293,40 @@ export function WhatsAppPage(_props: ManagePageProps) {
               {data.team?.updatedAt && <p className={w.teamMeta}>{WA.teamChanged(shortWhen(data.team.updatedAt, now), data.team.updatedBy)}</p>}
             </section>
 
+            {data.numbers.length > 0 && (
+              <section className={`${p.card} ${u.card}`}>
+                <header className={p.cardHead}>
+                  <h2 className={p.cardTitle} title={WA.awayTip}><IconClock size={14} /> {WA.awayTitle}</h2>
+                </header>
+                <ul className={w.awayList}>
+                  {data.numbers.map(n => {
+                    const choice = data.templates?.choices[n.phoneNumberId];
+                    return (
+                      <li key={n.phoneNumberId} className={w.awayRow}>
+                        <span className={w.awayNumber} dir="auto">{numberName(n.name, n.displayPhone, n.phoneNumberId)}</span>
+                        <span className={w.awayPicks}>
+                          {!data.templates ? (
+                            <span className={w.awayNone}>{WA.awayMetaError}</span>
+                          ) : choice?.templates.length ? choice.templates.map(t => {
+                            const pill = templatePill(t.status);
+                            return (
+                              <span key={`${t.name}|${t.language}`} className={w.awayPick} title={t.text || undefined}>
+                                <span dir="ltr">{t.name}</span>
+                                {pill && <span className={`${w.pill} ${TONE[pill.tone]}`} title={pill.tip}>{pill.text}</span>}
+                              </span>
+                            );
+                          }) : <span className={w.awayNone}>{WA.awayNone}</span>}
+                        </span>
+                        <button type="button" className={p.refresh} disabled={!data.templates || !!data.templates.metaError}
+                          onClick={() => { setNotice(null); setEditingAway(n); }}>{WA.awayEdit}</button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {data.templates?.metaError && <p className={`${w.teamMeta} ${w.noticeWarn}`} title={data.templates.metaError}>{WA.awayMetaError}</p>}
+              </section>
+            )}
+
             <section className={`${p.card} ${u.card}`}>
               <header className={p.cardHead}>
                 <h2 className={p.cardTitle}>{WA.historyTitle} <span className={p.count}>({data.changes.length})</span></h2>
@@ -305,6 +356,15 @@ export function WhatsAppPage(_props: ManagePageProps) {
           phones={data.team?.phones || []}
           onSave={saveTeam}
           onClose={() => setEditingTeam(false)}
+        />
+      )}
+      {editingAway && data?.templates && (
+        <TemplatesModal
+          number={editingAway}
+          list={data.templates.list}
+          picked={data.templates.choices[editingAway.phoneNumberId]?.templates || []}
+          onSave={templates => saveAway(editingAway, templates)}
+          onClose={() => setEditingAway(null)}
         />
       )}
       {confirm && (

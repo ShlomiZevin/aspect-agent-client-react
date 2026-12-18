@@ -126,7 +126,37 @@ export const WA = {
   teamRefused: 'אחד המספרים לא נראה כמו מספר טלפון, או שיש יותר מ-50 מספרים',
   teamSaved: 'מספרי הצוות נשמרו',
   teamChanged: (when: string, who: string | null) => `עודכן ${when}${who ? ` · ${who}` : ''}`,
+
+  // A customer silent for over a day (#1094) — Meta allows only an approved template then
+  awayTitle: 'כשהלקוח לא כתב יותר מיממה',
+  awayTip: 'אחרי 24 שעות בלי הודעה מהלקוח, Meta מאפשרת לשלוח רק תבנית מאושרת. במקום הודעת הטריגר תישלח אחת התבניות שנבחרו (בסבב), פעם אחת עד שהלקוח יכתוב שוב.',
+  awayNone: 'לא נבחרו תבניות. לא יישלח כלום',
+  awayEdit: 'עריכה',
+  awayEditTitle: 'תבניות כשהלקוח לא כתב יותר מיממה',
+  awayNoTemplates: 'אין עדיין תבניות בחשבון הוואטסאפ',
+  awayNeedsParams: 'יש בתבנית משתנים או מדיה, ולכן אי אפשר לבחור אותה',
+  awayOnlyApproved: 'רק תבנית מאושרת נשלחת',
+  awaySaved: 'התבניות נשמרו',
+  awayMetaError: 'לא ניתן לקרוא את התבניות מ-Meta כרגע',
+  awayRefused: 'אחת התבניות לא זמינה לבחירה. אפשר לרענן ולנסות שוב.',
 };
+
+/** Meta's template status → a small pill. */
+const TEMPLATE_STATUS: Record<string, { text: string; tone: Tone }> = {
+  APPROVED: { text: 'מאושרת', tone: 'ok' },
+  PENDING: { text: 'ממתינה לאישור', tone: 'warn' },
+  IN_APPEAL: { text: 'בערעור', tone: 'warn' },
+  PAUSED: { text: 'מושהית', tone: 'warn' },
+  REJECTED: { text: 'נדחתה', tone: 'bad' },
+  DISABLED: { text: 'מושבתת', tone: 'bad' },
+  MISSING: { text: 'נמחקה ב-Meta', tone: 'bad' },
+};
+
+export function templatePill(status: string | null, rejectedReason?: string | null): { text: string; tone: Tone; tip: string } | null {
+  if (!status) return null;
+  const s = TEMPLATE_STATUS[status] || { text: 'אחר', tone: 'neutral' as Tone };
+  return { ...s, tip: `הסטטוס ב-Meta: ${status}${rejectedReason ? ` (${rejectedReason})` : ''}` };
+}
 
 /** "972501234567" → "+972 501234567" (left to right in a Hebrew line). */
 export const teamPhone = (digits: string) => ltr(`+${digits.slice(0, 3)} ${digits.slice(3)}`);
@@ -147,6 +177,10 @@ export function waErrorText(err: unknown): string {
     case 'agent_archived': return 'הסוכן בארכיון ולא יכול לענות בוואטסאפ.';
     case 'whatsapp_numbers_missing': return WA.notReady;
     case 'whatsapp_not_configured': return WA.notConfigured;
+    case 'template_not_found':
+    case 'template_ambiguous':
+    case 'template_needs_params':
+    case 'too_many': return WA.awayRefused;
     default: return COPY.actionFailed;
   }
 }

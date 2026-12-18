@@ -7,18 +7,22 @@
  *   SwitchConfirmModal  that confirmation — design modal-switch-flare: an
  *                       icon, the question, one line on today, then the
  *                       server's own warning in "מה יקרה עכשיו".
- * Both keep a reserved error line: a refusal never resizes the window.
+ *   TemplatesModal      the templates a number sends when the customer hasn't
+ *                       written for over a day (#1094).
+ * All keep a reserved error line: a refusal never resizes the window.
  */
 
 import { useEffect, useRef, useState } from 'react';
-import type { WhatsAppNumber } from '../../../types/manage';
+import type { WhatsAppNumber, WhatsAppTemplate } from '../../../types/manage';
 import { IconClose, IconInfo, IconSwap, IconAutoReply } from '../../icons';
 import { COPY } from '../../copy';
 import m from '../../components/ConversationModal/ConversationModal.module.css';
 import c from '../../components/ConfirmModal/ConfirmModal.module.css';
 import f from '../FieldsPage/FieldsPage.module.css';
-import { WA, numberName } from './whatsAppCopy';
+import { WA, numberName, templatePill } from './whatsAppCopy';
 import w from './WhatsAppPage.module.css';
+
+const TONE = { ok: w.toneOk, warn: w.toneWarn, bad: w.toneBad, neutral: w.toneNeutral };
 
 function useEscape(onClose: () => void, busy: boolean) {
   useEffect(() => {
@@ -200,6 +204,85 @@ export function TeamPhonesModal({ phones, onSave, onClose }: {
         <footer className={m.foot}>
           <button type="button" className={m.closeBtn} onClick={onClose} disabled={busy}>{COPY.cancel}</button>
           <button type="button" className={c.confirm} onClick={() => void submit()} disabled={busy}>{busy ? COPY.working : WA.save}</button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The templates a number sends when the customer hasn't written for over a
+ * day (#1094): every template in the WhatsApp account with Meta's status; tick
+ * which ones. Any status may be ticked — only approved ones are ever sent.
+ * One with variables or media can't be ticked.
+ */
+export function TemplatesModal({ number, list, picked, onSave, onClose }: {
+  number: WhatsAppNumber;
+  list: WhatsAppTemplate[];
+  picked: { name: string; language: string }[];
+  /** An error to show, or null when saved (the page closes the window). */
+  onSave: (templates: { name: string; language: string }[]) => Promise<string | null>;
+  onClose: () => void;
+}) {
+  const key = (t: { name: string; language: string | null }) => `${t.name}|${t.language || ''}`;
+  const [chosen, setChosen] = useState<string[]>(() => picked.map(key));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  useEscape(onClose, busy);
+
+  const toggle = (k: string) => {
+    setError(null);
+    setChosen(cur => (cur.includes(k) ? cur.filter(x => x !== k) : [...cur, k]));
+  };
+  const unchanged = chosen.join(',') === picked.map(key).join(',');
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    const templates = chosen.map(k => { const [name, language] = k.split('|'); return { name, language }; });
+    const problem = await onSave(templates);
+    if (problem) { setError(problem); setBusy(false); }
+  };
+
+  return (
+    <div className={m.backdrop} data-manage-root dir="rtl" lang="he" onMouseDown={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+      <div className={`${m.dialog} ${w.pickDialog}`} role="dialog" aria-modal="true" aria-labelledby="wa-away-title">
+        <header className={m.head}>
+          <div className={m.headText}>
+            <h2 id="wa-away-title" className={m.title} title={WA.awayTip}>{WA.awayEditTitle}</h2>
+            <div className={m.headMeta}><span>{numberName(number.name, number.displayPhone, number.phoneNumberId)}</span></div>
+          </div>
+          <button type="button" className={m.close} onClick={onClose} disabled={busy} aria-label={COPY.close}><IconClose size={16} /></button>
+        </header>
+        <div className={`${m.body} ${w.pickBody}`}>
+          {list.length === 0 ? (
+            <p className={w.noChanges}>{WA.awayNoTemplates}</p>
+          ) : (
+            <fieldset className={`${f.group} ${w.pickGroup}`}>
+              <legend className={w.srOnly}>{WA.awayEditTitle}</legend>
+              {list.map(t => {
+                const k = key(t);
+                const pill = templatePill(t.status, t.rejectedReason);
+                const off = t.needsParams && !chosen.includes(k);
+                return (
+                  <label key={t.id} className={`${f.option} ${w.option} ${off ? f.optionOff : ''}`} title={off ? WA.awayNeedsParams : t.text || undefined}>
+                    <input type="checkbox" checked={chosen.includes(k)} disabled={busy || off} onChange={() => toggle(k)} />
+                    <span className={w.templateText}>
+                      <span className={`${f.optionLabel} ${w.optionName}`} dir="ltr">{t.name}{t.language ? ` · ${t.language}` : ''}</span>
+                      {t.text && <span className={w.templateBody} dir="auto">{t.text}</span>}
+                    </span>
+                    {pill ? <span className={`${w.pill} ${TONE[pill.tone]}`} title={pill.tip}>{pill.text}</span> : <span />}
+                  </label>
+                );
+              })}
+            </fieldset>
+          )}
+          <p className={c.error} role="status">{error || ' '}</p>
+        </div>
+        <footer className={m.foot}>
+          <span className={w.footNote}>{WA.awayOnlyApproved}</span>
+          <button type="button" className={m.closeBtn} onClick={onClose} disabled={busy}>{COPY.cancel}</button>
+          <button type="button" className={c.confirm} onClick={() => void submit()} disabled={busy || unchanged}>{busy ? COPY.working : WA.save}</button>
         </footer>
       </div>
     </div>

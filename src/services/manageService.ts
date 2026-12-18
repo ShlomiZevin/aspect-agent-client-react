@@ -14,7 +14,7 @@ import type {
   ManageUser, ManageUserDetail, ManageUsersResponse, ManageConversationsResponse,
   FieldSetupChange, FieldSetupResponse, TeamResponse, ErrorCenterResponse, AlertMinSeverity,
   RetentionKind, RetentionPeriod, RetentionStatus, ManageLiveDataResponse, ManageLiveRunStart,
-  WhatsAppResponse, WhatsAppChangeResult, WhatsAppTeam,
+  WhatsAppResponse, WhatsAppChangeResult, WhatsAppTeam, WhatsAppTemplateChoice,
 } from '../types/manage';
 import type { LiveRun } from '../builder/types';
 
@@ -210,6 +210,11 @@ export const manageService = {
   /** Replace our team's phones (#1077). A phone that can't be one → 400 bad_phone. */
   setWhatsAppTeam: (phones: string[]) =>
     request<WhatsAppTeam>('/whatsapp/team', { method: 'PUT', body: JSON.stringify({ phones }) }),
+
+  /** The templates a number sends when the customer hasn't written for over a day (#1094) — the whole list. */
+  setWhatsAppTemplates: (phoneNumberId: string, templates: { name: string; language: string }[]) =>
+    request<WhatsAppTemplateChoice>(`/whatsapp/numbers/${encodeURIComponent(phoneNumberId)}/templates`,
+      { method: 'PUT', body: JSON.stringify({ templates }) }),
 
   /** Back to the default reply (no agent). Same 409 as connect. */
   disconnectWhatsAppNumber: (phoneNumberId: string, confirm = false) =>
