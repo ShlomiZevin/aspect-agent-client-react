@@ -4,6 +4,8 @@
  * recorded) goes to Ido's conversation with Libi and her answer is shown under it. To a recorded
  * message she also answers aloud: the server transcribes it, and her answer arrives as pieces of
  * audio while she is still writing (libiVoice below plays them in order and lights her up).
+ * On entry a big play sits over her portrait (#1089): pressed, Libi opens the conversation — the welcome
+ * agent speaks first (POST /api/voice/opening), written and aloud; later visits replay that saved opening.
  * Any answer (typed or spoken) can be played again with the small play button: the server speaks
  * the SAVED answer by its id (POST /api/voice/speak), never text from the page.
  * With ?face=heygen (heygen.js) her face is live: HeyGen LiveAvatar lip-syncs the same answers, and her voice
@@ -406,7 +408,10 @@ async function startRecording(){
   }
 }
 input.addEventListener('input',()=>toMode('text'));
+// Once he writes or records himself, the big play's moment has passed: it goes (it would replace his exchange).
+const skipOpening=()=>{const s=byId('start');if(s&&!s.hidden)s.hidden=true};
 mic.addEventListener('click',()=>{
+  skipOpening();
   if(mode==='recording')finishRecording();
   else if(mode==='text'){if(face())face().wake();startRecording()}
 });
@@ -417,6 +422,7 @@ wa.addEventListener('click',()=>{if(['waiting','recording'].includes(mode))reset
 form.addEventListener('submit',event=>{
   event.preventDefault();
   if(send.disabled)return;
+  skipOpening();
   clearPreview();
   let message;
   if(mode==='review' && pendingUrl){
@@ -465,6 +471,14 @@ function typing(){
 // A typed message goes as JSON; a recorded one as the recording itself: the server transcribes it,
 // answers in writing as for typed text, and also SPEAKS the answer (audio events, in order).
 async function chatRequest(message,signal){
+  // The big play: the agent opens the conversation (the first time it speaks first; later, its saved opening again).
+  if(message.opening){
+    const ticket=face()?await face().ready(6000):null;
+    return fetch(API+'/api/voice/opening',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({page:PAGE,visitorId:visitor,...(ticket?{face:ticket}:{})}),signal
+    });
+  }
   if(message.audio){
     const blob=message.audio;
     const ext=/mp4|m4a/.test(blob.type)?'m4a':/ogg/.test(blob.type)?'ogg':'webm';
@@ -542,8 +556,26 @@ if(playBtn)playBtn.addEventListener('click',()=>{
   if(libiVoice.busy()||playing)stopPlaying();
   else playAnswer();
 });
-// Is there a voice on this page? (no voice → no play button)
-fetch(API+'/api/voice/pages/'+PAGE).then(r=>r.ok?r.json():{}).then(j=>{speechOn=!!(j&&j.speech);refreshPlay()}).catch(()=>{});
+// The big play on entry (#1089): pressed, Libi opens the conversation, written and aloud (through her live
+// face on ?face=heygen). Shown once the page's chat answers; it goes away when pressed, and comes back only
+// if the opening could not be had (so he can try again).
+const startBtn=byId('start');
+async function startOpening(){
+  if(!startBtn||startBtn.hidden)return;
+  startBtn.hidden=true;
+  libiVoice.unlock(); // inside the click: browsers let sound start only from a gesture
+  if(face()){face().wake();face().unlock()}
+  clearPreview();
+  statusLine.textContent='';
+  await answerTo({opening:true});
+  if(!answerId&&!answering)startBtn.hidden=false;
+}
+if(startBtn)startBtn.addEventListener('click',startOpening);
+// Is there a chat and a voice on this page? (no voice → no small play button; no chat → no big play)
+fetch(API+'/api/voice/pages/'+PAGE).then(r=>r.ok?r.json():{}).then(j=>{
+  speechOn=!!(j&&j.speech);refreshPlay();
+  if(startBtn&&j&&j.chat){startBtn.setAttribute('aria-label',startBtn.textContent.trim());startBtn.hidden=false}
+}).catch(()=>{});
 
 async function answerTo(message){
   const n=++turn, ctrl=new AbortController();

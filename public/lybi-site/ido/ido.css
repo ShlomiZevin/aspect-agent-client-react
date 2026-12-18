@@ -223,3 +223,22 @@ audio{display:block;height:38px;min-width:0;border-radius:24px;max-width:100%}
 /* ---- The live face (?face=heygen, heygen.js): the avatar's video over her photo, in the photo's box and fade ---- */
 .portrait video.live-face{position:absolute;object-fit:cover;opacity:0;transition:opacity .6s ease;pointer-events:none;background:transparent}
 .portrait video.live-face.on{opacity:1}
+
+/* ---- The big play on entry (#1089): over her portrait; pressed, Libi opens the conversation. Absolute in the
+   stage, so nothing moves when it appears or goes. ---- */
+.start{position:absolute;left:50%;bottom:clamp(.4rem,4%,2rem);z-index:3;transform:translateX(-50%);pointer-events:auto;
+  display:flex;flex-direction:column;align-items:center;gap:.7rem;padding:0;border:0;background:none;color:#fff;font:inherit;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:opacity .45s ease,transform .45s ease}
+.start[hidden]{display:flex;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .45s ease,transform .45s ease,visibility 0s .45s}
+.start-disc{position:relative;display:grid;place-items:center;width:clamp(4.6rem,9.5svh,6rem);height:clamp(4.6rem,9.5svh,6rem);border-radius:50%;
+  background:linear-gradient(145deg,#9a5cff,#6635d5);box-shadow:0 0 0 1px #dcc4ff8c,0 0 34px #a467ffb3,0 10px 34px #0e031a80;transition:transform .2s,box-shadow .2s}
+.start-disc:before{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px solid #c9a8ff99;animation:ido-start 2.4s ease-out infinite}
+.start-disc svg{width:44%;height:44%;fill:currentColor;margin-inline-start:7%}
+.start-label{font-size:clamp(1rem,2.1svh,1.15rem);font-weight:600;color:#f3ebff;padding:.35rem .95rem;border-radius:5rem;
+  background:#1d1530cc;box-shadow:inset 0 0 0 1px #b897f55c;text-shadow:0 1px 8px #0e031a}
+.start:hover .start-disc{box-shadow:0 0 0 1px #e6d6ffb3,0 0 46px #b98aff,0 10px 34px #0e031a80}
+.start:active .start-disc{transform:scale(.95)}
+.start:focus-visible{outline:none}
+.start:focus-visible .start-disc{box-shadow:0 0 0 3px #f1e7ff,0 0 46px #b98aff}
+@keyframes ido-start{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+@media(prefers-reduced-motion:reduce){.start-disc:before{animation:none;opacity:.6}}

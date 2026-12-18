@@ -113,8 +113,11 @@
   function stopSession(t, beacon) {
     if (!t) return;
     const body = JSON.stringify({ page: PAGE, visitorId: visitor, face: t });
-    if (beacon && navigator.sendBeacon && navigator.sendBeacon(API + '/api/voice/face/stop', new Blob([body], { type: 'text/plain' }))) return;
-    fetch(API + '/api/voice/face/stop', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+    // Leaving the page: a beacon AND a keepalive request. A beacon alone was sometimes dropped on a reload
+    // (the session then ran on until LiveAvatar's idle timeout); a second stop is harmless (ok:false).
+    if (beacon && navigator.sendBeacon) { try { navigator.sendBeacon(API + '/api/voice/face/stop', new Blob([body], { type: 'text/plain' })); } catch { /* the request below still goes */ } }
+    // text/plain: a simple request across origins (no preflight), which a page being left can still send.
+    fetch(API + '/api/voice/face/stop', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body, keepalive: true }).catch(() => {});
   }
 
   function end(stop, beacon = false) {
