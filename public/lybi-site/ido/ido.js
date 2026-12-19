@@ -408,6 +408,8 @@ async function startRecording(){
   }
 }
 input.addEventListener('input',()=>toMode('text'));
+// About to write to her: have her face ready for the answer (it may have gone back to the photo while he read).
+input.addEventListener('focus',()=>{if(face())face().wake()});
 // Once he writes or records himself, the big play's moment has passed: it goes (it would replace his exchange).
 const skipOpening=()=>{const s=byId('start');if(s&&!s.hidden)s.hidden=true};
 mic.addEventListener('click',()=>{
@@ -472,8 +474,10 @@ function typing(){
 // answers in writing as for typed text, and also SPEAKS the answer (audio events, in order).
 async function chatRequest(message,signal){
   // The big play: the agent opens the conversation (the first time it speaks first; later, its saved opening again).
+  // The face was started with the page; a cold server can take ~10 s to start one, so the opening waits for it
+  // (an opening sent without it is spoken by the page while the face stands still).
   if(message.opening){
-    const ticket=face()?await face().ready(6000):null;
+    const ticket=face()?await face().ready(20000):null;
     return fetch(API+'/api/voice/opening',{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({page:PAGE,visitorId:visitor,...(ticket?{face:ticket}:{})}),signal
@@ -485,7 +489,7 @@ async function chatRequest(message,signal){
     const fd=new FormData();
     fd.append('page',PAGE);fd.append('visitorId',visitor);fd.append('audio',blob,'ido-voice.'+ext);
     // With a live face, her spoken answer goes to the face (its ticket); no face → the audio comes here.
-    const ticket=face()?await face().ready(4500):null;
+    const ticket=face()?await face().ready(12000):null;
     if(ticket)fd.append('face',ticket);
     return fetch(API+'/api/voice/chat',{method:'POST',body:fd,signal});
   }
@@ -530,7 +534,7 @@ async function playAnswer(){
   refreshSend();
   let got=0;
   try{
-    const ticket=face()?await face().ready(6000):null;
+    const ticket=face()?await face().ready(12000):null;
     if(playing!==ctrl)return;
     const res=await fetch(API+'/api/voice/speak',{
       method:'POST',headers:{'Content-Type':'application/json'},
@@ -581,6 +585,7 @@ async function answerTo(message){
   const n=++turn, ctrl=new AbortController();
   aborter=ctrl;answering=true;hushed=false;answerId=null;refreshSend();
   answer.hidden=false;answerText.replaceChildren(typing());
+  stageEl.classList.add('waiting'); // her light breathes until she speaks (a first answer can take a while)
   let got='';
   try{
     const res=await chatRequest(message,ctrl.signal);
@@ -615,7 +620,7 @@ async function answerTo(message){
       'לא הצלחתי להבין את ההקלטה. אפשר לנסות שוב או לכתוב הודעה.':
       'משהו השתבש. אפשר לנסות שוב או לעבור לוואטסאפ.';
   }finally{
-    if(n===turn){libiVoice.close();answering=false;aborter=null;refreshSend()}
+    if(n===turn){libiVoice.close();answering=false;aborter=null;stageEl.classList.remove('waiting');refreshSend()}
   }
 }
 

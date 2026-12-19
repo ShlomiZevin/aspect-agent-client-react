@@ -210,6 +210,10 @@ audio{display:block;height:38px;min-width:0;border-radius:24px;max-width:100%}
 .portrait:before{transition:transform .12s linear,filter .12s linear}
 .stage.speaking .portrait:before{transform:scale(calc(1 + var(--voice,0) * .1));filter:brightness(calc(1.15 + var(--voice,0) * .9)) saturate(calc(1 + var(--voice,0) * .4))}
 @media(prefers-reduced-motion:reduce){.stage.speaking .portrait:before{transform:none;filter:brightness(1.3)}}
+/* Waiting for her answer (the first one can take ~10-20 s): the light breathes, so the page is visibly alive. */
+@keyframes ido-wait{0%,100%{opacity:.55;transform:scale(.97)}50%{opacity:1;transform:scale(1.04)}}
+.stage.waiting:not(.speaking) .portrait:before{animation:ido-wait 1.8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.stage.waiting:not(.speaking) .portrait:before{animation:ido-glow 2.4s ease-in-out infinite}}
 
 /* ---- Live version: with Reduce Motion on (a phone setting, also turned on by some battery savers) the filaments
    stand still, so the page would look frozen. Nothing moves then, but the light still breathes, slowly. ---- */
