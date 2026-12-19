@@ -56,6 +56,7 @@
       <div class="portrait">
         <video id="libi" src="/lybi-site/ido/video/libi-1.mp4" poster="/lybi-site/ido/video/libi-1.webp" width="720" height="964" playsinline preload="auto" aria-label="ליבי, הסוכנת האישית של עידו"></video>
       </div>
+      <p class="waiting-note" id="waiting" hidden>ליבי מחכה שתרשום לה</p>
       <canvas id="filaments" aria-hidden="true"></canvas>
       <button type="button" class="start" id="start">
         <span class="start-disc" aria-hidden="true">
@@ -64,7 +65,7 @@
         <span class="start-label">לחץ כדי לשמוע את ליבי</span>
       </button>
     </div>
-    <section class="conversation" aria-labelledby="prompt">
+    <section class="conversation" id="conversation" aria-labelledby="prompt">
       <p id="prompt">אתה יכול לכתוב לי כאן.</p>
       <section class="sent" id="sent" hidden aria-label="ההודעה שלך" aria-live="polite">
         <div>

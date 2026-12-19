@@ -259,3 +259,8 @@ audio{display:block;height:38px;min-width:0;border-radius:24px;max-width:100%}
 }
 .whatsapp[data-closed]{visibility:hidden}
 .wa-row{justify-content:center}
+
+/* ---- #1099: between the videos, her note stands in the video's place (centred in the stage) ---- */
+.waiting-note{position:absolute;inset:0;z-index:2;margin:0;display:grid;place-items:center;padding:0 var(--gutter);text-align:center;
+  line-height:1.35;font-size:clamp(1.25rem,2.64svh,1.58rem);color:var(--canvas);text-wrap:balance}
+@media(max-width:660px){.waiting-note{font-size:clamp(1.02rem,4.76vw,1.28rem);letter-spacing:-.01em}}

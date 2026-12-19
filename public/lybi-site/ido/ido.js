@@ -4,7 +4,8 @@
  * - Ido can write to her in the box; each message he sends is emailed to Hila and Noa
  *   (POST /api/voice/note — the addresses live in the server's VOICE_PAGES, never here);
  * - when video 1 ends: no typing within 5 s → video 2 plays by itself; if he is typing, video 2 plays when he sends;
- * - the WhatsApp button exists only from video 2 on.
+ * - between the videos (the pause), "Libi is waiting" replaces the video; it goes when video 2 starts (#1099);
+ * - from video 2 on: only the WhatsApp button — the write box and the "or" divider are removed (#1099).
  * The live face / voice code (heygen.js, face.js, /api/voice/chat…) is not used by this page. */
 
 // Lybi's WhatsApp number, digits only, with the country code.
@@ -122,7 +123,7 @@ document.addEventListener('visibilitychange',motion);
 motion();
 
 // ---- The videos ----
-const video = byId('libi'), startBtn = byId('start');
+const video = byId('libi'), startBtn = byId('start'), waitingNote = byId('waiting');
 let part = 0;           // 0: not started, 1: video 1, 2: video 2
 let typing = false, wait = 0, firstEnded = false;
 function play() {
@@ -138,19 +139,23 @@ startBtn.addEventListener('click', () => {
 video.addEventListener('ended', () => {
   if (part !== 1 || firstEnded) return;
   firstEnded = true;
+  video.style.visibility = 'hidden'; waitingNote.hidden = false; // the pause: her note in the video's place
   typing = !!input.value.trim();
   if (!typing) wait = setTimeout(() => { if (!typing) secondVideo(); }, TYPING_WAIT_MS);
 });
 function secondVideo() {
   if (part === 2) return;
   part = 2; clearTimeout(wait);
+  waitingNote.hidden = true; video.style.visibility = '';
   video.poster = VIDEO_2.poster; video.src = VIDEO_2.src;
   play();
   openWhatsapp();
+  byId('conversation').hidden = true; // from video 2: no writing to her
+  waDivider.hidden = true;
 }
 
 // ---- WhatsApp: no link until video 2 ----
-const wa = byId('whatsapp'), waSection = document.querySelector('.whatsapp');
+const wa = byId('whatsapp'), waSection = document.querySelector('.whatsapp'), waDivider = waSection.querySelector('.divider');
 function openWhatsapp() {
   wa.href = whatsappURL(LYBI_WHATSAPP);
   waSection.removeAttribute('data-closed');
