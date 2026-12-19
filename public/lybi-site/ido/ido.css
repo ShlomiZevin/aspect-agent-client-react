@@ -246,3 +246,16 @@ audio{display:block;height:38px;min-width:0;border-radius:24px;max-width:100%}
 .start:focus-visible .start-disc{box-shadow:0 0 0 3px #f1e7ff,0 0 46px #b98aff}
 @keyframes ido-start{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.35);opacity:0}}
 @media(prefers-reduced-motion:reduce){.start-disc:before{animation:none;opacity:.6}}
+
+/* ---- #1097: Libi's videos in her portrait's place (same box and fade), and WhatsApp only from video 2 ---- */
+.portrait video{
+  flex:none;display:block;position:relative;height:124%;width:auto;top:-4.2%;aspect-ratio:720/964;object-fit:cover;background:transparent;
+  mask-image:linear-gradient(to bottom,transparent 2.7%,#000 10.7%,#000 61%,#000b 72%,transparent 84%),linear-gradient(to right,transparent 0%,#000 18%,#000 82%,transparent 100%);
+  mask-composite:intersect;
+  -webkit-mask-composite:source-in
+}
+@media(max-width:660px){
+  .portrait video{mask-image:linear-gradient(to bottom,transparent 2%,#000 11%,#000 60%,#000b 73%,transparent 84%),linear-gradient(to right,transparent 0%,#000 18%,#000 82%,transparent 100%)}
+}
+.whatsapp[data-closed]{visibility:hidden}
+.wa-row{justify-content:center}
