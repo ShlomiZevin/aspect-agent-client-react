@@ -150,8 +150,9 @@ function secondVideo() {
   video.poster = VIDEO_2.poster; video.src = VIDEO_2.src;
   play();
   openWhatsapp();
-  byId('conversation').hidden = true; // from video 2: no writing to her
-  waDivider.hidden = true;
+  // from video 2: no writing to her. Hidden in place, so nothing on the page moves.
+  input.blur(); byId('conversation').style.visibility = 'hidden';
+  waDivider.style.visibility = 'hidden';
 }
 
 // ---- WhatsApp: no link until video 2 ----
@@ -179,13 +180,14 @@ form.addEventListener('submit', event => {
   event.preventDefault();
   const text = input.value.trim();
   if (!text) return;
-  content.textContent = text; sent.hidden = false;
+  const last = part === 1 && firstEnded; // this send starts video 2, and the box goes with it
+  if (!last) { content.textContent = text; sent.hidden = false; }
   input.value = ''; refreshSend();
   fetch(API + '/api/voice/note', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ page: PAGE, visitorId: visitor, text }), keepalive: true,
   }).catch(() => {});
-  if (part === 1 && firstEnded) secondVideo();
+  if (last) secondVideo();
 });
 byId('clear').addEventListener('click', () => { sent.hidden = true; content.replaceChildren(); input.focus(); });
 refreshSend();
