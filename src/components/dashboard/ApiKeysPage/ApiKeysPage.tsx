@@ -43,10 +43,12 @@ const KEY_LABELS: Record<string, string> = {
   realestate_openai_api_key: 'Real Estate — OpenAI (Talking)',
   bigud_anthropic_api_key: 'Bigud — Anthropic (Thinking)',
   bigud_openai_api_key: 'Bigud — OpenAI (Talking)',
+  idan2000_anthropic_api_key: 'Idan 2000 — Anthropic (Thinking)',
+  idan2000_openai_api_key: 'Idan 2000 — OpenAI (Talking)',
 };
 
 // Must match PER_CUSTOMER_SCOPES in the server's provider-config.service.js.
-const PER_CUSTOMER_SCOPES = ['zolstock', 'superhist', 'thestock', 'hypertoy', 'tevanaot', 'zer4u', 'realestate', 'bigud'];
+const PER_CUSTOMER_SCOPES = ['zolstock', 'superhist', 'thestock', 'hypertoy', 'tevanaot', 'zer4u', 'realestate', 'bigud', 'idan2000'];
 
 const KEY_GROUPS = [
   { label: 'OpenAI', keys: ['openai_api_key', 'openai_admin_api_key', 'openai_org_id', 'openai_project_id'] },

@@ -39,6 +39,7 @@ export { AgentChatWidgetPage } from './AgentChatWidgetPage';
 export { ZolStockPage } from './ZolStockPage';
 export { SuperHistPage } from './SuperHistPage';
 export { BigudPage } from './BigudPage';
+export { Idan2000Page } from './Idan2000Page';
 export { TevaNaotPage } from './TevaNaotPage';
 export { RealEstateLayout } from './realestate/RealEstateLayout';
 export { RealEstateBoardPage } from './realestate/RealEstateBoardPage';

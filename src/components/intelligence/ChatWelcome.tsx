@@ -37,6 +37,7 @@ import styles from './ChatWelcome.module.css';
 // The simple chat's per-agent colours (.theme-<slug>), worn by the welcome below.
 import '../../styles/themes/aspect-theme.css';
 import '../../styles/themes/bigud-theme.css';
+import '../../styles/themes/idan2000-theme.css';
 import '../../styles/themes/hypertoy-theme.css';
 import '../../styles/themes/newdeli-theme.css';
 import '../../styles/themes/realestate-theme.css';
