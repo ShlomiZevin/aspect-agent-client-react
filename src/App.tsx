@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router-dom';
 import { PageLoader } from './components/common/PageLoader';
 import { lazy, Suspense } from 'react';
-import { AspectManagementConceptPage, AboutShlomiPage, AgentChatPage, AgentLoginPage, AICompliancePage, AspectArchDiagramPage, AspectAgentsHomePage, AspectAllAgentsPage, ArchitecturePage, AspectBattleCardPage, AspectMarketingSalesPage, AspectPage, AspectLandingPage, AspectPlatformLandingPage, AspectPlatformSalesPage, BankingOnboarderPage, BankingOnboarderV2Page, BylinePage, ChainArchitecturePage, CompassPage, CrewBuilderMockupPage, DemoPage, ForemanPage, FreedaPage, FreedaNextPage, FreedaLegacyFlowPage, HomePage, HowWeBuildPage, InfrastructurePage, EnterpriseReadinessPage, LybiArchitecturePage, LybiTechnologyPage, LybiBankingDeckPage, LybiDecisionResearchPage, IPDisclosurePage, KBvsTriggeredPage, KostaHandoffPage, LLMGuidePage, LybiBrainPage, LybiKnowledgePage, LybiCostPage, LybiInstallPage, LybiSupportPage, LybiBankJerusalemEstimatePage, StaticPageRedirect, KBPage, DashboardPage, NotFoundPage, OneZeroPage, OneZeroDashboardPage, OneZeroLandingPage, PitchDeckPage, TeamPlanPage, ZolstockPurchasingSpecPage, ZolstockPurchasingClientPage, SuperAdminUsersPage, TaskBoardPage, TechBacklogPage, TiktokPage, Zer4UPage, NewDeliPage, TheStockPage, HyperToyPage, AgentChatWidgetPage, ZolStockPage, SuperHistPage, BigudPage, Idan2000Page, TevaNaotPage, RealEstateLayout, RealEstateBoardPage, RealEstateBriefPage, RealEstateReportsPage, RealEstateMarketPage, WeAreYourAIPage, WeAreYourAIVisualPage } from './pages';
+import { AspectManagementConceptPage, AboutShlomiPage, AgentChatPage, AgentLoginPage, AICompliancePage, AspectArchDiagramPage, AspectAgentsHomePage, AspectAllAgentsPage, ArchitecturePage, AspectBattleCardPage, AspectMarketingSalesPage, AspectPage, AspectLandingPage, AspectPlatformLandingPage, AspectPlatformSalesPage, BankingOnboarderPage, BankingOnboarderV2Page, BylinePage, ChainArchitecturePage, CompassPage, CrewBuilderMockupPage, DemoPage, ForemanPage, FreedaPage, FreedaNextPage, FreedaLegacyFlowPage, HomePage, HowWeBuildPage, InfrastructurePage, EnterpriseReadinessPage, LybiArchitecturePage, LybiTechnologyPage, LybiBankingDeckPage, LybiDecisionResearchPage, IPDisclosurePage, KBvsTriggeredPage, KostaHandoffPage, LLMGuidePage, LybiBrainPage, LybiKnowledgePage, LybiCostPage, LybiInstallPage, LybiSupportPage, LybiBankJerusalemEstimatePage, StaticPageRedirect, KBPage, DashboardPage, NotFoundPage, OneZeroPage, OneZeroDashboardPage, OneZeroLandingPage, PitchDeckPage, TeamPlanPage, ZolstockPurchasingSpecPage, ZolstockPurchasingClientPage, SuperAdminUsersPage, TaskBoardPage, TechBacklogPage, TiktokPage, AgentChatWidgetPage, RealEstateLayout, RealEstateBoardPage, RealEstateBriefPage, RealEstateReportsPage, RealEstateMarketPage, WeAreYourAIPage, WeAreYourAIVisualPage } from './pages';
 
 // Builder lives in its own subtree — lazy so end-user routes don't pay for it.
 const BuilderPage = lazy(() => import('./pages/BuilderPage').then(m => ({ default: m.BuilderPage })));
@@ -49,6 +49,9 @@ function ManageLegacyRedirect() {
 }
 
 const ZER4U_MAINTENANCE = false;
+
+// Aspect data agents: Intelligence is the only product, so their chat-only routes redirect to it.
+const INTELLIGENCE_ONLY_SLUGS = ['zer4u', 'newdeli', 'thestock', 'hypertoy', 'zolstock', 'superhist', 'bigud', 'idan2000', 'tevanaot'];
 
 function Zer4UMaintenancePage() {
   return (
@@ -364,29 +367,17 @@ function AppContent() {
         <Route path="/compass/conversations/:conversationId" element={<CompassPage />} />
         <Route path="/tiktok" element={<TiktokPage />} />
         <Route path="/tiktok/conversations/:conversationId" element={<TiktokPage />} />
-        <Route path="/zer4u" element={ZER4U_MAINTENANCE ? <Zer4UMaintenancePage /> : <Zer4UPage />} />
-        <Route path="/zer4u/conversations/:conversationId" element={ZER4U_MAINTENANCE ? <Zer4UMaintenancePage /> : <Zer4UPage />} />
-        <Route path="/newdeli" element={<NewDeliPage />} />
-        <Route path="/newdeli/conversations/:conversationId" element={<NewDeliPage />} />
-        <Route path="/thestock" element={<TheStockPage />} />
-        <Route path="/thestock/conversations/:conversationId" element={<TheStockPage />} />
-        <Route path="/hypertoy" element={<HyperToyPage />} />
-        <Route path="/hypertoy/conversations/:conversationId" element={<HyperToyPage />} />
+        {/* One product: Intelligence. The standalone chat page of every Aspect data agent
+            (and its old /conversations links) now lands on that agent's Intelligence. */}
+        {INTELLIGENCE_ONLY_SLUGS.flatMap(slug => [
+          <Route key={slug} path={`/${slug}`} element={slug === 'zer4u' && ZER4U_MAINTENANCE ? <Zer4UMaintenancePage /> : <Navigate to={`/${slug}/intelligence`} replace />} />,
+          <Route key={slug + '-conv'} path={`/${slug}/conversations/:conversationId`} element={slug === 'zer4u' && ZER4U_MAINTENANCE ? <Zer4UMaintenancePage /> : <Navigate to={`/${slug}/intelligence`} replace />} />,
+        ])}
         {/* Compact chat for the Aspect Intelligence floating widget iframe — same
             conversation/history as the agent's own full page, no header/sidebar
             chrome. Generic over :agent so any dataset's Intelligence chat can use it. */}
         <Route path="/:agent/chat-widget" element={<AgentChatWidgetPage />} />
         <Route path="/:agent/chat-widget/conversations/:conversationId" element={<AgentChatWidgetPage />} />
-        <Route path="/zolstock" element={<ZolStockPage />} />
-        <Route path="/zolstock/conversations/:conversationId" element={<ZolStockPage />} />
-        <Route path="/superhist" element={<SuperHistPage />} />
-        <Route path="/superhist/conversations/:conversationId" element={<SuperHistPage />} />
-        <Route path="/bigud" element={<BigudPage />} />
-        <Route path="/bigud/conversations/:conversationId" element={<BigudPage />} />
-        <Route path="/idan2000" element={<Idan2000Page />} />
-        <Route path="/idan2000/conversations/:conversationId" element={<Idan2000Page />} />
-        <Route path="/tevanaot" element={<TevaNaotPage />} />
-        <Route path="/tevanaot/conversations/:conversationId" element={<TevaNaotPage />} />
         {/* Real-estate developer demo: the brief and the live board, the chat as a modal over both. */}
         <Route path="/aspect/realestate" element={<RealEstateLayout />}>
           <Route index element={<RealEstateBriefPage />} />
