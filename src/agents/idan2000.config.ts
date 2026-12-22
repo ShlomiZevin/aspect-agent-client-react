@@ -10,7 +10,7 @@ const BASE_URL = import.meta.env.VITE_API_URL || 'https://aspect-agent-server-10
  * so there is no category question.
  */
 export const idan2000Config: AgentConfig = {
-  agentName: 'Idan2000',
+  agentName: 'Idan 2000',
   displayName: 'Idan 2000 Intelligence',
   storagePrefix: 'idan2000_',
   baseURL: BASE_URL,
