@@ -6,11 +6,12 @@ import { api } from '../api';
 import { useAuth, type Permission } from '../auth';
 import { Assistant } from './Assistant';
 
-const NAV: (['sec', string] | [string, string, Permission | null])[] = [
+// A permission, or a list of them (any one is enough).
+const NAV: (['sec', string] | [string, string, Permission | Permission[] | null])[] = [
   ['sec', 'ניהול'], ['/cockpit', 'דשבורד הנהלה', 'ops.read.all'], ['/my', 'הפורטל שלי', null], ['/my-ai', 'ה-AI שלי', 'ai'],
   ['sec', 'תפעול'], ['/customers', 'לקוחות', null], ['/projects', 'פרויקטים', null], ['/tasks', 'משימות', null], ['/time', 'דיווח שעות', 'report'], ['/report', 'מסך דיווח מהיר', 'report'], ['/people', 'עובדים ומשאבים', 'people.read'], ['/profit', 'רווחיות', 'finance.read'],
-  ['sec', 'מכירות וצמיחה'], ['/leads', 'לידים', 'sales'], ['/pipeline', 'צבר הזדמנויות', 'sales'], ['/quotes', 'הצעות מחיר', 'sales'],
-  ['sec', 'מערכת'], ['/admin', 'הרשאות ומשתמשים', 'admin'], ['/audit', 'יומן פעולות', 'audit.read'],
+  ['sec', 'מכירות וצמיחה'], ['/leads', 'לידים', 'sales'], ['/pipeline', 'צבר הזדמנויות', 'sales'], ['/quotes', 'הצעות מחיר', ['sales', 'finance.read']],
+  ['sec', 'מערכת'], ['/admin', 'הרשאות ומשתמשים', 'admin'], ['/settings', 'הגדרות', 'admin'], ['/audit', 'יומן פעולות', 'audit.read'],
 ];
 
 export function Shell() {
@@ -26,7 +27,7 @@ export function Shell() {
   let sec: string | null = null;
   for (const n of NAV) {
     if (n[0] === 'sec') { sec = n[1]; continue; }
-    const [to, label, perm] = n as [string, string, Permission | null]; if (perm && !can(perm)) continue;
+    const [to, label, perm] = n as [string, string, Permission | Permission[] | null]; if (perm && !(Array.isArray(perm) ? perm.some(can) : can(perm))) continue;
     items.push({ to, label, head: sec }); sec = null;
   }
   return <div className="shell">
