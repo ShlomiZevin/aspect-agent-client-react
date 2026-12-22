@@ -15,13 +15,13 @@ export function Admin() {
   const perms = useApi<any>('/admin/permissions'); const users = useApi<any[]>('/admin/users');
   if (perms.isLoading || users.isLoading) return <Loading />; if (perms.error) return <ErrorBox error={perms.error} />;
   return <><div className="row"><div><h1>הרשאות ומשתמשים</h1><p className="sub">שינוי נכנס לתוקף מיידית ונרשם ביומן הפעולות</p></div><span className="sp" /><button className="btn pri" onClick={() => setAdding(true)}>+ עובד חדש</button></div>
-    {adding && <NewPerson onClose={() => setAdding(false)} />}
+    {adding && <EmployeeModal row={{}} all={users.data!} onClose={() => setAdding(false)} />}
     <div className="tabs"><button className={tab === 'users' ? 'on' : ''} onClick={() => setTab('users')}>משתמשים</button><button className={tab === 'roles' ? 'on' : ''} onClick={() => setTab('roles')}>הרשאות לפי תפקיד</button><button className={tab === 'partners' ? 'on' : ''} onClick={() => setTab('partners')}>שותפים</button></div>
     {tab === 'users' ? <Users rows={users.data!} catalogue={perms.data.catalogue} /> : tab === 'roles' ? <Roles data={perms.data} /> : <Partners />}</>;
 }
 
 function Users({ rows, catalogue }: { rows: any[]; catalogue: { key: string; label: string }[] }) {
-  const { me } = useAuth(); const [edit, setEdit] = useState<any>(null); const [create, setCreate] = useState<any>(null); const [reset, setReset] = useState<any>(null);
+  const { me } = useAuth(); const [edit, setEdit] = useState<any>(null); const [create, setCreate] = useState<any>(null); const [reset, setReset] = useState<any>(null); const [emp, setEmp] = useState<any>(null);
   const patch = useAction(({ id, body }: { id: string; body: unknown }) => api(`/admin/users/${id}`, { method: 'PATCH', body }));
   const label = (k: string) => SHORT[k] ?? catalogue.find(c => c.key === k)?.label ?? k;
   return <><div className="card scroll"><table className="stack"><thead><tr><th>עובד</th><th>התחברות</th><th>תפקיד</th><th>הרשאות בפועל</th><th>גישה</th><th /></tr></thead><tbody>
@@ -30,11 +30,12 @@ function Users({ rows, catalogue }: { rows: any[]; catalogue: { key: string; lab
       <td>{r.user && <select value={r.user.systemRole} onChange={e => patch.mutate({ id: r.user.id, body: { systemRole: e.target.value } })}>{Object.entries(ROLE_HE).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>}</td>
       <td>{r.user?.effective.map((p: string) => <span key={p} className={`tag ${r.user.extraPermissions.includes(p) ? 'b' : ''}`}>{label(p)}</span>)}{r.user?.deniedPermissions.length ? <div className="note bad">נחסם: {r.user.deniedPermissions.map(label).join(', ')}</div> : null}</td>
       <td>{r.user && (r.user.active ? <Tag s="פעיל" cls="g" /> : <Tag s="מושבת" cls="r" />)}</td>
-      <td style={{ whiteSpace: 'nowrap' }}>{r.user && <><button className="btn sm" onClick={() => setEdit(r)}>התאמה אישית</button> <button className="btn sm" onClick={() => setReset(r)}>סיסמה חדשה</button> {r.user.id !== me?.userId && <button className={`btn sm ${r.user.active ? 'danger' : ''}`} onClick={() => patch.mutate({ id: r.user.id, body: { active: !r.user.active } })}>{r.user.active ? 'השבתה' : 'הפעלה'}</button>}</>}</td></tr>)}
+      <td style={{ whiteSpace: 'nowrap' }}><button className="btn sm" onClick={() => setEmp(r)}>עריכה</button> {r.user && <><button className="btn sm" onClick={() => setEdit(r)}>התאמה אישית</button> <button className="btn sm" onClick={() => setReset(r)}>סיסמה חדשה</button> {r.user.id !== me?.userId && <button className={`btn sm ${r.user.active ? 'danger' : ''}`} onClick={() => patch.mutate({ id: r.user.id, body: { active: !r.user.active } })}>{r.user.active ? 'השבתה' : 'הפעלה'}</button>}</>}</td></tr>)}
   </tbody></table></div><p className="note">רוצה להסיר עובד? לוחצים "השבתה" בשורה שלו. הוא לא יוכל להתחבר, והשעות והמשימות שלו נשמרות. תגית כחולה: הרשאה שנוספה אישית. כל משתמש מתחבר עם האימייל שלו וסיסמה.</p>
     {edit && <Override row={edit} catalogue={catalogue} onClose={() => setEdit(null)} />}
     {create && <CreateUser v={create} onClose={() => setCreate(null)} />}
-    {reset && <ResetPassword row={reset} onClose={() => setReset(null)} />}</>;
+    {reset && <ResetPassword row={reset} onClose={() => setReset(null)} />}
+    {emp && <EmployeeModal row={emp} all={rows} onClose={() => setEmp(null)} />}</>;
 }
 
 function Override({ row, catalogue, onClose }: { row: any; catalogue: { key: string; label: string }[]; onClose: () => void }) {
@@ -77,19 +78,37 @@ function CreateUser({ v: v0, onClose }: { v: any; onClose: () => void }) {
       <PasswordChoice own={own} setOwn={setOwn} value={pw} setValue={setPw} /></div></Modal>;
 }
 
-/* Aspect: a new employee in one step — name, role, email → the person, their user and a simple login
-   (POST /admin/people). His code had no way to add a person to an empty tool. */
-function NewPerson({ onClose }: { onClose: () => void }) {
-  const [v, setV] = useState({ name: '', title: '', email: '', systemRole: 'emp' }); const [own, setOwn] = useState(false); const [pw, setPw] = useState(''); const [done, setDone] = useState<any>(null);
-  const save = useAction(() => api('/admin/people', { method: 'POST', body: { name: v.name, title: v.title || null, email: v.email, systemRole: v.systemRole, ...(own ? { password: pw } : {}) } }));
+/* Add / edit an employee (Itzik 22.12: the full card — department, manager, hours, skills, cost).
+   Aspect: a new employee also gets their user and a simple login in the same step (POST /admin/people),
+   and the password is shown once. On edit the email stays — it is the person's sign-in. */
+function EmployeeModal({ row, all, onClose }: { row: any; all: any[]; onClose: () => void }) {
+  const { can } = useAuth(); const fin = can('finance.read'); const isNew = !row.employeeId;
+  const [v, setV] = useState<any>(isNew ? { name: '', email: '', title: '', department: '', managerId: '', hoursPerWeek: 43, fte: 100, systemRole: 'emp', skills: '' }
+    : { name: row.name, email: row.employee?.email ?? row.user?.email ?? '', title: row.title ?? '', department: row.employee?.department ?? '', managerId: row.employee?.managerId ?? '', hoursPerWeek: row.employee?.hoursPerWeek ?? 43, fte: row.employee?.fte ?? 100, systemRole: row.user?.systemRole ?? 'emp', skills: (row.employee?.skills ?? []).join(', ') });
+  const [own, setOwn] = useState(false); const [pw, setPw] = useState(''); const [done, setDone] = useState<any>(null);
+  const card = () => ({ name: v.name.trim(), title: v.title || null, department: v.department || null, managerId: v.managerId || null, hoursPerWeek: Number(v.hoursPerWeek), fte: Number(v.fte), skills: String(v.skills).split(',').map((x: string) => x.trim()).filter(Boolean),
+    ...(fin && v.costPerHour !== undefined && v.costPerHour !== '' ? { costPerHour: Number(v.costPerHour), billRate: v.billRate ? Number(v.billRate) : null } : {}) });
+  const save = useAction(() => isNew
+    ? api('/admin/people', { method: 'POST', body: { ...card(), email: v.email.trim(), systemRole: v.systemRole, ...(own ? { password: pw } : {}) } })
+    : api(`/admin/employees/${row.employeeId}`, { method: 'PATCH', body: { ...card(), ...(row.user ? { systemRole: v.systemRole } : {}) } }));
+  const inp = (k: string, type = 'text', ltr = false) => <input type={type} value={v[k] ?? ''} onChange={e => setV({ ...v, [k]: e.target.value })} dir={ltr ? 'ltr' : undefined} />;
   if (done) return <Modal title={`נוסף/ה · ${v.name}`} onClose={onClose} footer={<button className="btn" onClick={onClose}>סגירה</button>}>
     {done.login.password ? <Reveal email={done.login.email} password={done.login.password} /> : <p>להתחברות <b dir="ltr">{done.login.email}</b> כבר יש סיסמה, והיא נשארת כמו שהיא. אפשר לקבוע חדשה בכפתור "סיסמה חדשה".</p>}</Modal>;
-  return <Modal title="עובד חדש" onClose={onClose} footer={<button className="btn pri" disabled={v.name.trim().length < 2 || !v.email.includes('@') || (own && pw.length < 8) || save.isPending} onClick={() => save.mutate(undefined, { onSuccess: r => setDone(r) })}>הוספה</button>}>
-    <div className="fx"><Field label="שם"><input value={v.name} onChange={e => setV({ ...v, name: e.target.value })} /></Field>
-      <Field label="תפקיד בחברה (לא חובה)"><input value={v.title} onChange={e => setV({ ...v, title: e.target.value })} /></Field>
-      <Field label="אימייל (משמש גם כשם המשתמש להתחברות)"><input value={v.email} onChange={e => setV({ ...v, email: e.target.value })} dir="ltr" /></Field>
-      <Field label="הרשאות"><select value={v.systemRole} onChange={e => setV({ ...v, systemRole: e.target.value })}>{Object.entries(ROLE_HE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-      <PasswordChoice own={own} setOwn={setOwn} value={pw} setValue={setPw} /></div></Modal>;
+  const ok = v.name.trim().length >= 2 && (!isNew || v.email.includes('@')) && !(isNew && own && pw.length < 8) && !save.isPending;
+  return <Modal title={isNew ? 'עובד חדש' : `עריכה · ${row.name}`} onClose={onClose} footer={<button className="btn pri" disabled={!ok} onClick={() => save.mutate(undefined, { onSuccess: r => (isNew ? setDone(r) : onClose()) })}>{isNew ? 'הוספה' : 'שמירה'}</button>}>
+    <div className="fx">
+      <Field label="שם מלא *">{inp('name')}</Field>
+      <Field label="אימייל * (משמש גם כשם המשתמש להתחברות)">{isNew ? inp('email', 'email', true) : <input value={v.email} disabled dir="ltr" />}</Field>
+      <Field label="תפקיד בחברה">{inp('title')}</Field><Field label="מחלקה">{inp('department')}</Field>
+      <Field label="מנהל ישיר"><select value={v.managerId} onChange={e => setV({ ...v, managerId: e.target.value })}><option value="">—</option>{all.filter(x => x.employeeId !== row.employeeId).map(x => <option key={x.employeeId} value={x.employeeId}>{x.name}</option>)}</select></Field>
+      {(isNew || row.user) && <Field label="הרשאות"><select value={v.systemRole} onChange={e => setV({ ...v, systemRole: e.target.value })}>{Object.entries(ROLE_HE).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>}
+      <Field label="שעות עבודה בשבוע">{inp('hoursPerWeek', 'number')}</Field><Field label="היקף משרה %">{inp('fte', 'number')}</Field>
+      {fin && <><Field label="עלות שעה פנימית (₪)">{inp('costPerHour', 'number')}</Field><Field label="תעריף חיוב (₪)">{inp('billRate', 'number')}</Field></>}
+      <Field label="מיומנויות (מופרד בפסיק)" wide>{inp('skills')}</Field>
+      {isNew && <PasswordChoice own={own} setOwn={setOwn} value={pw} setValue={setPw} />}
+    </div>
+    {!isNew && <p className="note">רוצה לשנות את האימייל? מוסיפים את העובד מחדש עם המייל הנכון, ובשורה הישנה לוחצים "השבתה".</p>}
+    {fin && !isNew && <p className="note">עדכון עלות שעה נשמר מהיום והלאה. ההיסטוריה נשמרת לחישובי רווחיות קודמים.</p>}</Modal>;
 }
 
 function ResetPassword({ row, onClose }: { row: any; onClose: () => void }) {
