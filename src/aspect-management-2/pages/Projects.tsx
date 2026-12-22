@@ -36,7 +36,7 @@ export function Projects() {
     {creating && <ProjectModal p={{}} onClose={() => setCreating(false)} />}</>;
 }
 
-function Gantt({ list, onOpen }: { list: any[]; onOpen: (id: string) => void }) {
+export function Gantt({ list, onOpen }: { list: any[]; onOpen: (id: string) => void }) {
   if (!list.length) return null;
   const start = list.reduce((a, p) => (p.startDate && p.startDate < a ? p.startDate : a), list[0].startDate ?? todayIso()).slice(0, 7) + '-01';
   const end = list.reduce((a, p) => (p.endDate && p.endDate > a ? p.endDate : a), todayIso());

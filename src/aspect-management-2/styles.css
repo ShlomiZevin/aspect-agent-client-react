@@ -170,3 +170,8 @@
 .am2 .login button{width:100%;justify-content:space-between;margin-bottom:8px}
 .am2 a{color:var(--acc)}
 .am2 .side a{color:var(--ink)}
+/* Cockpit (group 4): sticky jump chips under the top bar, section headings, long lists/tables scroll inside their card */
+.am2 .jump{position:sticky;top:64px;z-index:5;background:var(--bg2);padding:6px 0;margin-bottom:0}
+.am2 .sec{font-size:22px;margin:30px 0 4px;padding-top:12px;border-top:2px solid var(--ink);scroll-margin-top:120px}
+.am2 .tall{max-height:min(440px,62vh);overflow:auto}
+.am2 .tall thead th{position:sticky;top:0;background:var(--card);z-index:1}
