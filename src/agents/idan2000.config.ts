@@ -29,12 +29,13 @@ export const idan2000Config: AgentConfig = {
   welcomeTitle: 'Welcome to Idan 2000 BI',
   welcomeMessage: 'Ask me about sales, items, stores and suppliers.',
   inputPlaceholder: 'Ask about your business...',
+  welcomeSubheading: 'שאלו אותי על מכירות, רווח, פריטים, סניפים וספקים.',
 
   quickQuestions: [
     { icon: '💰', textKey: 'quick.idan2000.revenue.text',   questionKey: 'quick.idan2000.revenue.question' },
     { icon: '🧸', textKey: 'quick.idan2000.topItems.text',  questionKey: 'quick.idan2000.topItems.question' },
     { icon: '🏪', textKey: 'quick.idan2000.topStores.text', questionKey: 'quick.idan2000.topStores.question' },
-    { icon: '🚚', textKey: 'quick.idan2000.suppliers.text', questionKey: 'quick.idan2000.suppliers.question' },
+    { icon: '🚚', textKey: 'quick.idan2000.suppliers.text', questionKey: 'quick.idan2000.suppliers.question', world: 'sales' },
     { icon: '📈', textKey: 'quick.idan2000.monthly.text',   questionKey: 'quick.idan2000.monthly.question' },
     { icon: '🛒', textKey: 'quick.idan2000.basket.text',    questionKey: 'quick.idan2000.basket.question' },
     { icon: '🕒', textKey: 'quick.idan2000.hours.text',     questionKey: 'quick.idan2000.hours.question' },
