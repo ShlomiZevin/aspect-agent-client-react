@@ -6,8 +6,11 @@
  * the supplied handler.
  */
 
-import { runtimeMessageStream, type LiveBrainPanelData, type ProfilerPanelData } from './builderApi';
+import { renewCustomer } from '../../access/apiFetch';
+import { PublicLimitError, publicLimitOf } from '../../access/publicLimits';
+import { ConversationGoneError, runtimeMessageStream, type LiveBrainPanelData, type ProfilerPanelData, type ProviderRefusalNote } from './builderApi';
 import type { GuardrailVerdict } from '../types';
+import type { FieldHandlingResult } from './fieldHandling';
 
 /** One source a web search returned (task #967). */
 /**
@@ -24,6 +27,8 @@ export interface TargetedKbLookup {
   injected: string[];
   text: string;
   multiple?: true;
+  /** Field setup (#1022): the steps do not get this field whole, so nothing was injected. */
+  withheld?: true;
 }
 
 export interface WebSearchSource { url: string; title: string | null }
@@ -139,6 +144,8 @@ export type RuntimeEvent =
       webSearch?: WebSearchRun;
       /** Guardrail (#963): the verdict and what was applied. */
       guardrail?: GuardrailVerdict;
+      /** The model provider refused this Talker's call; the fixed reply went out. */
+      refusal?: ProviderRefusalNote;
       parseError?: string;
       /** Field writes the enum guard dropped (#805; per member on a
        *  multi-value field, #947). */
@@ -235,6 +242,8 @@ export type RuntimeEvent =
    *  NOT saved and no add-on ran. `message` is the agent's fixed text in the
    *  request's language; `blockId` is null when the record failed. */
   | { type: 'protection.blocked'; conversationId: number; blockId: number | null; detectors: string[]; message: string }
+  /** Field setup (#1022): what was done with the customer's message, when the turn was over. */
+  | { type: 'message.handled'; results: FieldHandlingResult[] }
   | { type: 'done'; totalMs: number };
 
 export interface SendArgs {
@@ -274,9 +283,13 @@ export interface SendArgs {
  * Send a message and stream events back. Resolves when the
  * server closes the stream (after `done`) or when the signal aborts.
  */
-export async function sendRuntimeMessage(args: SendArgs): Promise<void> {
+export async function sendRuntimeMessage(args: SendArgs, renewed = false): Promise<void> {
   const res = await runtimeMessageStream(args);
   if (!res.ok || !res.body) {
+    const body = res.status === 404 ? await res.json().catch(() => null) as { code?: string } | null : null;
+    if (body?.code === 'conversation_not_found') throw new ConversationGoneError();
+    const limit = publicLimitOf(res); // the public chat limits (#1039)
+    if (limit) throw new PublicLimitError(limit, `runtime stream failed: ${res.status}`);
     throw new Error(`runtime stream failed: ${res.status}`);
   }
   const reader = res.body.getReader();
@@ -303,6 +316,12 @@ export async function sendRuntimeMessage(args: SendArgs): Promise<void> {
       if (dataLines.length === 0) continue; // comments like `:ok`
       try {
         const parsed = JSON.parse(dataLines.join('\n')) as RuntimeEvent;
+        // The server took this page for one from before customers had tokens
+        // (it has been open since then). It is not: get the token, send again.
+        if (!renewed && parsed.type === 'addon.error' && parsed.error.code === 'refresh_page' && await renewCustomer()) {
+          void reader.cancel().catch(() => {});
+          return sendRuntimeMessage(args, true);
+        }
         args.onEvent(parsed);
       } catch (err) {
         console.warn('[builder] failed to parse SSE frame:', err, dataLines);

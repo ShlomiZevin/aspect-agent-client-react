@@ -34,6 +34,8 @@ import {
 import { ChoiceValuesInput } from '../FieldsPanel/ChoiceValuesInput';
 import { DomainInput } from '../FieldsPanel/DomainInput';
 import { TagsInput } from '../FieldsPanel/TagsInput';
+import { FieldSetupModal, FieldSetupRow } from '../FieldSetup/FieldSetup';
+import { handlingAfterChange } from '../../state/fieldHandling';
 import {
   validateFieldName,
   stripInvalid,
@@ -93,6 +95,7 @@ export function SchemaFieldEditor({
   const [domain,           setDomain]           = useState(initial.domain ?? '');
   const [definition,       setDefinition]       = useState(initial.definition ?? '');
   const [howToExtract,     setHowToExtract]     = useState(initial.howToExtract ?? '');
+  const [setupOpen,        setSetupOpen]        = useState(false);
 
   // Re-seat local state when the user picks a different field in the
   // left column. Keyed off the field id so the screen mount can host
@@ -122,6 +125,11 @@ export function SchemaFieldEditor({
   const writePatch = (patch: Partial<FieldDef>) => {
     if (!agent) return;
     const next: FieldDef = { ...initial, ...patch };
+    // Field setup (#1022): a new type or source keeps only what still applies to it.
+    if ((patch.type !== undefined || patch.source !== undefined) && next.handling) {
+      const handling = handlingAfterChange(next);
+      if (handling) next.handling = handling; else delete next.handling;
+    }
     const renamed = patch.name !== undefined && patch.name !== initial.name;
     if (renamed) {
       applyFieldRenameCascade(agentId, initial.name, next.name);
@@ -525,6 +533,27 @@ export function SchemaFieldEditor({
           on the Type dropdown above, or change the source.
         </div>
       )}
+
+      <div>
+        <div className={styles.label}>Field setup</div>
+        <FieldSetupRow field={initial} onEdit={() => setSetupOpen(true)} />
+        {setupOpen && agent && (
+          <FieldSetupModal
+            fields={agent.fields}
+            startId={initial.id}
+            onClose={() => setSetupOpen(false)}
+            onApply={changed => updateAgent(agentId, {
+              fields: agent.fields.map(f => {
+                const c = changed.find(x => x.id === f.id);
+                if (!c) return f;
+                const next = { ...f };
+                if (c.handling) next.handling = c.handling; else delete next.handling;
+                return next;
+              }),
+            })}
+          />
+        )}
+      </div>
 
       <div>
         <div className={styles.label}>Domain</div>

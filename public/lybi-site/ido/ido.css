@@ -1,0 +1,266 @@
+/* Lybi for Ido — a birthday gift. Hila & Noa's design (Lybi-Ido-Handoff.html), styles as in their sketch;
+ * only the block at the end (Libi's answer) is added for the live version. */
+
+@font-face{
+  font-family:Assistant;src:url(/lybi-site/ido/fonts/assistant-hebrew.woff2) format('woff2');font-display:swap;
+  font-style:normal;font-weight:200 800;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F
+}
+@font-face{
+  font-family:Assistant;src:url(/lybi-site/ido/fonts/assistant-latin.woff2) format('woff2');font-display:swap;
+  font-style:normal;font-weight:200 800;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD
+}
+:root{
+  color-scheme:dark;--night:#100b1b;--ink:#23182f;--paper:#fff;--canvas:#f5f3f8;--muted:#d8d2e2;
+  --lilac:#ae80ff;--violet:#7b39c5;--radiant:#9e50ef;--electric:#6635d5;
+  --gutter:clamp(1.25rem,5vw,5rem);--form:40rem;--control:clamp(3.6rem,7.45svh,4.25rem)
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body,h1,h2,p,form{padding:0;margin:0}
+html{background:var(--night);color:var(--paper);font:400 100%/1.4 Assistant,Arial,sans-serif}
+body{background:radial-gradient(ellipse 67% 52% at 50% 40%,#29184a66,transparent 86%),linear-gradient(170deg,#100b1b 0%,#0e091a 69%,#140c23 100%)}
+a,button,input{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+button,a{cursor:pointer;touch-action:manipulation}
+button{border:0;padding:0;background:transparent}
+button:disabled{cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid #dfcaff;outline-offset:5px}
+::selection{background:#7245d2;color:white}
+.welcome{
+  width:100%;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;
+  justify-content:center;align-items:center;overflow:clip;position:relative;isolation:isolate;
+  padding:clamp(1.65rem,4.7svh,3.9rem) 0 max(env(safe-area-inset-bottom),clamp(2rem,6.2svh,5.5rem));text-align:center
+}
+.intro{position:relative;width:100%;z-index:1}
+.logo{position:absolute;inset:0 auto auto var(--gutter);height:auto;width:clamp(5.4rem,7.4vw,7rem);display:block}
+.salute{display:flex;align-items:center;justify-content:center;gap:.36em;font-size:clamp(3.1rem,min(7.35svh,6.4vw),4.9rem)}
+h1{font-size:inherit;line-height:1.05;letter-spacing:-.033em;font-weight:700}
+.flare{width:1.03em;flex:none}
+.flare-start{transform:translateY(.04em)}
+.flare-end{transform:translateY(-.05em)}
+.intro p{font-size:clamp(1.68rem,min(3.8svh,3.6vw),2.5rem);letter-spacing:-.015em;line-height:1.22;margin-top:clamp(.3rem,1svh,.7rem)}
+.intro strong{color:#bc91ff;font-weight:700}
+.stage{position:relative;width:100%;flex:1 0 17.8rem;max-height:35.5rem;min-height:17.8rem;pointer-events:none;user-select:none;isolation:isolate}
+.portrait{height:100%;position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-start;direction:ltr}
+.portrait:before{content:"";position:absolute;inset:-13% 0 -16%;background:radial-gradient(ellipse 41% 55% at 50% 50%,#9146eb3d 5%,#621ad131 47%,transparent 93%)}
+.portrait img{
+  flex:none;display:block;position:relative;height:124%;width:auto;top:-4.2%;
+  mask-image:linear-gradient(to bottom,transparent 2.7%,#000 10.7%,#000 61%,#000b 72%,transparent 84%),linear-gradient(to right,transparent 0%,#0004 14%,#000 34%,#000 66%,#0004 86%,transparent 100%);
+  mask-composite:intersect;
+  -webkit-mask-composite:source-in
+}
+#filaments{position:absolute;inset:0;height:100%;width:100%;display:block;mix-blend-mode:screen}
+.conversation,.whatsapp{width:min(var(--form),100% - 2 * var(--gutter));position:relative;z-index:1}
+.conversation{padding-top:clamp(.2rem,.6svh,.5rem)}
+#prompt{line-height:1.35;font-size:clamp(1.25rem,2.64svh,1.58rem);color:var(--canvas);text-wrap:balance}
+#reply{margin-top:clamp(.85rem,2svh,1.3rem);display:flex;align-items:center;gap:14px}
+.field{
+  height:var(--control);display:flex;align-items:center;min-width:0;flex:1;
+  border-radius:5rem;padding:0 clamp(1.25rem,2.4vw,1.7rem) 0 .58rem;
+  background:linear-gradient(107deg,#261d39 0,#221b32 74%,#251d34 100%);
+  box-shadow:inset 0 0 0 1px #b897f582,inset 0 2px 4px #ede7ff08,0 8px 32px #0e031a4f;
+  transition:box-shadow .18s
+}
+.field:focus-within{box-shadow:inset 0 0 0 1.5px var(--lilac),0 0 0 4px #ae80ff21,0 0 32px #762ed633}
+input{min-width:0;flex:1;border:none;background:transparent;outline:0;height:100%;padding:0;font-size:1.24rem;caret-color:#ddcafa}
+input:placeholder-shown{direction:rtl;text-align:right}
+input::placeholder{opacity:1;color:#c2b8d4}
+.icon{display:inline-grid;place-items:center;width:46px;height:46px;flex:none;border-radius:50%;transition:color .2s,background-color .2s,transform .2s,box-shadow .2s}
+.icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+#send{color:#fff;background-color:var(--electric)}
+#send svg{width:25px;height:25px;transform:translate(-1px,1px) rotate(-3deg)}
+#send:disabled{color:#c7b1ed;background-color:transparent}
+.mic{
+  background:linear-gradient(140deg,#a664fb -3%,#7d42ea 47%,#6735d5 89%);width:var(--control);height:var(--control);
+  box-shadow:inset 0 0 0 1px #f6dfff35,0 4px 23px #7c3fe055;color:var(--paper)
+}
+.mic svg{height:45%;width:45%}
+.mic .micstop,.mic.active .micstart{display:none}
+.mic.active .micstop{display:block}
+.mic.active{box-shadow:inset 0 0 0 1px #f6dfff45,0 0 0 5px #ac65ff44,0 0 26px #9e50ef77}
+#status:empty{display:none}
+#status{margin:.65rem auto 0;color:#dac7ff;font-size:1rem;text-wrap:balance}
+.divider{margin:clamp(1rem,3.3svh,2.6rem) auto;display:flex;gap:1.08rem;align-items:center;justify-content:center;color:#c3b6d5;line-height:1.2;font-size:1.1rem}
+.divider:before,.divider:after{content:"";height:1px;flex:1;background:linear-gradient(to left,transparent,#af92d661)}
+.divider:after{transform:scaleX(-1)}
+.wa-row{display:flex;align-items:center;gap:1rem;justify-content:space-between}
+.wa-text{text-align:right}
+h2{font-size:clamp(1.25rem,2.55svh,1.5rem);line-height:1.27;letter-spacing:-.012em;font-weight:600}
+.wa-text p{font-size:1.09rem;line-height:1.4;color:#c9bfd9;margin-top:.32rem;text-wrap:pretty}
+.wa-link{
+  display:inline-flex;justify-content:center;align-items:center;gap:.64rem;background:var(--paper);color:var(--ink);
+  border-radius:4rem;text-decoration:none;font-size:1.23rem;line-height:1.35;font-weight:700;padding:.65rem 1.52rem;
+  min-height:clamp(3.3rem,6.6svh,3.9rem);flex:none;transition:background-color .2s,transform .2s,box-shadow .2s
+}
+.wa-link svg{width:1.48em;height:1.48em;color:#0daf62}
+@media(hover:hover){
+  .mic:hover,#send:not(:disabled):hover{box-shadow:inset 0 0 0 1px #edd3ff45,0 0 24px #9e50ef77;transform:translateY(-1px)}
+  .wa-link:hover{box-shadow:0 6px 30px #e4cdff25;transform:translateY(-2px);background:var(--canvas)}
+  #clear:hover,#cancel:hover{background:#b388ee26}
+}
+.wa-link:active,.icon:not(:disabled):active{transform:scale(.97)}
+.sent{
+  margin:.9rem auto .3rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.78rem 1.25rem .78rem .65rem;
+  font-size:1.15rem;text-align:right;overflow-wrap:anywhere;background:#281942;border-radius:1.45rem;border:1px solid #493464
+}
+.sent>div{flex:1;min-width:0}
+#sent-content{max-height:6.5rem;overflow:auto}
+#sent-content audio{max-width:100%}
+.sent p{font-size:.93rem;color:#cfbfe5;margin-top:.2rem}
+#live,#recorded{flex:1;min-width:0;display:flex;align-items:center;gap:.8rem}
+#live{color:#decaff}
+#duration{font-size:1.1rem;font-variant-numeric:tabular-nums}
+.meter{display:flex;flex:1;min-width:0;align-items:center;justify-content:space-between;overflow:hidden;height:36px;gap:2px}
+.meter i{flex:1;background:#c298ff;height:6px;min-width:1px;max-width:4px;border-radius:3px;transform-origin:50% 50%}
+audio{display:block;height:38px;min-width:0;border-radius:24px;max-width:100%}
+#recorded audio{width:100%}
+#reply:has(#recorded:not([hidden])) .field{padding-inline-start:.65rem}
+#reply:has(#recorded:not([hidden])) #mic{display:none}
+@media(max-width:820px){
+  :root{--gutter:1.5rem;--form:35rem}
+  .logo{width:4.5rem;top:.4rem}
+  .wa-row{gap:.6rem}
+  .wa-link{font-size:1.1rem;padding-inline:1.2rem}
+  h2{font-size:1.2rem}
+  .wa-text p{font-size:1rem}
+}
+@media(max-width:660px){
+  :root{--gutter:clamp(1.05rem,5.45vw,1.75rem);--form:29rem;--control:clamp(3.25rem,6.8svh,3.85rem)}
+  .welcome{padding-top:max(env(safe-area-inset-top),clamp(1.15rem,3.45svh,2.8rem));padding-bottom:max(env(safe-area-inset-bottom),clamp(1.4rem,4.7svh,3.6rem))}
+  .logo{position:static;width:clamp(4.1rem,8.85svh,5.7rem);margin:0 auto clamp(.95rem,2.65svh,1.9rem)}
+  .salute{font-size:clamp(2.35rem,min(11.35vw,5.8svh),3.3rem);gap:.23em}
+  .flare{width:.94em}
+  .intro p{font-size:clamp(1.32rem,min(6.2vw,3.25svh),1.9rem);margin-top:.32rem}
+  .stage{min-height:13.6rem;flex-basis:13.6rem;max-height:min(94vw,26.3rem)}
+  .portrait:before{background:radial-gradient(ellipse 74% 53% at 50% 50%,#8244de82 8%,#471a902e 63%,transparent 87%)}
+  .portrait img{mask-image:linear-gradient(to bottom,transparent 2%,#000 11%,#000 60%,#000b 73%,transparent 84%),linear-gradient(to right,transparent 9%,#000 36%,#000 64%,transparent 91%)}
+  #prompt{font-size:clamp(1.02rem,4.76vw,1.28rem);letter-spacing:-.01em}
+  #reply{gap:.625rem;margin-top:clamp(.72rem,1.85svh,1rem)}
+  .field{padding-inline:1.17rem .33rem}
+  input{font-size:1.1rem}
+  #send svg{width:22px;height:22px}
+  #send,#clear,#cancel{width:44px;height:44px}
+  #record-label{display:none}
+  #live{gap:.35rem}
+  .meter{gap:1px}
+  .divider{margin:clamp(.9rem,2.45svh,1.72rem) auto;font-size:1rem;gap:.85rem}
+  .wa-row{flex-direction:column;gap:clamp(.84rem,2.1svh,1.4rem)}
+  .wa-text{text-align:center}
+  h2{font-size:clamp(1.11rem,5vw,1.44rem)}
+  .wa-text p{margin-top:.24rem;font-size:1rem}
+  .wa-link{font-size:1.16rem;min-height:clamp(3.1rem,6.5svh,3.65rem);padding-inline:1.7rem;min-width:min(100%,14.3rem)}
+}
+@media(max-height:720px) and (min-width:661px){
+  .welcome{padding-block:1.3rem 1.75rem}
+  .salute{font-size:2.9rem}.intro p{font-size:1.55rem}
+  .stage{min-height:14.85rem;flex-basis:14.85rem}
+  .divider{margin:1.08rem auto}
+}
+@media(max-width:660px) and (max-height:730px){
+  .welcome{padding-block:1rem max(env(safe-area-inset-bottom),1.3rem)}
+  .logo{margin-bottom:.67rem;width:3.8rem}
+  .stage{min-height:12.5rem;flex-basis:12.5rem}
+  .divider{margin:.74rem 0}
+  .wa-row{gap:.75rem}
+}
+@media(max-width:359px){
+  :root{--gutter:.88rem}
+  .salute{font-size:2.1rem}
+  #prompt{font-size:1rem}
+  h2{font-size:1.05rem}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+
+
+/* ---- Live version (not in the sketch): Libi's answer under the sent message, in the same box style ---- */
+.sent{margin-bottom:0}
+.answer{
+  margin:.6rem auto .3rem;padding:.78rem 1.25rem;text-align:right;font-size:1.15rem;line-height:1.45;overflow-wrap:anywhere;
+  background:linear-gradient(107deg,#261d39 0,#221b32 74%,#251d34 100%);border-radius:1.45rem;box-shadow:inset 0 0 0 1px #b897f582
+}
+.answer .who{display:block;font-size:.93rem;font-weight:700;color:#bc91ff;margin-bottom:.2rem}
+/* "listen to her answer", like a voice message: play / stop, her answer's sound wave filling as she speaks,
+   and its length (while playing: the time so far). Its row is part of the bubble from the start and only
+   becomes visible once the answer is complete, so nothing moves when it appears. */
+.voice{display:flex;align-items:center;gap:.7rem;height:44px;margin-top:.55rem}
+.voice[data-off]{visibility:hidden}
+.vplay{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;color:#fff;
+  background:linear-gradient(145deg,#8a4dff,#6635d5);box-shadow:0 0 0 1px #c9a8ff59,0 4px 18px #7b39c566;transition:transform .2s,box-shadow .2s}
+.vplay svg{width:20px;height:20px;fill:currentColor}
+.vplay .playstop,.voice.on .playstart{display:none}
+.voice.on .playstop{display:block}
+.voice.on .vplay{box-shadow:0 0 0 1px #dcc4ff8c,0 0 22px #a467ff99}
+.vplay:not(:disabled):active{transform:scale(.95)}
+.wave{position:relative;flex:0 1 auto;min-width:0;height:28px;display:flex;align-items:center;gap:2px;overflow:hidden}
+.wave i{flex:none;width:3px;min-height:4px;border-radius:2px;background:#b897f55c;transition:background-color .15s}
+.wave i.done{background:#e6d6ff}
+.wave .dot{position:absolute;top:50%;inset-inline-start:var(--at,0%);width:11px;height:11px;margin:-5.5px -5.5px 0;border-radius:50%;background:#f1e7ff;box-shadow:0 0 8px #c298ffcc;opacity:0;transition:opacity .2s}
+.voice.on .dot,.voice.played .dot{opacity:1}
+.vtime{flex:none;min-width:2.4rem;font-size:.85rem;color:#cbb6ee;font-variant-numeric:tabular-nums;text-align:start}
+@media(max-width:660px){.voice{gap:.55rem}.vtime{font-size:.8rem}}
+#answer-text{white-space:pre-line;max-height:min(16rem,38svh);overflow:auto}
+.typing{display:inline-flex;gap:5px;padding:.35rem 0}
+.typing i{width:7px;height:7px;border-radius:50%;background:#c298ff;opacity:.35;animation:typing 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes typing{0%,80%,100%{opacity:.3}40%{opacity:1}}
+@media(max-width:660px){.answer{font-size:1.05rem;padding:.7rem 1rem}}
+@media(prefers-reduced-motion:reduce){.typing i{animation:none;opacity:.7}}
+
+/* ---- Live version: while Libi speaks, the glow behind her portrait follows her voice (--voice 0..1, set by ido.js) ---- */
+.portrait:before{transition:transform .12s linear,filter .12s linear}
+.stage.speaking .portrait:before{transform:scale(calc(1 + var(--voice,0) * .1));filter:brightness(calc(1.15 + var(--voice,0) * .9)) saturate(calc(1 + var(--voice,0) * .4))}
+@media(prefers-reduced-motion:reduce){.stage.speaking .portrait:before{transform:none;filter:brightness(1.3)}}
+/* Waiting for her answer (the first one can take ~10-20 s): the light breathes, so the page is visibly alive. */
+@keyframes ido-wait{0%,100%{opacity:.55;transform:scale(.97)}50%{opacity:1;transform:scale(1.04)}}
+.stage.waiting:not(.speaking) .portrait:before{animation:ido-wait 1.8s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.stage.waiting:not(.speaking) .portrait:before{animation:ido-glow 2.4s ease-in-out infinite}}
+
+/* ---- Live version: with Reduce Motion on (a phone setting, also turned on by some battery savers) the filaments
+   stand still, so the page would look frozen. Nothing moves then, but the light still breathes, slowly. ---- */
+@keyframes ido-breathe{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes ido-glow{0%,100%{opacity:.7}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  #filaments{animation:ido-breathe 6s ease-in-out infinite}
+  .portrait:before{animation:ido-glow 6s ease-in-out infinite}
+}
+
+/* ---- The live face (?face=heygen, heygen.js): the avatar's video over her photo, in the photo's box and fade ---- */
+.portrait video.live-face{position:absolute;object-fit:cover;opacity:0;transition:opacity .6s ease;pointer-events:none;background:transparent}
+.portrait video.live-face.on{opacity:1}
+
+/* ---- The big play on entry (#1089): over her portrait; pressed, Libi opens the conversation. Absolute in the
+   stage, so nothing moves when it appears or goes. ---- */
+.start{position:absolute;left:50%;bottom:clamp(.4rem,4%,2rem);z-index:3;transform:translateX(-50%);pointer-events:auto;
+  display:flex;flex-direction:column;align-items:center;gap:.7rem;padding:0;border:0;background:none;color:#fff;font:inherit;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transition:opacity .45s ease,transform .45s ease}
+.start[hidden]{display:flex;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .45s ease,transform .45s ease,visibility 0s .45s}
+.start-disc{position:relative;display:grid;place-items:center;width:clamp(4.6rem,9.5svh,6rem);height:clamp(4.6rem,9.5svh,6rem);border-radius:50%;
+  background:linear-gradient(145deg,#9a5cff,#6635d5);box-shadow:0 0 0 1px #dcc4ff8c,0 0 34px #a467ffb3,0 10px 34px #0e031a80;transition:transform .2s,box-shadow .2s}
+.start-disc:before{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px solid #c9a8ff99;animation:ido-start 2.4s ease-out infinite}
+.start-disc svg{width:44%;height:44%;fill:currentColor;margin-inline-start:7%}
+.start-label{font-size:clamp(1rem,2.1svh,1.15rem);font-weight:600;color:#f3ebff;padding:.35rem .95rem;border-radius:5rem;
+  background:#1d1530cc;box-shadow:inset 0 0 0 1px #b897f55c;text-shadow:0 1px 8px #0e031a}
+.start:hover .start-disc{box-shadow:0 0 0 1px #e6d6ffb3,0 0 46px #b98aff,0 10px 34px #0e031a80}
+.start:active .start-disc{transform:scale(.95)}
+.start:focus-visible{outline:none}
+.start:focus-visible .start-disc{box-shadow:0 0 0 3px #f1e7ff,0 0 46px #b98aff}
+@keyframes ido-start{0%{transform:scale(.92);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+@media(prefers-reduced-motion:reduce){.start-disc:before{animation:none;opacity:.6}}
+
+/* ---- #1097: Libi's videos in her portrait's place (same box and fade), and WhatsApp only from video 2 ---- */
+.portrait video{
+  flex:none;display:block;position:relative;height:124%;width:auto;top:-4.2%;aspect-ratio:720/964;object-fit:cover;background:transparent;
+  mask-image:linear-gradient(to bottom,transparent 2.7%,#000 10.7%,#000 61%,#000b 72%,transparent 84%),linear-gradient(to right,transparent 0%,#000 18%,#000 82%,transparent 100%);
+  mask-composite:intersect;
+  -webkit-mask-composite:source-in
+}
+@media(max-width:660px){
+  .portrait video{mask-image:linear-gradient(to bottom,transparent 2%,#000 11%,#000 60%,#000b 73%,transparent 84%),linear-gradient(to right,transparent 0%,#000 18%,#000 82%,transparent 100%)}
+}
+.whatsapp[data-closed]{visibility:hidden}
+.wa-row{justify-content:center}
+
+/* ---- #1099: between the videos, her note stands in the video's place (centred in the stage) ---- */
+.waiting-note{position:absolute;inset:0;z-index:2;margin:0;display:grid;place-items:center;padding:0 var(--gutter);text-align:center;
+  line-height:1.35;font-size:clamp(1.25rem,2.64svh,1.58rem);color:var(--canvas);text-wrap:balance}
+@media(max-width:660px){.waiting-note{font-size:clamp(1.02rem,4.76vw,1.28rem);letter-spacing:-.01em}}

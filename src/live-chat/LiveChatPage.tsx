@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { fetchProject } from '../builder/state/builderApi';
+import { fetchChatInfo, fetchProject } from '../builder/state/builderApi';
 import { getOwnerUserId } from './identity';
 import { I18N, dirOf } from './i18n';
 import { useLiveSettings, FONT_SCALES } from './useLiveSettings';
@@ -136,8 +136,21 @@ export function LiveChatPage({ restricted = false, ownerUserIdOverride, onLogout
   useEffect(() => {
     let cancelled = false;
     setGate('checking');
-    fetchProject({ agentSlug: slug, ownerUserId })
-      .then(doc => {
+    fetchChatInfo(slug)
+      .then(async info => {
+        if (cancelled) return;
+        if (info === null) { setGate('missing'); return; }
+        if (info) {
+          const named: Record<string, string> = Object.fromEntries(info.crews.map(c => [c.id, c.name]));
+          setCrewNames(named);
+          setDefaultCrewName((info.defaultCrewId && named[info.defaultCrewId]) || Object.values(named)[0] || '');
+          setAgentDisplayName(info.name || slug);
+          setProtection(info.protection);
+          setGate(info.ready ? 'ready' : 'no-active');
+          return;
+        }
+        // A server without the route: the page reads the project document.
+        const doc = await fetchProject({ agentSlug: slug, ownerUserId });
         if (cancelled) return;
         if (!doc) { setGate('missing'); return; }
         const a = doc.agents.find(x => x.slug === slug) ?? doc.agents[0];
@@ -248,9 +261,9 @@ export function LiveChatPage({ restricted = false, ownerUserIdOverride, onLogout
   }, [navigate, slug, base, embed]);
 
   const onDeleteConversations = useCallback(async (ids: number[]) => {
-    const activeDeleted = chat.conversationId !== null && ids.includes(chat.conversationId);
-    await chat.deleteConversations(ids);
-    if (activeDeleted) {
+    const active = chat.conversationId;
+    const gone = await chat.deleteConversations(ids);
+    if (active !== null && gone.includes(active)) {
       // The active chat is gone — reset the URL so a refresh doesn't
       // try to load a deleted conversation.
       loadedRef.current = null;

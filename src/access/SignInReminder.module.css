@@ -1,0 +1,52 @@
+/* Floats; takes no room on the page. Below the Builder's modals (z 100). */
+.bar {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 12px 12px 12px 20px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 14px;
+  background: var(--bg-surface, #fff);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16);
+  transform: translateX(-50%);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-secondary, #4b5563);
+}
+
+.text b {
+  font-size: 13px;
+  color: var(--text-primary, #111827);
+}
+
+.later {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 999px;
+  background: var(--bg-surface, #fff);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4f46e5;
+  cursor: pointer;
+}
+
+.later:hover { background: var(--bg-input, #f3f4f6); }
+
+@media (max-width: 720px) {
+  .bar { flex-wrap: wrap; justify-content: center; width: calc(100vw - 32px); padding: 14px; text-align: center; }
+  .text { width: 100%; }
+}

@@ -8,9 +8,11 @@ interface DeleteUserModalProps {
   user: AdminUser;
   onClose: () => void;
   onDeleted: (userId: number) => void;
+  /** Another door to delete through: Builder Admin deletes everything about the person (#1029). */
+  remove?: (userId: number) => Promise<unknown>;
 }
 
-export function DeleteUserModal({ baseURL, user, onClose, onDeleted }: DeleteUserModalProps) {
+export function DeleteUserModal({ baseURL, user, onClose, onDeleted, remove }: DeleteUserModalProps) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -19,7 +21,7 @@ export function DeleteUserModal({ baseURL, user, onClose, onDeleted }: DeleteUse
     setError(null);
 
     try {
-      await deleteUser(user.id, baseURL);
+      await (remove ? remove(user.id) : deleteUser(user.id, baseURL));
       onDeleted(user.id);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete user');
@@ -67,6 +69,7 @@ export function DeleteUserModal({ baseURL, user, onClose, onDeleted }: DeleteUse
               <li>The user account and all profile information</li>
               <li>All {user.conversationCount} conversation{user.conversationCount !== 1 ? 's' : ''} associated with this user</li>
               <li>All messages within those conversations</li>
+              {remove && <li>Everything learned from them: fields, profile, add-on runs, feedback</li>}
             </ul>
             <p className={styles.warningText}>
               This data cannot be recovered after deletion.

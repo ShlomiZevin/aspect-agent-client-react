@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ConversationGoneError,
   createConversation,
   deleteConversation as apiDeleteConversation,
   deleteMessage,
@@ -35,6 +36,7 @@ import {
 } from '../builder/state/builderApi';
 import { useProactivePush } from '../builder/state/useProactivePush';
 import { sendRuntimeMessage, type RuntimeEvent } from '../builder/state/runtimeStream';
+import { publicLimitIn } from '../access/publicLimits';
 import { checkOutgoing, type ProtectionSource } from './protection';
 import { I18N } from './i18n';
 
@@ -207,7 +209,8 @@ export interface UseLiveChat {
   /** The customer's one tap "blocked by mistake" on a stopped turn (#986). */
   reportBlockMistake: (turn: LiveTurn) => Promise<void>;
   renameConversation: (id: number, name: string) => Promise<void>;
-  deleteConversations: (ids: number[]) => Promise<void>;
+  /** Resolves to the ids that really were deleted. */
+  deleteConversations: (ids: number[]) => Promise<number[]>;
   newChat: () => void;
   refresh: () => Promise<void>;
   loadConversation: (id: number) => Promise<void>;
@@ -528,7 +531,7 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
         if (!stillHere()) { outcome = 'gone'; return; }
         let msgs: ConversationMessage[];
         try {
-          msgs = await fetchConversationMessages({ agentSlug: slug, conversationId: r.convId });
+          msgs = await fetchConversationMessages({ agentSlug: slug, conversationId: r.convId, ownerUserId });
         } catch {
           continue; // still offline — try again
         }
@@ -583,7 +586,7 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
       }
       replyDone(r.turnId);
     }
-  }, [slug, updateTurn, replyDone, reloadConvList]);
+  }, [slug, ownerUserId, updateTurn, replyDone, reloadConvList]);
 
   const send = useCallback(async (raw: string) => {
     const text = raw.trim();
@@ -663,12 +666,27 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
     } catch (err) {
       // Never the browser's own words ("network error") — task #978.
       const browserError = err instanceof Error ? err.message : String(err);
-      if (sentConvId === null) {
+      const limit = publicLimitIn(err);
+      if (limit && (sentConvId === null || conversationIdRef.current === sentConvId)) {
+        // The public chat limits refused the start or the message before
+        // anything began (#1039): nothing was saved — the bubble goes and
+        // the words go back to the box, to send again later.
+        setTurns(prev => prev.filter(t => t.id !== turnId));
+        draftBackRef.current?.(text);
+        setError(dictFor(langRef.current)[limit === 'rate_limited' ? 'rateLimited' : 'tooLarge']);
+      } else if (sentConvId === null) {
         setError(dictFor(langRef.current).notSent); // the conversation could not even be created
       } else if (conversationIdRef.current === sentConvId && !seen.final) {
         // Not when the customer has moved to another conversation meanwhile,
         // nor when the reply was already final (the stream broke in its tail).
-        if (browserError.startsWith('runtime stream failed')) {
+        if (err instanceof ConversationGoneError) {
+          // Deleted meanwhile: the words go back to the box, the next send starts a new one.
+          setTurns([]);
+          setConversationId(null);
+          currentCrewIdRef.current = null;
+          draftBackRef.current?.(text);
+          setError(dictFor(langRef.current).conversationGone);
+        } else if (browserError.startsWith('runtime stream failed')) {
           setError(dictFor(langRef.current).notSent); // the server refused it before the turn began
         } else {
           // The stream broke — the server may well have the message and be
@@ -701,7 +719,7 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
     setLoading(true);
     setError(null);
     try {
-      const msgs = await fetchConversationMessages({ agentSlug: slug, conversationId: id });
+      const msgs = await fetchConversationMessages({ agentSlug: slug, conversationId: id, ownerUserId });
       const loaded = pairMessagesToTurns(msgs);
       setTurns(loaded);
       setConversationId(id);
@@ -751,7 +769,13 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
         resetProfilerPanels();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load conversation');
+      if (err instanceof ConversationGoneError) {
+        // Deleted, or someone else's link: an empty chat that can be used.
+        setTurns([]);
+        setConversationId(null);
+        currentCrewIdRef.current = null;
+        setError(dictFor(langRef.current).conversationGone);
+      } else setError(err instanceof Error ? err.message : 'Failed to load conversation');
     } finally {
       loadingRef.current = false;
       setLoading(false);
@@ -777,6 +801,7 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
   useProactivePush({
     agentSlug: slug,
     conversationId,
+    ownerUserId,
     paused: streamsOpen > 0 || loading,
     onArrived: () => { void refresh(); },
   });
@@ -784,16 +809,18 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
   /** Delete one or more conversations. If the active one is among
    *  them, the chat resets to a fresh (unsaved) state. */
   const deleteConversations = useCallback(async (ids: number[]) => {
-    if (!slug || ids.length === 0) return;
+    const gone: number[] = [];
+    if (!slug || ids.length === 0) return gone;
     try {
       for (const id of ids) {
-        await apiDeleteConversation({ agentSlug: slug, conversationId: id });
+        await apiDeleteConversation({ agentSlug: slug, conversationId: id, ownerUserId });
+        gone.push(id);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Delete failed');
     }
-    setConvList(prev => prev.filter(c => !ids.includes(c.id)));
-    if (conversationId !== null && ids.includes(conversationId)) {
+    setConvList(prev => prev.filter(c => !gone.includes(c.id)));
+    if (conversationId !== null && gone.includes(conversationId)) {
       setConversationId(null);
       setTurns([]);
       releaseComposer();
@@ -801,7 +828,8 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
       resetProfilerPanels();
     }
     reloadConvList();
-  }, [slug, conversationId, reloadConvList, resetLivePanels, resetProfilerPanels, setConversationId, releaseComposer]);
+    return gone;
+  }, [slug, ownerUserId, conversationId, reloadConvList, resetLivePanels, resetProfilerPanels, setConversationId, releaseComposer]);
 
   const renameConversation = useCallback(async (id: number, name: string) => {
     const trimmed = name.trim();
@@ -810,13 +838,13 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
     // reload afterwards reconciles with the server.
     setConvList(prev => prev.map(c => (c.id === id ? { ...c, name: trimmed } : c)));
     try {
-      await apiRenameConversation({ agentSlug: slug, conversationId: id, name: trimmed });
+      await apiRenameConversation({ agentSlug: slug, conversationId: id, name: trimmed, ownerUserId });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Rename failed');
     } finally {
       reloadConvList();
     }
-  }, [slug, reloadConvList]);
+  }, [slug, ownerUserId, reloadConvList]);
 
   const newChat = useCallback(() => {
     setConversationId(null);
@@ -878,12 +906,8 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
   const deleteTurn = useCallback(async (turn: LiveTurn) => {
     if (conversationId === null || !slug) return;
     try {
-      if (turn.userMessageId !== null) {
-        await deleteMessage({ agentSlug: slug, conversationId, messageId: turn.userMessageId });
-      }
-      if (turn.assistantMessageId !== null) {
-        await deleteMessage({ agentSlug: slug, conversationId, messageId: turn.assistantMessageId });
-      }
+      const [messageId, ...alsoMessageIds] = [turn.userMessageId, turn.assistantMessageId].filter((id): id is number => id !== null);
+      if (messageId !== undefined) await deleteMessage({ agentSlug: slug, conversationId, messageId, alsoMessageIds, ownerUserId });
       setTurns(prev => prev.filter(t => t.id !== turn.id));
       reloadConvList();
     } catch (err) {
@@ -896,7 +920,7 @@ export function useLiveChat({ slug, ownerUserId, version, protection = null, lan
     const anchor = turn.userMessageId ?? turn.assistantMessageId;
     if (anchor === null) return;
     try {
-      await deleteMessage({ agentSlug: slug, conversationId, messageId: anchor, fromHereDown: true });
+      await deleteMessage({ agentSlug: slug, conversationId, messageId: anchor, fromHereDown: true, ownerUserId });
       setTurns(prev => {
         const idx = prev.findIndex(t => t.id === turn.id);
         return idx < 0 ? prev : prev.slice(0, idx);

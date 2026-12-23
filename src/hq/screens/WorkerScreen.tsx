@@ -33,6 +33,7 @@ import type {
   WorkerMessage,
 } from '../types';
 import styles from './WorkerScreen.module.css';
+import { useFileUrl } from '../../access/useAccess';
 
 /**
  * Bookkeeping the plan already shows. "Updating the plan" six times in a row
@@ -120,6 +121,7 @@ function builderOwnerUserId(): string {
 }
 
 export function WorkerScreen() {
+  const fileUrl = useFileUrl();
   const { slug = '' } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const ownerUserId = builderOwnerUserId();
@@ -1023,7 +1025,7 @@ ${text}`.trim(),
                     <a
                       key={r.id}
                       className={styles.report}
-                      href={reportUrl(r.id)}
+                      href={fileUrl(reportUrl(r.id))}
                       target="_blank"
                       rel="noopener noreferrer"
                     >

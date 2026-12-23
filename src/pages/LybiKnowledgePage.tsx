@@ -1,7 +1,22 @@
 import { useEffect } from 'react';
+import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
-const PAGES = [
+type KnowledgePage = {
+  path: string;
+  icon: string;
+  title: string;
+  desc: string;
+  slides?: number;
+  /** A static page under public/ (opened with a real page load, not a route). */
+  file?: true;
+  /** Not published on lybi.ai (see scripts/firebase-lybi-ai-config.cjs), so not listed there either. */
+  internal?: true;
+};
+
+const ALL_PAGES: KnowledgePage[] = [
+  { path: '/lybi-site/data-map/', icon: '🗺️', title: 'מה ליבי שומרת – מפה פשוטה', desc: 'איך נשמרות השיחות ותהליכי החשיבה, בלי מונחים טכניים. אפשר להוריד כ-PDF', file: true, internal: true },
+  { path: '/lybi-site/data-model/', icon: '🗂️', title: 'הישויות של ליבי – המסמך הפנימי', desc: 'סוכנים, שיחות, תהליך החשיבה, ידע ותקלות, ואיך הכול מתחבר. אפשר להוריד כ-PDF', file: true, internal: true },
   { path: '/lybi/why-lybi', icon: '🧠', title: 'למה Lybi בונה מוח, לא גרף', desc: 'למה מוח, איך הוא עובד, ולמה קשה להעתיק אותו.' },
   { path: '/lybi/technology', icon: '⚙️', title: 'Adaptive Reasoning Runtime — how it works', desc: 'Runtime spec: signal-driven context, the Cortex (thinker→talker), SAG vs RAG, and per-turn prompt synthesis' },
   { path: '/lybi/banking-deck', icon: '🏦', title: 'Banking Deck', desc: 'Hila’s banking deck — all 14 slides, plus notes and a suggested version' },
@@ -21,6 +36,20 @@ const PAGES = [
   { path: '/lybi/backlog', icon: '📋', title: 'Tech Backlog', desc: '14 items to production-ready — DevOps, security, architecture, integrations' },
   { path: '/lybi/about/shlomi', icon: '👤', title: 'About Shlomi Zevin', desc: 'CTO — 20+ years in tech, AI agents, startup speed' },
 ];
+
+const ON_LYBI_AI = /(^|\.)lybi\.ai$/.test(window.location.hostname);
+const PAGES = ALL_PAGES.filter(p => !(p.internal && ON_LYBI_AI));
+
+function PageLink({ page, style, hover, children }: { page: KnowledgePage; style: CSSProperties; hover?: boolean; children: ReactNode }) {
+  const props = {
+    style,
+    onMouseEnter: hover ? (e: MouseEvent<HTMLElement>) => { e.currentTarget.style.borderColor = '#680662'; } : undefined,
+    onMouseLeave: hover ? (e: MouseEvent<HTMLElement>) => { e.currentTarget.style.borderColor = '#E7E5E4'; } : undefined,
+  };
+  return page.file
+    ? <a href={page.path} {...props}>{children}</a>
+    : <Link to={page.path} {...props}>{children}</Link>;
+}
 
 export function LybiKnowledgePage() {
   useEffect(() => {
@@ -56,23 +85,20 @@ export function LybiKnowledgePage() {
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {PAGES.map(p => (
-            <Link key={p.path} to={p.path} style={{
+            <PageLink key={p.path} page={p} hover style={{
               display: 'flex', alignItems: 'center', gap: 16,
               padding: '18px 22px', background: '#ffffff', border: '1px solid #E7E5E4',
               borderRadius: 12, textDecoration: 'none', color: 'inherit',
               transition: 'all 0.15s',
-            }}
-              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.borderColor = '#680662'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.borderColor = '#E7E5E4'; }}
-            >
+            }}>
               <span style={{ fontSize: 28, flexShrink: 0 }}>{p.icon}</span>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 15, fontWeight: 600, color: '#1C1917' }}>{p.title}</div>
-                <div style={{ fontSize: 13, color: '#78716C', marginTop: 2 }}>{p.desc}</div>
+                <div dir="auto" style={{ fontSize: 15, fontWeight: 600, color: '#1C1917', textAlign: 'left' }}>{p.title}</div>
+                <div dir="auto" style={{ fontSize: 13, color: '#78716C', marginTop: 2, textAlign: 'left' }}>{p.desc}</div>
               </div>
-              {'slides' in p && p.slides && <span style={{ fontSize: 11, color: '#a8a29e', flexShrink: 0 }}>{p.slides} slides</span>}
+              {p.slides && <span style={{ fontSize: 11, color: '#a8a29e', flexShrink: 0 }}>{p.slides} slides</span>}
               <span style={{ color: '#D6D3D1', fontSize: 16, flexShrink: 0 }}>→</span>
-            </Link>
+            </PageLink>
           ))}
         </div>
 
@@ -81,7 +107,7 @@ export function LybiKnowledgePage() {
           {PAGES.map(p => (
             <div key={p.path} style={{ fontSize: 12, color: '#78716C' }}>
               <span>{p.icon} </span>
-              <Link to={p.path} style={{ color: '#680662', textDecoration: 'none' }}>lybi.ai{p.path}</Link>
+              <PageLink page={p} style={{ color: '#680662', textDecoration: 'none' }}>{p.internal ? window.location.host : 'lybi.ai'}{p.path}</PageLink>
             </div>
           ))}
         </div>

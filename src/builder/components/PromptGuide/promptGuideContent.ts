@@ -143,6 +143,26 @@ export const GUIDE_GROUPS: GuideGroup[] = [
         example: 'Today is {{today}}.',
         renders: 'Today is Sunday, 8 November 2026, 14:05 (Israel time).',
       },
+      {
+        token: '{{live:KEY}}',
+        sigil: '/',
+        what: {
+          en: 'The latest text of a live source (Builder → Live data) — e.g. a news briefing rewritten from feeds on a schedule. A source with no text yet says so; an unknown KEY stays as written, so a typo shows.',
+          he: 'הטקסט האחרון של מקור נתונים חי (Builder ← Live data) — למשל תקציר חדשות שנכתב מחדש מהפידים לפי לוח זמנים. מקור שעוד אין לו טקסט אומר את זה; KEY לא מוכר נשאר כפי שנכתב, כך ששגיאת כתיב נראית.',
+        },
+        example: 'What is happening in the market today:\n{{live:israeli-business}}',
+        renders: 'What is happening in the market today:\nThe Bank of Israel left the rate at 4.25%…',
+      },
+      {
+        token: '{{live:KEY:updated}}',
+        sigil: '/',
+        what: {
+          en: 'When that live source last wrote its text, or "not yet".',
+          he: 'מתי המקור החי כתב את הטקסט שלו בפעם האחרונה, או "not yet".',
+        },
+        example: '(updated {{live:israeli-business:updated}})',
+        renders: '(updated 15 December 2026, 09:30 (Israel time))',
+      },
     ],
   },
   {

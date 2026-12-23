@@ -17,6 +17,8 @@ import { deleteAtom, getAtom, patchAtom, rerunScribe } from '../services/hqApi';
 import type { Atom } from '../types';
 import { sourceOf } from '../sourceOf';
 import styles from './AtomScreen.module.css';
+import { useFileUrl } from '../../access/useAccess';
+import { hqLink } from '../services/hqApi';
 
 /**
  * Length in words. "0k characters" was both jargon and wrong-looking — a short
@@ -29,6 +31,7 @@ function wordsText(chars: number): string {
 }
 
 export function AtomScreen() {
+  const fileUrl = useFileUrl();
   const { id } = useParams<{ id: string }>();
   const atomId = Number(id);
   const navigate = useNavigate();
@@ -162,7 +165,7 @@ export function AtomScreen() {
             {(atom.participants || []).map((p, i) => <span key={i} className={styles.tag}>{p}</span>)}
             {(atom.projects || []).map((p, i) => <span key={`t${i}`} className={styles.tag}>#{p}</span>)}
             {atom.external_url && (
-              <a className={styles.sourceLink} href={atom.external_url} target="_blank" rel="noopener noreferrer">
+              <a className={styles.sourceLink} href={hqLink(atom.external_url, fileUrl)} target="_blank" rel="noopener noreferrer">
                 {source.open} <IconExternal />
               </a>
             )}

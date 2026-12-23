@@ -12,6 +12,8 @@ import remarkGfm from 'remark-gfm';
 import { useAsk } from './AskContext';
 import type { Citation } from '../types';
 import styles from './Conversation.module.css';
+import { useFileUrl } from '../../access/useAccess';
+import { hqLink } from '../services/hqApi';
 
 /** Render `[1]` markers as brand chips so provenance reads inline. */
 function AnswerBody({ text }: { text: string }) {
@@ -84,6 +86,7 @@ interface Props {
 }
 
 export function Conversation({ compact = false, onNavigate }: Props) {
+  const fileUrl = useFileUrl();
   const { turns } = useAsk();
   const endRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
@@ -94,7 +97,7 @@ export function Conversation({ compact = false, onNavigate }: Props) {
 
   function openCitation(c: Citation) {
     if (c.atomId) navigate(`/lybi/hq/knowledge/${c.atomId}`);
-    else if (c.url) window.open(c.url, '_blank', 'noopener');
+    else if (c.url) window.open(hqLink(c.url, fileUrl), '_blank', 'noopener');
     onNavigate?.();
   }
 

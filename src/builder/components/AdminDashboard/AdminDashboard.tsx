@@ -30,7 +30,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { useBuilder } from '../../state/BuilderContext';
-import { countNewErrors, ERRORS_CHANGED_EVENT } from '../../state/builderApi';
+import { countNewErrors, deleteAgentUser, ERRORS_CHANGED_EVENT } from '../../state/builderApi';
 import { getBaseURL } from '../../../services/api';
 import { FeedbackPage } from '../../../components/dashboard/FeedbackPage';
 import { UsersPage } from '../../../components/dashboard/UsersPage';
@@ -43,6 +43,7 @@ import { ErrorsTab } from './ErrorsTab';
 import { ProtectionTab } from './ProtectionTab';
 import { LoadTestsTab } from './LoadTestsTab';
 import { TriggersTab } from './TriggersTab';
+import { LiveDataTab } from './LiveDataTab';
 import { KBWorkbench } from './KBWorkbench';
 import { UsageTab } from './UsageTab';
 import styles from './AdminDashboard.module.css';
@@ -81,6 +82,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: 'errors',        icon: '⚠️', label: 'Errors' },
   { to: 'data-protection', icon: '🛡', label: 'Data protection' },
   { to: 'triggers',      icon: '🌙', label: 'Triggers' },
+  { to: 'live-data',     icon: '📡', label: 'Live data' },
   { to: 'knowledge-base', icon: '📚', label: 'Knowledge Base' },
   { to: 'usage',         icon: '📊', label: 'LLM Usage' },
   { to: 'billing',       icon: '💳', label: 'Billing' },
@@ -184,7 +186,13 @@ export function AdminDashboard() {
               // THIS agent's tenant — that's what /api/auth/login matches
               // when a customer signs into /:agent/chat. List scoping
               // still comes from agentName (it takes precedence).
-              <UsersPage baseURL={baseURL} agentName={slug} defaultTenant={slug} basePath={basePath} />
+              <UsersPage
+                baseURL={baseURL}
+                agentName={slug}
+                defaultTenant={slug}
+                basePath={basePath}
+                removeUser={userId => deleteAgentUser({ agentSlug: slug, userId })}
+              />
             }
           />
           <Route
@@ -215,6 +223,11 @@ export function AdminDashboard() {
           <Route
             path="triggers"
             element={<TriggersTab agentSlug={slug} />}
+          />
+          <Route
+            path="live-data"
+            /* Live data runs (#1058): log + the text each wrote. */
+            element={<LiveDataTab agentSlug={slug} />}
           />
           <Route
             path="knowledge-base"

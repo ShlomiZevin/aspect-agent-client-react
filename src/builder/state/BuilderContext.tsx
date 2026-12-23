@@ -35,7 +35,8 @@ import type {
   ProjectDoc,
   TalkerConfig,
 } from '../types';
-import { clearDraft, loadDraft, saveDraft, normalizeMainStepFlags } from './draftStorage';
+import { clearDraft, isUnsent, loadDraft, markUnsent, saveDraft, normalizeMainStepFlags } from './draftStorage';
+import { hasHeldWrites, subscribeAccess } from '../../access/store';
 import {
   deleteDraft, draftModifiedAt, isSupported as folderSupported, readDraft,
   rememberedFolder, writeDraft,
@@ -850,6 +851,8 @@ interface BuilderState {
      *  card per slot; the prompt assembler substitutes
      *  `{{summary:NAME}}` with `slot.text`. */
     summary?: Record<string, { text: string; watermark: number; ranAt: number }>;
+    /** Collected, though nothing of it is kept (#1022). */
+    collected?: string[];
   };
   refreshConversationMemory: () => void;
   /**
@@ -925,8 +928,17 @@ export function BuilderProvider({ agentSlug, ownerUserId, initialDoc, children }
   // other browsers/users with no way to refetch.
   const [doc, setDoc] = useState<ProjectDoc>(() => {
     const draft = loadDraft(agentSlug);
+    // Closed while a save was still waiting for sign-in: the draft's content
+    // over the server's versions, so it shows as what it is — unsaved.
+    if (draft && isUnsent(agentSlug)) return mergeFolderContent(initialDoc, draft);
     return draft && draftHasUnsavedWork(draft) ? draft : initialDoc;
   });
+
+  // See markUnsent: kept in step with the saves waiting on this page.
+  useEffect(() => {
+    markUnsent(agentSlug, hasHeldWrites());
+    return subscribeAccess(() => markUnsent(agentSlug, hasHeldWrites()));
+  }, [agentSlug]);
 
   // Mirror `doc` in a ref so mutations can compute the next state
   // synchronously from the current state, *before* calling setDoc.
@@ -1234,6 +1246,7 @@ export function BuilderProvider({ agentSlug, ownerUserId, initialDoc, children }
     thinking: Record<string, Record<string, unknown>>;
     summary?: Record<string, { text: string; watermark: number; ranAt: number }>;
     retrieval?: Record<string, string>;
+    collected?: string[];
   }>({ memory: {}, thinking: {}, summary: {}, retrieval: {} });
   const refreshConversationMemory = useCallback(() => {
     // No conv yet → nothing to fetch. Deliberately DO NOT reset the

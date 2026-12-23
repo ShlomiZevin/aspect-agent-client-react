@@ -23,6 +23,7 @@
  */
 
 import { useEffect, useRef } from 'react';
+import { openEventStream } from '../../access/eventStream';
 
 const BASE_URL =
   (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
@@ -31,6 +32,8 @@ const BASE_URL =
 interface Options {
   agentSlug: string | undefined;
   conversationId: number | null;
+  /** A customer page says who is asking (the Builder's session does it there). */
+  ownerUserId?: string;
   /** Called when a proactive message lands. Reload and render normally. */
   onArrived: (info: { messageId: number; reason?: string | null }) => void;
   /** Skip while the user's own turn is streaming — that path already
@@ -38,7 +41,7 @@ interface Options {
   paused?: boolean;
 }
 
-export function useProactivePush({ agentSlug, conversationId, onArrived, paused }: Options) {
+export function useProactivePush({ agentSlug, conversationId, ownerUserId, onArrived, paused }: Options) {
   // Keep the callback in a ref so re-renders don't tear down the stream.
   // Without this, any parent re-render would reconnect, and a chat that
   // reconnects constantly receives nothing reliably.
@@ -47,48 +50,19 @@ export function useProactivePush({ agentSlug, conversationId, onArrived, paused 
 
   useEffect(() => {
     if (!agentSlug || conversationId === null || paused) return;
-
-    let closed = false;
-    let es: EventSource | null = null;
-    let retry: ReturnType<typeof setTimeout> | null = null;
-    let backoffMs = 2000;
-
-    const connect = () => {
-      if (closed) return;
-      es = new EventSource(
-        `${BASE_URL}/api/agents/${agentSlug}/conversations/${conversationId}/live`);
-
-      es.onmessage = (ev) => {
-        let data: { type?: string; messageId?: number; reason?: string | null };
-        try { data = JSON.parse(ev.data); } catch { return; }
-        if (data.type === 'subscribed') {
-          backoffMs = 2000;   // a good connection resets the backoff
-          return;
-        }
-        if (data.type === 'proactive.message' && typeof data.messageId === 'number') {
-          cb.current({ messageId: data.messageId, reason: data.reason ?? null });
-        }
-      };
-
-      es.onerror = () => {
-        // EventSource retries on its own, but not after the server ends
-        // the stream deliberately (which it does when subscribing
-        // fails). Close and back off so a server without a database
-        // doesn't get hammered by every open tab.
-        es?.close();
-        es = null;
-        if (closed) return;
-        retry = setTimeout(connect, backoffMs);
-        backoffMs = Math.min(backoffMs * 2, 60000);
-      };
-    };
-
-    connect();
-
-    return () => {
-      closed = true;
-      if (retry) clearTimeout(retry);
-      es?.close();
-    };
-  }, [agentSlug, conversationId, paused]);
+    // Reconnects and backs off by itself (openEventStream), so a server
+    // without a database isn't hammered by every open tab.
+    return openEventStream(
+      `${BASE_URL}/api/agents/${agentSlug}/conversations/${conversationId}/live${ownerUserId ? `?ownerUserId=${encodeURIComponent(ownerUserId)}` : ''}`,
+      {
+        onMessage: raw => {
+          let data: { type?: string; messageId?: number; reason?: string | null };
+          try { data = JSON.parse(raw); } catch { return; }
+          if (data.type === 'proactive.message' && typeof data.messageId === 'number') {
+            cb.current({ messageId: data.messageId, reason: data.reason ?? null });
+          }
+        },
+      },
+    );
+  }, [agentSlug, conversationId, ownerUserId, paused]);
 }

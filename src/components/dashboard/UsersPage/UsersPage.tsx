@@ -63,9 +63,11 @@ interface UsersPageProps {
    * conversations count. Required when not in superAdmin mode.
    */
   basePath?: string;
+  /** Delete through another door than the V1 one (Builder Admin, #1029). */
+  removeUser?: (userId: number) => Promise<unknown>;
 }
 
-export function UsersPage({ baseURL, defaultTenant, agentName, superAdmin = false, basePath }: UsersPageProps) {
+export function UsersPage({ baseURL, defaultTenant, agentName, superAdmin = false, basePath, removeUser }: UsersPageProps) {
   const navigate = useNavigate();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [stats, setStats] = useState<AdminStats | null>(null);
@@ -661,6 +663,7 @@ export function UsersPage({ baseURL, defaultTenant, agentName, superAdmin = fals
           user={deleteModalUser}
           onClose={() => setDeleteModalUser(null)}
           onDeleted={handleUserDeleted}
+          remove={removeUser}
         />
       )}
 

@@ -9,7 +9,7 @@
     "redirects": [
       {
         "source": "/builder/mcp",
-        "destination": "https://aspect-agent-server-1018338671074.europe-west1.run.app/builder/mcp",
+        "destination": "https://lybi-server-700084613835.me-west1.run.app/builder/mcp",
         "type": 302
       }
     ],
@@ -23,6 +23,10 @@
         "destination": "/lybi-site/team/index.html"
       },
       {
+        "source": "/lybi/for-ido",
+        "destination": "/lybi-site/ido/index.html"
+      },
+      {
         "source": "/lybi/marketing/social",
         "destination": "/lybi-site/marketing/social/index.html"
       },
@@ -33,6 +37,14 @@
       {
         "source": "/lybi/why-lybi",
         "destination": "/lybi-site/why-lybi/index.html"
+      },
+      {
+        "source": "/lybi/cco",
+        "destination": "/lybi-site/cco/index.html"
+      },
+      {
+        "source": "/lybi/cco/tech",
+        "destination": "/lybi-site/cco/tech/index.html"
       },
       {
         "source": "/intelligence/zolstock",

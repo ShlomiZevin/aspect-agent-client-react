@@ -275,8 +275,9 @@ export function FreedaNextChatProvider({ children }: { children: ReactNode }) {
   }, [urlConvId]);
 
   const sendMessage = useCallback(
-    async (text: string, options?: { hidden?: boolean }) => {
-      if (!text.trim() || isLoading) return;
+    async (text: string, options?: { hidden?: boolean }): Promise<boolean> => {
+      // Always true: the Freeda 1.0 engine is not behind our public chat limits.
+      if (!text.trim() || isLoading) return true;
       let id = convRef.current;
       if (!id) {
         // Lazily create the conversation on the first message / tile click.
@@ -298,6 +299,7 @@ export function FreedaNextChatProvider({ children }: { children: ReactNode }) {
       await callEngine(id, { text });
       upsertConv(id, '');
       refreshConversations();
+      return true;
     },
     [isLoading, callEngine, refreshConversations, navigate]
   );
@@ -377,6 +379,7 @@ export function FreedaNextChatProvider({ children }: { children: ReactNode }) {
     sendMessage,
     loadHistory: async () => ({ currentCrewMember: null, metadata: null }),
     newChat: noop,
+    showError: setError,
     clearError: () => setError(null),
     deleteMessage: async () => {},
     deleteMessagesFrom,

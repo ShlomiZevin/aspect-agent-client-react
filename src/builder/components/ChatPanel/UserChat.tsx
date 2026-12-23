@@ -47,6 +47,7 @@ import { ChatSettingsPopover, useChatSettings } from './ChatSettings';
 import { ReportModal } from '../../../live-chat/components/ReportModal';
 import { checkMessage } from '@protection/detectors.mjs';
 import { detectorNames } from '../../../live-chat/protection';
+import { resultText, type FieldHandlingResult } from '../../state/fieldHandling';
 import { I18N } from '../../../live-chat/i18n';
 import '../../../live-chat/liveChat.css';
 import styles from './ChatPanel.module.css';
@@ -91,6 +92,8 @@ interface Turn {
    *  ('client', nothing was sent) or on the server ('server', nothing was
    *  saved, no add-on ran). `message` is what the customer would see. */
   protection?: { side: 'client' | 'server'; detectors: string[]; message: string };
+  /** Field setup (#1022): what was done with this turn's message. */
+  handled?: FieldHandlingResult[];
 }
 
 interface LiveWebSearch {
@@ -121,6 +124,7 @@ function messagesToTurns(messages: ConversationMessage[]): Turn[] {
         id: `turn_${m.id}`,
         userText: m.content,
         userMessageId: m.id,
+        ...(m.fieldHandling?.results?.length ? { handled: m.fieldHandling.results } : {}),
         assistantText: paired ? paired.content : '',
         assistantMessageId: paired ? paired.id : null,
         runs: [],
@@ -199,7 +203,12 @@ function snapshotFromPersisted(r: PersistedAddonRun): AddonRunSnapshot {
     webSearch?: WebSearchRun;
     /** Guardrail verdict (#963). */
     guardrail?: AddonRunSnapshot['guardrail'];
+    /** The provider refused; the fixed reply went out. */
+    refusal?: AddonRunSnapshot['refusal'];
     rejectedWrites?: AddonRunSnapshot['rejectedWrites'];
+    /** Field setup (#1022). */
+    fieldHandling?: AddonRunSnapshot['fieldHandling'];
+    blanked?: boolean;
     /** Targeted KB lookups (#947). */
     targetedKb?: AddonRunSnapshot['targetedKb'];
   };
@@ -223,7 +232,10 @@ function snapshotFromPersisted(r: PersistedAddonRun): AddonRunSnapshot {
     error:        d.error,
     webSearch:    d.webSearch,
     guardrail:    d.guardrail,
+    refusal:      d.refusal,
     rejectedWrites: d.rejectedWrites,
+    fieldHandling: d.fieldHandling,
+    blanked:      d.blanked,
     targetedKb:   d.targetedKb,
   };
 }
@@ -525,7 +537,9 @@ export function UserChat() {
   // route every event to the SPECIFIC turn that opened this stream
   // instead of "the last turn" — once multiple sends can be in flight
   // simultaneously, "last" is the wrong target for older streams.
-  const makeHandleEvent = (turnId: string) => (e: RuntimeEvent) => {
+  const makeHandleEvent = (turnId: string) => {
+    let streamConvId: number | null = null;
+    return (e: RuntimeEvent) => {
     switch (e.type) {
       case 'protection.blocked':
         // #986: the server stopped it — not saved, no add-on ran. The
@@ -537,6 +551,7 @@ export function UserChat() {
         }
         return;
       case 'conversation':
+        streamConvId = e.conversationId;
         setConversationId(e.conversationId);
         updateTurn(turnId, t => ({ ...t, userMessageId: e.messageId }));
         if (e.currentCrewId !== undefined) setCurrentCrewId(e.currentCrewId);
@@ -619,6 +634,7 @@ export function UserChat() {
           historyCount: e.historyCount,
           webSearch:    e.webSearch,
           guardrail:    e.guardrail,
+          refusal:      e.refusal,
           rejectedWrites: e.rejectedWrites,
           targetedKb:   e.targetedKb,
         }));
@@ -732,11 +748,30 @@ export function UserChat() {
         // is a normal outcome, not an error banner.
         updateTurn(turnId, t => ({ ...t, stopped: true }));
         return;
+      case 'message.handled':
+        // Field setup (#1022): say what was done, and show the messages as
+        // they are now. The run cards of this view keep what they streamed
+        // until the conversation is opened again.
+        updateTurn(turnId, t => ({ ...t, handled: e.results }));
+        if (streamConvId !== null) {
+          fetchConversationMessages({ agentSlug: slug, conversationId: streamConvId })
+            .then(list => {
+              const byId = new Map(list.map(m => [m.id, m.content]));
+              setTurns(prev => prev.map(t => ({
+                ...t,
+                userText: (t.userMessageId !== null && byId.get(t.userMessageId)) || t.userText,
+                assistantText: (t.assistantMessageId !== null && byId.get(t.assistantMessageId)) || t.assistantText,
+              })));
+            })
+            .catch(() => { /* the next load shows it */ });
+        }
+        return;
       case 'done':
         refreshConversationMemory();
         reloadConvList();
         return;
     }
+    };
   };
 
   // Task #816: flip the server-side stop flag for this conversation's
@@ -916,17 +951,19 @@ export function UserChat() {
   };
 
   const onDeleteManyFromHistory = async (ids: number[]) => {
+    const gone: number[] = [];
     try {
       // Sequential — the endpoint is per-conversation; a handful of
       // rows doesn't justify parallel fan-out.
       for (const id of ids) {
         await deleteConversation({ agentSlug: slug, conversationId: id });
+        gone.push(id);
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Delete failed');
     }
-    setConvList(prev => prev.filter(c => !ids.includes(c.id)));
-    if (conversationId !== null && ids.includes(conversationId)) onNewChat();
+    setConvList(prev => prev.filter(c => !gone.includes(c.id)));
+    if (conversationId !== null && gone.includes(conversationId)) onNewChat();
   };
 
   // ── Per-message delete (debug controls) ───────────────────────────
@@ -935,18 +972,14 @@ export function UserChat() {
     if (conversationId === null) return;
     const ok = await confirm({
       title: 'Delete this message?',
-      message: 'Removes just this message (and its addon runs).',
+      message: 'Removes just this message and its add-on runs. Fields, summaries and panels stay.',
       confirmLabel: 'Delete',
       danger: true,
     });
     if (!ok) return;
     try {
-      if (turn.userMessageId !== null) {
-        await deleteMessage({ agentSlug: slug, conversationId, messageId: turn.userMessageId });
-      }
-      if (turn.assistantMessageId !== null) {
-        await deleteMessage({ agentSlug: slug, conversationId, messageId: turn.assistantMessageId });
-      }
+      const [messageId, ...alsoMessageIds] = [turn.userMessageId, turn.assistantMessageId].filter((id): id is number => id !== null);
+      if (messageId !== undefined) await deleteMessage({ agentSlug: slug, conversationId, messageId, alsoMessageIds });
       setTurns(prev => prev.filter(t => t.id !== turn.id));
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Delete failed');
@@ -959,7 +992,7 @@ export function UserChat() {
     if (anchor === null) return;
     const ok = await confirm({
       title: 'Delete from here down?',
-      message: 'Removes this message and every message after it (with their addon runs).',
+      message: 'Removes this message and every message after it, with their add-on runs. Fields, summaries and panels stay.',
       confirmLabel: 'Delete from here',
       danger: true,
     });
@@ -1295,6 +1328,13 @@ function Turn({ turn, rtl, showTimeline, runHidden, awaiting, onExpand, onReport
           Stopped — reply not saved
         </div>
       )}
+      {/* Field setup (#1022): the same system pill, one per field. */}
+      {(turn.handled ?? []).map((r, i) => (
+        <div key={i} className={styles.stopNotice}>
+          <span className={styles.stopNoticeIcon}>🗂</span>
+          Field setup — {resultText(r)}
+        </div>
+      ))}
       {/* Data protection (#986): the same system pill as a Stop, then the
           fixed message exactly as the customer gets it. */}
       {turn.protection && (

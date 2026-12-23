@@ -12,7 +12,11 @@ import { clearToken, getToken } from '../manage/session';
 import type {
   CustomerProblemsResponse, ManageConversation, ManageErrorCode, ManageMe, ManageSignIn, ProblemPeriod,
   ManageUser, ManageUserDetail, ManageUsersResponse, ManageConversationsResponse,
+  FieldSetupChange, FieldSetupResponse, TeamResponse, ErrorCenterResponse, AlertMinSeverity,
+  RetentionKind, RetentionPeriod, RetentionStatus, ManageLiveDataResponse, ManageLiveRunStart,
+  WhatsAppResponse, WhatsAppChangeResult, WhatsAppTeam, WhatsAppTemplateChoice,
 } from '../types/manage';
+import type { LiveRun } from '../builder/types';
 
 /** ?range=today|week, or ?from=&to= (#1001). */
 const periodQuery = (p: ProblemPeriod) => (p.range === 'custom'
@@ -21,18 +25,21 @@ const periodQuery = (p: ProblemPeriod) => (p.range === 'custom'
 
 const ROOT = () => `${import.meta.env.DEV && !import.meta.env.VITE_API_URL ? 'http://localhost:3000' : getBaseURL()}/api/manage`;
 
-/** A refused call: HTTP status + the server's code (+ the address on no_access). */
+/** A refused call: HTTP status + the server's code (+ the address on no_access, + the whole body). */
 export class ManageApiError extends Error {
   readonly status: number;
   readonly code: ManageErrorCode | null;
   readonly email: string | null;
+  /** The refusal's whole JSON body — e.g. a 409 confirm_needed's warning (WhatsApp, #1037). */
+  readonly body: Record<string, unknown> | null;
 
-  constructor(message: string, status: number, code: ManageErrorCode | null, email: string | null) {
+  constructor(message: string, status: number, code: ManageErrorCode | null, email: string | null, body: Record<string, unknown> | null = null) {
     super(message);
     this.name = 'ManageApiError';
     this.status = status;
     this.code = code;
     this.email = email;
+    this.body = body;
   }
 }
 
@@ -57,7 +64,8 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
   if (!res.ok) {
     const body = await res.json().catch(() => null) as { error?: string; code?: ManageErrorCode; email?: string } | null;
-    const err = new ManageApiError(body?.error || `${res.status} ${res.statusText}`, res.status, body?.code ?? null, body?.email ?? null);
+    const err = new ManageApiError(body?.error || `${res.status} ${res.statusText}`, res.status, body?.code ?? null, body?.email ?? null,
+      body as Record<string, unknown> | null);
     if (res.status === 401 && token && path !== '/auth/google') {
       clearToken();
       signedOutListeners.forEach(fn => fn());
@@ -124,6 +132,94 @@ export const manageService = {
   /** Turn the user's auto-suspend off (#1002). */
   clearAutoSuspend: (agentSlug: string, userId: number) =>
     request<{ user: ManageUser }>(`/agents/${encodeURIComponent(agentSlug)}/users/${userId}/auto-suspend`, { method: 'DELETE' }),
+
+  /** One agent's field setup (#1022). */
+  getFieldSetup: (agentSlug: string) =>
+    request<FieldSetupResponse>(`/agents/${encodeURIComponent(agentSlug)}/field-setup`),
+
+  /** Change it (every-agent grant only): a new version. 409 code 'changed' when the agent changed since `token` was read. */
+  changeFieldSetup: (agentSlug: string, body: { token: string; changes: FieldSetupChange[] }) =>
+    request<FieldSetupResponse & { saved: boolean }>(`/agents/${encodeURIComponent(agentSlug)}/field-setup`, { method: 'POST', body: JSON.stringify(body) }),
+
+  /** The error center (every-agent grant only): every kind of error, where it shows, who gets the email. */
+  getErrorCenter: () => request<ErrorCenterResponse>('/error-center'),
+
+  /** One kind's alert setting — only what is sent changes. Answers with the whole overview. */
+  setErrorAlert: (kind: string, body: { recipients?: string[]; minSeverity?: AlertMinSeverity }) =>
+    request<ErrorCenterResponse>(`/error-center/kinds/${encodeURIComponent(kind)}`, { method: 'PUT', body: JSON.stringify(body) }),
+
+  /** One kind back to the default setting. */
+  resetErrorAlert: (kind: string) =>
+    request<ErrorCenterResponse>(`/error-center/kinds/${encodeURIComponent(kind)}`, { method: 'DELETE' }),
+
+  /** The team page (every-agent grant only): who opens the Builder, who manages every agent. */
+  getTeam: () => request<TeamResponse>('/team'),
+
+  /** Add a person with the switches asked for. Answers with the whole list. */
+  addTeamPerson: (body: { email: string; builder: boolean; manage: boolean }) =>
+    request<TeamResponse>('/team', { method: 'POST', body: JSON.stringify(body) }),
+
+  /** One switch of one person. Answers with the whole list. */
+  setTeamSwitch: (email: string, change: { builder: boolean } | { manage: boolean }) =>
+    request<TeamResponse>(`/team/${encodeURIComponent(email)}`, { method: 'PATCH', body: JSON.stringify(change) }),
+
+  /** Both switches off (per-agent grants stay). Answers with the whole list. */
+  removeTeamPerson: (email: string) =>
+    request<TeamResponse>(`/team/${encodeURIComponent(email)}`, { method: 'DELETE' }),
+
+  /** Data retention of the whole environment — the same in every scope. */
+  getRetention: () => request<RetentionStatus>('/retention'),
+
+  /** How many conversations each kind would reach now with these periods (Lybi team only; nothing changes). */
+  previewRetention: (change: Partial<Record<RetentionKind, RetentionPeriod | 'keep'>>) =>
+    request<{ counts: Record<RetentionKind, number> }>('/retention/preview', { method: 'POST', body: JSON.stringify(change) }),
+
+  /** Change some periods (Lybi team only). Answers with the whole state. */
+  setRetention: (change: Partial<Record<RetentionKind, RetentionPeriod | 'keep'>>) =>
+    request<RetentionStatus>('/retention', { method: 'PUT', body: JSON.stringify(change) }),
+
+  /** Run the deletion now (Lybi team only). 409 running | nothing_set | not_ready. */
+  runRetention: () => request<RetentionStatus>('/retention/run', { method: 'POST', body: '{}' }),
+
+  /** One agent's live sources (with their latest text) + its runs (#1058). */
+  getAgentLiveData: (agentSlug: string) =>
+    request<ManageLiveDataResponse>(`/agents/${encodeURIComponent(agentSlug)}/live-data`),
+
+  /** Every agent's live sources (no text) + the latest runs (every-agent grant only). */
+  getAllLiveData: () => request<ManageLiveDataResponse>('/live-data'),
+
+  /** Run one source now. A source that is already running answers with that run. */
+  runLiveSource: (agentSlug: string, key: string) =>
+    request<ManageLiveRunStart>(`/agents/${encodeURIComponent(agentSlug)}/live-data/${encodeURIComponent(key)}/run`, { method: 'POST', body: '{}' }),
+
+  /** One run in full — its log and the text it wrote. */
+  getLiveRun: (runId: string) =>
+    request<{ run: LiveRun }>(`/live-data/runs/${encodeURIComponent(runId)}`).then(r => r.run),
+
+  /** The environment's WhatsApp numbers, who answers each, the latest changes (#1037, every-agent grant only). */
+  getWhatsApp: () => request<WhatsAppResponse>('/whatsapp'),
+
+  /**
+   * Point a number at an agent. Taking it from another agent without `confirm`
+   * → 409 code 'confirm_needed' (the body's `warning` — WhatsAppConfirmNeeded).
+   */
+  connectWhatsAppNumber: (phoneNumberId: string, agentId: string, confirm = false) =>
+    request<WhatsAppChangeResult>(`/whatsapp/numbers/${encodeURIComponent(phoneNumberId)}/connect`,
+      { method: 'POST', body: JSON.stringify({ agentId, ...(confirm ? { confirm: true } : {}) }) }),
+
+  /** Replace our team's phones (#1077). A phone that can't be one → 400 bad_phone. */
+  setWhatsAppTeam: (phones: string[]) =>
+    request<WhatsAppTeam>('/whatsapp/team', { method: 'PUT', body: JSON.stringify({ phones }) }),
+
+  /** The templates a number sends when the customer hasn't written for over a day (#1094) — the whole list. */
+  setWhatsAppTemplates: (phoneNumberId: string, templates: { name: string; language: string }[]) =>
+    request<WhatsAppTemplateChoice>(`/whatsapp/numbers/${encodeURIComponent(phoneNumberId)}/templates`,
+      { method: 'PUT', body: JSON.stringify({ templates }) }),
+
+  /** Back to the default reply (no agent). Same 409 as connect. */
+  disconnectWhatsAppNumber: (phoneNumberId: string, confirm = false) =>
+    request<WhatsAppChangeResult>(`/whatsapp/numbers/${encodeURIComponent(phoneNumberId)}/disconnect`,
+      { method: 'POST', body: JSON.stringify(confirm ? { confirm: true } : {}) }),
 
   /** Delete the user and their conversations. */
   deleteUser: (agentSlug: string, userId: number) =>

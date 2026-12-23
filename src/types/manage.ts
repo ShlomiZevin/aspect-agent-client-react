@@ -4,6 +4,8 @@
  * builder/services/customerProblems.js — the server writes every sentence.
  */
 
+import type { LiveRun, LiveSource } from '../builder/types';
+
 /** 'custom' = a from–to period of Israel days (#1001). */
 export type ProblemRange = 'today' | 'week' | 'custom';
 
@@ -142,7 +144,147 @@ export interface ManageConversation {
 export type ManageErrorCode =
   | 'signed_out' | 'no_access' | 'no_agent_access' | 'no_agent' | 'not_all'
   | 'no_conversation' | 'google_failed' | 'no_user' | 'user_shared' | 'bad_range'
-  | 'bad_user' | 'user_exists' | 'already_suspended';
+  | 'bad_user' | 'user_exists' | 'already_suspended'
+  | 'changed' | 'read_only' | 'bad_change' | 'no_version'
+  // The team page — each comes with a Hebrew `error` the page shows as is.
+  | 'bad_email' | 'domain_not_email' | 'nothing_chosen' | 'own_switch' | 'not_in_team'
+  | 'last_builder' | 'last_manager' | 'person_exists' | 'builder_lock_off'
+  // Data retention.
+  | 'bad_retention' | 'running' | 'nothing_set' | 'not_ready'
+  // The error center (#1046).
+  | 'unknown_kind' | 'bad_severity' | 'bad_recipients' | 'empty_setting'
+  // Live data (#1058) — liveData/service.js LiveDataError codes.
+  | 'live_data_missing' | 'agent_not_found' | 'source_not_found' | 'run_not_found'
+  // WhatsApp numbers (#1037) — whatsappWebhook/numbers.js NumbersError codes.
+  | 'whatsapp_numbers_missing' | 'whatsapp_not_configured' | 'meta_unreachable' | 'number_not_found'
+  | 'agent_archived' | 'agent_required' | 'agent_ambiguous' | 'confirm_needed'
+  // WhatsApp team phones (#1077) — whatsappWebhook/team.js TeamError codes.
+  | 'bad_phone' | 'phones_required' | 'too_many'
+  // WhatsApp templates outside the 24 hours (#1094) — whatsappWebhook/templates.js TemplatesError codes.
+  | 'templates_required' | 'template_not_found' | 'template_ambiguous' | 'template_needs_params';
+
+// ─── The error center (#1046) — builder/services/errorCenterOverview.js ──
+
+export type ErrorSeverity = 'critical' | 'high' | 'medium' | 'low';
+/** "Email from this severity up"; 'off' = never. */
+export type AlertMinSeverity = ErrorSeverity | 'off';
+
+export interface ErrorAlertSetting {
+  recipients: string[];
+  minSeverity: AlertMinSeverity;
+  /** False = the default (nobody changed it). */
+  custom: boolean;
+  by: string | null;
+  at: string | null;
+}
+
+export interface ErrorCenterKind {
+  id: string;
+  /** English name + line (Admin's words). */
+  label: string;
+  title: string;
+  /** Hebrew name + line — this page's words. */
+  name: string;
+  about: string;
+  /** In a customer conversation or the server itself. */
+  severity: ErrorSeverity;
+  /** In the Builder's test chat and simulations. */
+  severityInTests: ErrorSeverity;
+  where: {
+    admin: boolean;
+    customerProblems: {
+      noAnswer: { says: string; ask: 'customer' | 'shlomi' };
+      answered: { says: string; fixedByItself: boolean };
+    };
+    /** What a customer sees when a turn fails with this kind (English, as the chat sends it). */
+    customerSees: string;
+    simulations: boolean;
+    /** Model calls retried this many times first (0 = never). */
+    retried: number;
+  };
+  alert: ErrorAlertSetting;
+  /** The last `days` days, the whole environment; null when the count could not be read. */
+  counts: { total: number; customer: number; builder: number; simulation: number; other: number; lastSeen: string | null } | null;
+}
+
+export interface ErrorCenterResponse {
+  days: number;
+  severities: { id: ErrorSeverity; label: string; name: string }[];
+  minSeverities: AlertMinSeverity[];
+  defaultSetting: { recipients: string[]; minSeverity: AlertMinSeverity };
+  countsAvailable: boolean;
+  kinds: ErrorCenterKind[];
+}
+
+// ─── Data retention — builder/services/dataRetention.js ──────────
+
+export type RetentionKind = 'conversations' | 'fields' | 'context' | 'runs';
+/** Days, or null = keep (never deleted). */
+export type RetentionPeriod = number | null;
+
+/** One automatic deletion (a customer_deletions row, what = 'retention'). */
+export interface RetentionSweep {
+  id: number;
+  at: string;
+  finishedAt: string | null;
+  durationMs: number | null;
+  state: 'running' | 'done' | 'failed' | 'interrupted';
+  trigger: 'auto' | 'manual';
+  actor: string;
+  periods: Record<RetentionKind, RetentionPeriod>;
+  /** Conversations deleted whole · conversations whose fields / context went · run records. */
+  totals: Record<RetentionKind, number>;
+  kinds: Partial<Record<RetentionKind, Record<string, number>>>;
+  error: string | null;
+}
+
+export interface RetentionStatus {
+  periods: Record<RetentionKind, RetentionPeriod>;
+  changedAt: string | null;
+  changedBy: string | null;
+  kinds: RetentionKind[];
+  choices: number[];
+  /** Migration 079 ran — without it no sweep runs. */
+  ready: boolean;
+  /** This server sweeps by itself (Cloud Run). */
+  auto: boolean;
+  everyHours: number;
+  running: boolean;
+  lastSweep: RetentionSweep | null;
+  sweeps: RetentionSweep[];
+  canEdit: boolean;
+}
+
+// ─── The team ("צוות") — builder/services/manageTeam.js ──────────
+
+/** One person who works on the platform: one row per address. */
+export interface TeamPerson {
+  email: string;
+  /** Their Google name when they signed in; null = show the address. */
+  name: string | null;
+  lastSignedInAt: string | null;
+  /** False = their sign-ins are not written down (management only, or no lock here): never "not signed in yet". */
+  signInKnown: boolean;
+  /** The Builder switch: a named-address rule. */
+  builder: boolean;
+  /** In through a whole-domain rule (e.g. "lybi.ai") without a named rule; null otherwise. */
+  builderVia: string | null;
+  /** The management-center switch: every agent. */
+  manageAll: boolean;
+  /** Per-agent grants (a customer's manager) — shown, never changed here. */
+  agents: Array<{ slug: string; name: string }>;
+}
+
+/** GET /api/manage/team, and the answer of every write. */
+export interface TeamResponse {
+  /** False = the Builder needs no sign-in on this environment (no Builder switch). */
+  builderLock: boolean;
+  /** Whole-domain rules — read only. */
+  domains: Array<{ value: string; note: string | null }>;
+  people: TeamPerson[];
+  counts: { builder: number; manageAll: number };
+  checkedAt: string;
+}
 
 /**
  * One person of an agent's customer chat (tasks #999, #982) — mirrors
@@ -249,4 +391,162 @@ export interface ManageConversationsResponse {
   truncated: boolean;
   /** The problems the rows point at. */
   problems: CustomerProblem[];
+}
+
+// ─── Field setup (#1022) ─────────────────────────────────────────
+
+export interface FieldSetupChoices {
+  steps: 'value' | 'part' | 'code' | 'nothing';
+  save: 'value' | 'steps' | 'none';
+  message: 'keep' | 'hide' | 'remove';
+}
+
+export interface FieldSetupField {
+  field: string;
+  /** The crew that declares it; null = the agent. */
+  crewId: string | null;
+  crewName: string | null;
+  type: string;
+  source: string;
+  /** What really applies, defaults filled in. */
+  handling: FieldSetupChoices;
+  set: boolean;
+  /** False = a pinned field: nothing to set up. */
+  canHandle: boolean;
+  canHide: boolean;
+  /** When a change reaches customers. */
+  live: 'after_publish' | 'at_once';
+}
+
+export interface FieldSetupResponse {
+  agent: { slug: string; name: string };
+  version: number;
+  /** What was read: a change on anything else is refused. */
+  token: string;
+  fields: FieldSetupField[];
+  canEdit: boolean;
+}
+
+export interface FieldSetupChange { field: string; crewId: string | null; handling: FieldSetupChoices | null }
+
+/**
+ * "מידע חי" (#1058) — GET /api/manage/agents/:slug/live-data (one agent:
+ * sources with their text + its runs) and GET /api/manage/live-data (every
+ * agent: sources without their text + the runs). Shapes: liveData/service.js
+ * sourceOut / runOut, the same as the Builder's (builder/types).
+ */
+export interface ManageLiveDataResponse {
+  scope: 'agent' | 'all';
+  /** The agent ("agent" scope only). */
+  agent?: { id: string; slug: string; name: string };
+  sources: LiveSource[];
+  runs: LiveRun[];
+}
+
+/** POST …/live-data/:key/run — a running source answers with its current run. */
+export interface ManageLiveRunStart { runId: string; alreadyRunning: boolean }
+
+// ─── WhatsApp (#1037) — whatsappWebhook/numbers.js, every-agent only ──
+
+export interface WhatsAppAgentRef { id: string; slug: string | null; name: string }
+
+/** One of the environment's numbers, as Meta has it, + who answers it. */
+export interface WhatsAppNumber {
+  phoneNumberId: string;
+  displayPhone: string | null;
+  /** Meta's verified name. */
+  name: string | null;
+  /** GREEN | YELLOW | RED | UNKNOWN (Meta). */
+  quality: string | null;
+  limit: string | null;
+  /** CONNECTED | … (Meta). */
+  status: string | null;
+  nameStatus: string | null;
+  agent: (WhatsAppAgentRef & { archived: boolean }) | null;
+  answeredBy: 'agent' | 'default-reply';
+  connectedBy: string | null;
+  connectedAt: string | null;
+}
+
+/** One change of who answers a number (newest first). */
+export interface WhatsAppChange {
+  id: string;
+  phoneNumberId: string;
+  displayPhone: string | null;
+  from: WhatsAppAgentRef | null;
+  to: WhatsAppAgentRef | null;
+  changedBy: string | null;
+  /** 'manage' | 'mcp' | 'agent-deleted' | … */
+  via: string | null;
+  changedAt: string;
+}
+
+/** GET /api/manage/whatsapp */
+export interface WhatsAppResponse {
+  numbers: WhatsAppNumber[];
+  changes: WhatsAppChange[];
+  /** Meta could not be read: the numbers are what we know from our own table. */
+  metaError: string | null;
+  /** Why Meta could not be read: 'whatsapp_not_configured' = no WhatsApp token / account on this server. */
+  metaErrorCode: 'whatsapp_not_configured' | 'meta_refused' | 'meta_failed' | null;
+  /** The agents a number can be connected to. */
+  agents: { id: string; slug: string; name: string }[];
+  /** Our team's phones — only they may send the reset command (#1077). */
+  team: WhatsAppTeam | null;
+  /** The WABA's templates + each number's picks for a customer silent over a day (#1094). null = could not be read. */
+  templates: WhatsAppTemplates | null;
+}
+
+/** One message template in the WhatsApp account, live from Meta (#1094). */
+export interface WhatsAppTemplate {
+  id: string;
+  name: string;
+  language: string | null;
+  /** APPROVED | PENDING | REJECTED | PAUSED | DISABLED | … (Meta). */
+  status: string | null;
+  category: string | null;
+  /** The body text. */
+  text: string | null;
+  rejectedReason: string | null;
+  /** Has variables / media / a dynamic button — can't be picked (we send templates as they are). */
+  needsParams: boolean;
+}
+
+/** A template picked for a number, with its status at Meta now ('MISSING' = deleted there; null = Meta unread). */
+export interface WhatsAppTemplatePick { name: string; language: string; status: string | null; text: string | null }
+
+export interface WhatsAppTemplateChoice { templates: WhatsAppTemplatePick[]; updatedBy: string | null; updatedAt: string | null }
+
+/** GET (inside /whatsapp) — whatsappWebhook/templates.js view() */
+export interface WhatsAppTemplates {
+  list: WhatsAppTemplate[];
+  /** By phoneNumberId. A number with no entry has nothing picked. */
+  choices: Record<string, WhatsAppTemplateChoice>;
+  metaError: string | null;
+  metaErrorCode: string | null;
+}
+
+/** GET (inside /whatsapp) · PUT /api/manage/whatsapp/team { phones } — whatsappWebhook/team.js */
+export interface WhatsAppTeam {
+  /** Digits with the country code, as Meta writes them (972501234567). */
+  phones: string[];
+  updatedBy: string | null;
+  updatedAt: string | null;
+  /** The hidden command ("#reset"). */
+  command: string;
+}
+
+/** POST …/connect | …/disconnect */
+export interface WhatsAppChangeResult {
+  changed: boolean;
+  number: { phoneNumberId: string; displayPhone: string | null; name: string | null };
+  from: WhatsAppAgentRef | null;
+  to: WhatsAppAgentRef | null;
+}
+
+/** The 409 `confirm_needed` body: the server's warning — shown as is. */
+export interface WhatsAppConfirmNeeded {
+  warning: { he: string; en: string };
+  current: WhatsAppAgentRef | null;
+  next: WhatsAppAgentRef | null;
 }

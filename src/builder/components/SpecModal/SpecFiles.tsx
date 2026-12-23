@@ -14,6 +14,7 @@ import {
   deleteSpecFile, getTkbExtras, listSpecFiles, specFileDownloadUrl, uploadSpecFile, uploadTkbFile, type SpecFile,
 } from '../../state/builderApi';
 import styles from './SpecFiles.module.css';
+import { useFileUrl } from '../../../access/useAccess';
 
 interface Props {
   agentId: string;
@@ -32,6 +33,7 @@ function formatSize(bytes: number | null): string {
 }
 
 export function SpecFiles({ agentId, enumId }: Props) {
+  const fileUrl = useFileUrl();
   const confirm = useConfirm();
   const inputRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<SpecFile[] | null>(null);
@@ -112,7 +114,7 @@ export function SpecFiles({ agentId, enumId }: Props) {
           <li key={f.id} className={styles.row}>
             <a
               className={styles.name}
-              href={specFileDownloadUrl(f.id)}
+              href={fileUrl(specFileDownloadUrl(f.id))}
               target="_blank"
               rel="noreferrer"
               title="Download the original"

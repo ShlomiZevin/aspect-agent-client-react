@@ -1,0 +1,364 @@
+/* "מידע חי" (#1058) — the problems page's header and cards, the users
+   page's table, plus what is below. Tokens: src/manage/tokens.css.
+   Nothing resizes when a source starts / ends a run: the notice line is
+   reserved, the text and inputs panels have a fixed height and scroll, the
+   run button keeps its width, chips stay on one line. */
+
+/* ── Status chips (sources, runs, agents) ─────────────────────── */
+
+.chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-size: var(--m-fs-xs);
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
+}
+
+.chipBtn {
+  cursor: pointer;
+}
+
+.chipBtn:hover {
+  filter: brightness(0.96);
+  text-decoration: underline;
+}
+
+.toneOk { background: var(--m-green-bg); color: var(--m-green-ink); border-color: var(--m-green-line); }
+.tonePartial { background: var(--m-amber-bg); color: var(--m-amber-ink); border-color: #f0d9a3; }
+.toneFailed { background: var(--m-pink-bg); color: var(--m-pink-ink); border-color: var(--m-pink-line); }
+.toneRunning { background: var(--m-lav-100); color: var(--m-lav-ink); border-color: var(--m-lav-200); }
+.toneOff { background: var(--m-grey-bg); color: var(--m-grey-ink); border-color: var(--m-line-strong); }
+.toneNever { background: var(--m-card); color: var(--m-muted); border-color: var(--m-line-strong); border-style: dashed; }
+
+.faint {
+  color: var(--m-faint);
+}
+
+/* ── Empty / notice ───────────────────────────────────────────── */
+
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notice {
+  margin-block: -6px -4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── A source ─────────────────────────────────────────────────── */
+
+.source {
+  scroll-margin-top: 12px;
+}
+
+.focus {
+  animation: focusRing 2.4s ease-out 1;
+}
+
+@keyframes focusRing {
+  0%, 40% { box-shadow: 0 0 0 3px var(--m-scope-ring); border-color: var(--m-lav-ink); }
+  100% { box-shadow: var(--m-shadow); }
+}
+
+.sourceHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--m-line);
+}
+
+.sourceIcon {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--m-lav-100);
+  color: var(--m-lav-ink);
+}
+
+.sourceTitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sourceName {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--m-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sourceMeta {
+  font-size: var(--m-fs-sm);
+  color: var(--m-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.run {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 116px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.sourceBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+}
+
+.knows,
+.inputs {
+  min-width: 0;
+  padding: 10px 14px 12px;
+}
+
+.inputs {
+  border-inline-start: 1px solid var(--m-line);
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 20px;
+  margin-bottom: 6px;
+  font-size: var(--m-fs-sm);
+  font-weight: 700;
+  color: var(--m-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.cut {
+  flex: 0 0 auto;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--m-amber-bg);
+  color: var(--m-amber-ink);
+  font-size: var(--m-fs-xs);
+  font-weight: 700;
+}
+
+.kept {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--m-pink-ink);
+  font-weight: 600;
+}
+
+/* The source's latest text exactly as the agent gets it. */
+.text {
+  margin: 0;
+  height: 196px;
+  overflow-y: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius-sm);
+  background: #fcfbfd;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: var(--m-fs);
+  line-height: 1.6;
+  color: var(--m-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+}
+
+.textEmpty {
+  display: grid;
+  place-items: center;
+  color: var(--m-faint);
+}
+
+.inputList {
+  margin: 0;
+  padding: 0;
+  height: 196px;
+  overflow-y: auto;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.input {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 4px;
+  border-bottom: 1px solid var(--m-line);
+}
+
+.input:last-child {
+  border-bottom: 0;
+}
+
+.inputIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--m-grey-bg);
+  color: var(--m-grey-ink);
+}
+
+.inputName {
+  font-size: var(--m-fs-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inputState {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--m-fs-xs);
+  white-space: nowrap;
+}
+
+.inputOk { color: var(--m-green-ink); }
+.inputBad { color: var(--m-pink-ink); font-weight: 700; }
+
+/* ── Runs ─────────────────────────────────────────────────────── */
+
+.runRow td {
+  font-size: var(--m-fs-sm);
+}
+
+.cWhen { width: 104px; white-space: nowrap; color: var(--m-muted); font-variant-numeric: tabular-nums; }
+.cAgent { width: 140px; }
+.cHow { width: 96px; }
+.cStatus { width: 104px; }
+.cNum { width: 70px; font-variant-numeric: tabular-nums; }
+.cGo { width: 72px; text-align: end !important; }
+
+.runSource {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── Every agent ──────────────────────────────────────────────── */
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius);
+  box-sizing: border-box;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.verdictOk { background: var(--m-green-bg); border-color: var(--m-green-line); color: var(--m-green-ink); }
+.verdictWarn { background: var(--m-amber-bg); border-color: #f0d9a3; color: var(--m-amber-ink); }
+.verdictBad { background: var(--m-pink-bg); border-color: var(--m-pink-line); color: var(--m-pink-ink); }
+
+.cAgentName { width: 26%; }
+.cUpdated { width: 120px; color: var(--m-muted); font-size: var(--m-fs-sm); white-space: nowrap; }
+.cAgentState { width: 140px; }
+
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.dot {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  box-sizing: border-box;
+}
+
+.dot.toneOk { background: var(--m-green); border-color: var(--m-green); }
+.dot.tonePartial { background: #d99a1e; border-color: #d99a1e; }
+.dot.toneFailed { background: var(--m-pink); border-color: var(--m-pink); }
+.dot.toneRunning { background: var(--m-lav-200); border-color: var(--m-lav-ink); }
+.dot.toneOff { background: var(--m-line-strong); border-color: var(--m-line-strong); }
+.dot.toneNever { background: transparent; border-color: var(--m-faint); border-style: dashed; }
+
+.dot:hover,
+.dot:focus-visible {
+  outline: 2px solid var(--m-lav-ink);
+  outline-offset: 2px;
+}
+
+.openLink {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* ── The run window ───────────────────────────────────────────── */
+
+.runDialog {
+  max-width: 780px;
+}
+
+/* ── Phone ────────────────────────────────────────────────────── */
+
+@media (max-width: 860px) {
+  .sourceHead {
+    flex-wrap: wrap;
+  }
+
+  .sourceTitle {
+    flex-basis: calc(100% - 40px);
+  }
+
+  .sourceBody {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inputs {
+    border-inline-start: 0;
+    border-top: 1px solid var(--m-line);
+  }
+
+  .inputList {
+    height: auto;
+    max-height: 196px;
+  }
+}

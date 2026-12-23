@@ -2,14 +2,30 @@
  * The management center's page registry (task #985). The side menu and the
  * routes are both built from this list — a new page is one entry here plus
  * its component. No placeholders: an entry is a real page. Every page
- * exists in every scope (all agents / one agent).
+ * exists in every scope (all agents / one agent). An `allOnly` page is
+ * only for an every-agent grant: the side menu and the routes skip it for
+ * anyone else (`pagesFor`), and its API refuses them too.
  */
 
 import type { ComponentType } from 'react';
 import { CustomerProblemsPage } from './pages/CustomerProblemsPage/CustomerProblemsPage';
 import { ConversationsPage } from './pages/ConversationsPage/ConversationsPage';
 import { UsersPage } from './pages/UsersPage/UsersPage';
-import { IconAlert, IconChat, IconUsers } from './icons';
+import { GatePage, GATE_MENU_LABEL, IconGate } from './pages/GatePage';
+import { FieldsPage } from './pages/FieldsPage/FieldsPage';
+import { FIELDS_MENU_LABEL } from './pages/FieldsPage/fieldsCopy';
+import { TeamPage } from './pages/TeamPage/TeamPage';
+import { TEAM_COPY } from './pages/TeamPage/teamCopy';
+import { ErrorCenterPage } from './pages/ErrorCenterPage/ErrorCenterPage';
+import { ERROR_CENTER_COPY } from './pages/ErrorCenterPage/errorCenterCopy';
+import { RetentionPage } from './pages/RetentionPage/RetentionPage';
+import { RETENTION_MENU_LABEL } from './pages/RetentionPage/retentionCopy';
+import { LiveDataPage } from './pages/LiveDataPage/LiveDataPage';
+import { LIVE_MENU_LABEL } from './pages/LiveDataPage/liveDataCopy';
+import { LIVE_DATA_PATH } from './pages/LiveDataPage/liveState';
+import { WhatsAppPage } from './pages/WhatsAppPage/WhatsAppPage';
+import { WA_MENU_LABEL } from './pages/WhatsAppPage/whatsAppCopy';
+import { IconAlert, IconBell, IconChat, IconFields, IconHourglass, IconLive, IconTeam, IconUsers, IconWhatsApp } from './icons';
 import { COPY } from './copy';
 import type { ManageMe } from '../types/manage';
 
@@ -28,10 +44,24 @@ export interface ManagePageDef {
   label: string;
   Icon: ComponentType<{ size?: number }>;
   Component: ComponentType<ManagePageProps>;
+  /** Only for an every-agent grant (me.all) — hidden from the menu and the routes otherwise. */
+  allOnly?: boolean;
 }
 
 export const MANAGE_PAGES: ManagePageDef[] = [
   { path: 'customer-problems', label: COPY.problemsMenu, Icon: IconAlert, Component: CustomerProblemsPage },
   { path: 'conversations', label: COPY.conversationsMenu, Icon: IconChat, Component: ConversationsPage },
   { path: 'users', label: COPY.usersMenu, Icon: IconUsers, Component: UsersPage },
+  { path: 'fields', label: FIELDS_MENU_LABEL, Icon: IconFields, Component: FieldsPage },
+  { path: 'gate', label: GATE_MENU_LABEL, Icon: IconGate, Component: GatePage },
+  { path: LIVE_DATA_PATH, label: LIVE_MENU_LABEL, Icon: IconLive, Component: LiveDataPage },
+  { path: 'retention', label: RETENTION_MENU_LABEL, Icon: IconHourglass, Component: RetentionPage },
+  { path: 'whatsapp', label: WA_MENU_LABEL, Icon: IconWhatsApp, Component: WhatsAppPage, allOnly: true },
+  { path: 'team', label: TEAM_COPY.menu, Icon: IconTeam, Component: TeamPage, allOnly: true },
+  { path: 'error-center', label: ERROR_CENTER_COPY.menu, Icon: IconBell, Component: ErrorCenterPage, allOnly: true },
 ];
+
+/** The pages this person may open — the menu and the routes. */
+export function pagesFor(me: ManageMe): ManagePageDef[] {
+  return MANAGE_PAGES.filter(p => !p.allOnly || me.all);
+}

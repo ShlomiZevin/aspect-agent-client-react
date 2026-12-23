@@ -4,6 +4,7 @@ import { lazy, Suspense } from 'react';
 import { AspectManagementConceptPage, AboutShlomiPage, AgentChatPage, AgentLoginPage, AICompliancePage, AspectArchDiagramPage, AspectAgentsHomePage, AspectAllAgentsPage, ArchitecturePage, AspectBattleCardPage, AspectMarketingSalesPage, AspectPage, AspectLandingPage, AspectPlatformLandingPage, AspectPlatformSalesPage, BankingOnboarderPage, BankingOnboarderV2Page, BylinePage, ChainArchitecturePage, CompassPage, CrewBuilderMockupPage, DemoPage, ForemanPage, FreedaPage, FreedaNextPage, FreedaLegacyFlowPage, HomePage, HowWeBuildPage, InfrastructurePage, EnterpriseReadinessPage, LybiArchitecturePage, LybiTechnologyPage, LybiBankingDeckPage, LybiDecisionResearchPage, IPDisclosurePage, KBvsTriggeredPage, KostaHandoffPage, LLMGuidePage, LybiBrainPage, LybiKnowledgePage, LybiCostPage, LybiInstallPage, LybiSupportPage, LybiBankJerusalemEstimatePage, StaticPageRedirect, KBPage, DashboardPage, NotFoundPage, OneZeroPage, OneZeroDashboardPage, OneZeroLandingPage, PitchDeckPage, TeamPlanPage, ZolstockPurchasingSpecPage, ZolstockPurchasingClientPage, SuperAdminUsersPage, TaskBoardPage, TechBacklogPage, TiktokPage, AgentChatWidgetPage, RealEstateLayout, RealEstateBoardPage, RealEstateBriefPage, RealEstateReportsPage, RealEstateMarketPage, WeAreYourAIPage, WeAreYourAIVisualPage } from './pages';
 
 // Builder lives in its own subtree — lazy so end-user routes don't pay for it.
+const AccessShell = lazy(() => import('./access/AccessShell').then(m => ({ default: m.AccessShell })));
 const BuilderPage = lazy(() => import('./pages/BuilderPage').then(m => ({ default: m.BuilderPage })));
 
 // Our own task board — separate tool, separate database (aspect_tasks_db).
@@ -39,8 +40,6 @@ const HQApp = lazy(() => import('./hq/HQApp').then(m => ({ default: m.HQApp })))
 // Management center for non-technical users (task #985) — /lybi/manage, /lybi/manage/<slug>,
 // /lybi/manage/all. Its own subtree under src/manage/, lazy like HQ.
 const ManageApp = lazy(() => import('./manage/ManageApp').then(m => ({ default: m.ManageApp })));
-// pgvector proof of concept — the agent's KB searched in Pinecone and pgvector side by side.
-const PgvectorPocPage = lazy(() => import('./pages/PgvectorPocPage').then(m => ({ default: m.PgvectorPocPage })));
 
 /** Old /manage/... links → /lybi/manage/..., same rest of path, query and hash. */
 function ManageLegacyRedirect() {
@@ -220,7 +219,7 @@ function AppContent() {
 
         {/* Lybi HQ — internal only. Must sit above the /lybi/* splat below,
             which would otherwise swallow it into the landing page. */}
-        <Route path="/lybi/hq/*" element={<HQApp />} />
+        <Route path="/lybi/hq/*" element={<Suspense fallback={null}><AccessShell><HQApp /></AccessShell></Suspense>} />
         {/* The old top-level path, so existing links and bookmarks still land. */}
         <Route path="/hq/*" element={<Navigate to="/lybi/hq" replace />} />
         <Route path="/lybi/about/shlomi" element={<AboutShlomiPage />} />
@@ -316,18 +315,10 @@ function AppContent() {
           }
         />
         <Route
-          path="/:agent/pgvector-poc"
-          element={
-            <Suspense fallback={<PageLoader />}>
-              <PgvectorPocPage />
-            </Suspense>
-          }
-        />
-        <Route
           path="/builder"
           element={
             <Suspense fallback={<div style={{ padding: 40 }}>Loading builder…</div>}>
-              <BuilderHomePage />
+              <AccessShell><BuilderHomePage /></AccessShell>
             </Suspense>
           }
         />
@@ -335,7 +326,7 @@ function AppContent() {
           path="/:agent/builder/*"
           element={
             <Suspense fallback={<div style={{ padding: 40 }}>Loading builder…</div>}>
-              <BuilderPage />
+              <AccessShell><BuilderPage /></AccessShell>
             </Suspense>
           }
         />
@@ -343,8 +334,10 @@ function AppContent() {
             The old React landing's sub-pages point at their equivalents in the new site. */}
         <Route path="/lybi" element={<StaticPageRedirect file="/lybi-site/index.html" />} />
         <Route path="/lybi/team" element={<StaticPageRedirect file="/lybi-site/team/index.html" />} />
+        <Route path="/lybi/for-ido" element={<StaticPageRedirect file="/lybi-site/ido/index.html" />} />
         <Route path="/lybi/immersive" element={<StaticPageRedirect file="/lybi-site/immersive/index.html" />} />
         <Route path="/lybi/why-lybi" element={<StaticPageRedirect file="/lybi-site/why-lybi/index.html" />} />
+        <Route path="/lybi/cco" element={<StaticPageRedirect file="/lybi-site/cco/index.html" />} />
         <Route path="/lybi/about" element={<Navigate to={{ pathname: '/lybi', hash: '#/company' }} replace />} />
         <Route path="/lybi/*" element={<Navigate to="/lybi" replace />} />
 
@@ -593,7 +586,7 @@ function AppContent() {
         <Route path="/intelligence/admin/*" element={<IntelligenceAdminRedirect />} />
 
         {/* Dashboard routes */}
-        <Route path="/:agent/dashboard/*" element={<MaybeDashboard />} />
+        <Route path="/:agent/dashboard/*" element={<Suspense fallback={null}><AccessShell><MaybeDashboard /></AccessShell></Suspense>} />
         <Route path="/:agent/admin/*" element={<MaybeDashboard />} />
 
         {/* Knowledge Base routes */}

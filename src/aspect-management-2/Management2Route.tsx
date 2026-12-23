@@ -25,6 +25,7 @@ import { Profitability } from './pages/Profitability';
 import { Leads, Pipeline, Quotes } from './pages/Sales';
 import { Audit } from './pages/Audit';
 import { Admin } from './pages/Admin';
+import { Settings } from './pages/Settings';
 import { QuickReport } from './pages/QuickReport';
 import { MyAi } from './pages/MyAi';
 import './styles.css';
@@ -100,7 +101,7 @@ function App() {
     <Route path="people" element={<People />} /><Route path="people/:id" element={<EmployeePage />} />
     <Route path="profit" element={<Profitability />} />
     <Route path="leads" element={<Leads />} /><Route path="pipeline" element={<Pipeline />} /><Route path="quotes" element={<Quotes />} />
-    <Route path="audit" element={<Audit />} /><Route path="admin" element={<Admin />} />
+    <Route path="audit" element={<Audit />} /><Route path="admin" element={<Admin />} /><Route path="settings" element={<Settings />} />
     <Route path="my-ai" element={<MyAi />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Route></Routes>;

@@ -41,6 +41,12 @@ export interface Dict {
   replyLost: string;
   /** The message never reached us (offline / server busy) (#978). */
   notSent: string;
+  /** The public chat limits refused it: too many messages (429, #1039). */
+  rateLimited: string;
+  /** The public chat limits refused it: too big to send (413, #1039). */
+  tooLarge: string;
+  conversationGone: string;
+  accountGone: string;
   quickTitle: string;
   /** Welcome/empty-state headline (Noa: "I run a conversation, not a form"). */
   welcomeIntro: string;
@@ -148,6 +154,10 @@ export const I18N: Record<Lang, Dict> = {
     searchingWeb: 'מחפש ברשת',
     replyLost: 'החיבור נקטע ולא הצלחנו להציג את התשובה. אפשר לרענן את הדף או לשלוח שוב.',
     notSent: 'ההודעה לא נשלחה. כדאי לבדוק את החיבור לאינטרנט ולנסות שוב.',
+    rateLimited: 'נשלחו הרבה הודעות בזמן קצר. אפשר לנסות שוב בעוד כמה דקות.',
+    tooLarge: 'ההודעה ארוכה מדי לשליחה.',
+    conversationGone: 'השיחה הזו כבר לא זמינה. אפשר להתחיל שיחה חדשה.',
+    accountGone: 'לא מצאנו את החשבון הזה. אפשר לפנות למי שנתן לך את הגישה.',
     quickTitle: 'איך אפשר לעזור?',
     welcomeIntro: 'אני ליבי. אני מנהלת שיחה, לא טופס.',
     welcomePlaceholder: 'ספרו לי במילים שלכם מה מביא אתכם…',
@@ -176,8 +186,8 @@ export const I18N: Record<Lang, Dict> = {
     deleteN: 'מחיקה ({n})',
     deleteMsg: 'מחק הודעה',
     deleteFromHere: 'מחק מכאן ומטה',
-    deleteMsgConfirm: 'למחוק את ההודעה הזו?',
-    deleteFromHereConfirm: 'למחוק את ההודעה הזו ואת כל מה שאחריה?',
+    deleteMsgConfirm: 'למחוק את ההודעה הזו? מה שהסוכן כבר הבין ממנה נשאר.',
+    deleteFromHereConfirm: 'למחוק את ההודעה הזו ואת כל מה שאחריה? מה שהסוכן כבר הבין מהן נשאר.',
     cancel: 'ביטול',
     delete: 'מחק',
     reportBug: 'דיווח באג',
@@ -242,6 +252,10 @@ export const I18N: Record<Lang, Dict> = {
     searchingWeb: 'Searching the web',
     replyLost: "The connection dropped and we couldn't show the reply. Please refresh the page or send your message again.",
     notSent: "Your message wasn't sent. Please check your internet connection and try again.",
+    rateLimited: 'Many messages were sent in a short time. Please try again in a few minutes.',
+    tooLarge: 'This message is too long to send.',
+    conversationGone: 'This conversation is no longer available. You can start a new one.',
+    accountGone: "We couldn't find this account. Please contact whoever gave you access.",
     quickTitle: 'How can I help?',
     welcomeIntro: "I'm Lybi. I run a conversation, not a form.",
     welcomePlaceholder: 'Tell me in your own words what brings you here…',
@@ -270,8 +284,8 @@ export const I18N: Record<Lang, Dict> = {
     deleteN: 'Delete ({n})',
     deleteMsg: 'Delete message',
     deleteFromHere: 'Delete from here down',
-    deleteMsgConfirm: 'Delete this message?',
-    deleteFromHereConfirm: 'Delete this message and everything after it?',
+    deleteMsgConfirm: 'Delete this message? What the agent already learned from it stays.',
+    deleteFromHereConfirm: 'Delete this message and everything after it? What the agent already learned stays.',
     cancel: 'Cancel',
     delete: 'Delete',
     reportBug: 'Report bug',

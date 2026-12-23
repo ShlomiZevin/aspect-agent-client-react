@@ -9,6 +9,7 @@
  * turns the blocks back into file chips.
  */
 import { getBaseURL } from './api';
+import { PublicLimitError, publicLimitOf } from '../access/publicLimits';
 
 export type AttachmentKind = 'spreadsheet' | 'pdf' | 'document' | 'text' | 'image';
 
@@ -85,7 +86,11 @@ export async function uploadAttachment(
   if (opts.userId) form.append('userId', opts.userId);
   const res = await fetch(`${opts.baseURL || getBaseURL()}/api/chat-attachments`, { method: 'POST', body: form });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
+  if (!res.ok) {
+    const message = data.error || `Upload failed (${res.status})`;
+    const limit = publicLimitOf(res); // the public chat limits (#1039)
+    throw limit ? new PublicLimitError(limit, message) : new Error(message);
+  }
   return data as ChatAttachmentRef;
 }
 

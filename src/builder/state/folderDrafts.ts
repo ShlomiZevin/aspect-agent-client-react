@@ -219,6 +219,31 @@ export async function writeDraft(
   await stream.close();
 }
 
+// ── The person's own link ───────────────────────────────────────────
+
+const CONFIG_DIR  = '.lybi';
+const CONFIG_FILE = 'config.json';
+
+/**
+ * Keep the personal link in `.lybi/config.json` current. Only a folder that
+ * was set up (the file is there) is touched, only this one key changes, and
+ * nothing is written when it is already right.
+ */
+export async function writeFolderLink(folder: FileSystemDirectoryHandle, link: string): Promise<void> {
+  let file: FileSystemFileHandle;
+  let config: Record<string, unknown>;
+  try {
+    file = await (await folder.getDirectoryHandle(CONFIG_DIR)).getFileHandle(CONFIG_FILE);
+    config = JSON.parse(await (await file.getFile()).text()) as Record<string, unknown>;
+  } catch {
+    return; // not set up yet, or not ours to repair
+  }
+  if (!config || typeof config !== 'object' || config.link === link) return;
+  const stream = await file.createWritable();
+  await stream.write(JSON.stringify({ ...config, link }, null, 2));
+  await stream.close();
+}
+
 // ── The reference bundle ────────────────────────────────────────────
 
 /**

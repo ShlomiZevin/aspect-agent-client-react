@@ -66,6 +66,7 @@ const DKIND_META: Record<string, { icon: string; word: string }> = {
   summary:  { icon: '📊', word: 'summary' },
   dc:       { icon: '🎯', word: 'dc' },
   kb:       { icon: '📚', word: 'kb' },
+  live:     { icon: '📡', word: 'live' },
 };
 
 export function PromptPreviewView({ instance, config, agentId, crewId, rows, storageKey }: Props) {

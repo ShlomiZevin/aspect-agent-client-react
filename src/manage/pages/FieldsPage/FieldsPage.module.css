@@ -1,0 +1,120 @@
+/* "הגדרת שדות" (#1022) — the users page's page, card and table, plus the pills
+   and the window's choices. Tokens: src/manage/tokens.css. */
+
+.line {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--m-radius);
+  background: var(--m-lav-100);
+  color: var(--m-text);
+  font-size: 14px;
+}
+
+.notice {
+  margin: 0;
+  min-height: 20px;
+  font-size: var(--m-fs-sm);
+  color: var(--m-green-ink);
+}
+
+.noticeBad {
+  color: var(--m-pink-ink);
+}
+
+.table td {
+  white-space: normal;
+}
+
+.cField { width: 26%; }
+.cEdit { width: 84px; text-align: end !important; }
+
+.name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.crew {
+  display: block;
+  color: var(--m-faint);
+  font-size: var(--m-fs-xs);
+}
+
+.pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--m-radius-sm);
+  background: var(--m-grey-bg);
+  color: var(--m-grey-ink);
+  font-size: var(--m-fs-sm);
+  font-weight: 600;
+}
+
+.pillSet {
+  background: var(--m-lav-200);
+  color: var(--m-plum);
+}
+
+.pinned {
+  color: var(--m-faint);
+}
+
+.group {
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.group legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-size: var(--m-fs);
+  font-weight: 700;
+  color: var(--m-text);
+}
+
+.option {
+  display: grid;
+  grid-template-columns: 18px 150px 1fr;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  line-height: 16px;
+  padding: 0 8px;
+  border-radius: var(--m-radius-sm);
+  cursor: pointer;
+}
+
+.option:hover {
+  background: var(--m-row-hover);
+}
+
+.option input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--m-plum);
+}
+
+.optionOff {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.optionLabel {
+  font-weight: 600;
+}
+
+.optionMeaning {
+  color: var(--m-muted);
+  font-size: var(--m-fs-sm);
+}
+
+@media (max-width: 760px) {
+  .table thead { display: none; }
+  .table, .table tbody, .table tr, .table td { display: block; width: auto; }
+  .table tr { padding: 8px 4px; border-bottom: 1px solid var(--m-line); }
+  .table td { padding: 3px 10px; border: 0; text-align: start !important; }
+  .table td[data-label]::before { content: attr(data-label) ': '; color: var(--m-faint); font-size: var(--m-fs-xs); }
+  .option { grid-template-columns: 18px 1fr; height: auto; min-height: 52px; }
+  .optionMeaning { grid-column: 2; }
+}

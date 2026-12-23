@@ -48,7 +48,7 @@ export type PreviewNode =
   | {
       kind: 'dynamic';
       token: string;
-      dkind: 'field' | 'memory' | 'thinking' | 'summary' | 'dc' | 'kb';
+      dkind: 'field' | 'memory' | 'thinking' | 'summary' | 'dc' | 'kb' | 'live';
       label: string;
       field?: string;
       section?: string;
@@ -106,7 +106,9 @@ export function formatToday(date: Date = new Date()): string {
   for (const part of TODAY_FMT.formatToParts(date)) p[part.type] = part.value;
   return `${p.weekday}, ${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute} (Israel time)`;
 }
-const DYNAMIC_PREFIXES = new Set(['field', 'memory', 'thinking', 'summary', 'dc', 'kb']);
+// 'live' (#1058): a live source's text — rewritten on its own schedule, so
+// it has no author-time value either.
+const DYNAMIC_PREFIXES = new Set(['field', 'memory', 'thinking', 'summary', 'dc', 'kb', 'live']);
 
 // ─── Static resolvers (mirror the server) ──────────────────────────
 
@@ -273,7 +275,7 @@ function classify(
       const section = colon === -1 ? undefined : (arg ?? '').slice(colon + 1);
       return { kind: 'dynamic', token, dkind: 'dc', label: arg ?? '', field, section };
     }
-    return { kind: 'dynamic', token, dkind: prefix as 'field' | 'memory' | 'thinking' | 'summary' | 'kb', label: arg ?? '' };
+    return { kind: 'dynamic', token, dkind: prefix as 'field' | 'memory' | 'thinking' | 'summary' | 'kb' | 'live', label: arg ?? '' };
   }
 
   // ── Snippet (gated static) ──

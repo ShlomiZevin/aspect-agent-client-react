@@ -1,0 +1,808 @@
+/* "WhatsApp" (#1037) — the problems page's header and cards, the users
+   page's sections, plus the switchboard, the history timeline and the two
+   windows below. Tokens: src/manage/tokens.css. Design: concept A
+   (a2-switchboard-sunburst.jpg), C's timeline, modal-switch-flare.jpg.
+   Nothing resizes: the notice line is reserved, a card being changed is
+   disabled in place, the change chip keeps its width. */
+
+.title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ── The reserved notice line ─────────────────────────────────── */
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+  margin: -6px 0 -4px;
+  font-size: var(--m-fs-sm);
+  color: var(--m-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.noticeOk { color: var(--m-green-ink); }
+.noticeBad { color: var(--m-pink-ink); }
+.noticeWarn { color: var(--m-amber-ink); }
+
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Pills (Meta's status / quality, archived) ─────────────────── */
+
+.pill {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: var(--m-fs-xs);
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.toneOk { background: var(--m-green-bg); color: var(--m-green-ink); border-color: var(--m-green-line); }
+.toneWarn { background: var(--m-amber-bg); color: var(--m-amber-ink); border-color: #f0d9a3; }
+.toneBad { background: var(--m-pink-bg); color: var(--m-pink-ink); border-color: var(--m-pink-line); }
+.toneNeutral { background: var(--m-grey-bg); color: var(--m-grey-ink); border-color: var(--m-line-strong); }
+
+/* ── The switchboard ──────────────────────────────────────────── */
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(80px, 0.7fr) minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.numberCard,
+.agentCard {
+  min-width: 0;
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border: 1px solid var(--m-line);
+  border-radius: 12px;
+  background: var(--m-card);
+  box-shadow: var(--m-shadow);
+  box-sizing: border-box;
+}
+
+.waIcon {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--m-green-bg);
+  color: var(--m-green);
+}
+
+.numberText {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.numberName {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--m-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* An LTR phone in an RTL column: sits on the start (right) side. */
+.phone {
+  align-self: flex-start;
+  max-width: 100%;
+  font-size: var(--m-fs);
+  color: var(--m-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.phoneMain {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--m-text);
+}
+
+.pills {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--m-line);
+  align-self: stretch;
+}
+
+.pills:empty {
+  display: none;
+}
+
+/* The line between a number and who answers it. */
+.wire {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.line {
+  flex: 1 1 auto;
+  height: 0;
+  border-top: 2px solid var(--m-lav-ink);
+}
+
+.node {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-inline: -6px;
+  border-radius: 50%;
+  background: var(--m-lav-100);
+  color: var(--m-lav-ink);
+  position: relative;
+  z-index: 1;
+}
+
+/* The plugs face each other: the number's points to the agent (left in RTL), the agent's back. */
+.nodeNumber svg { transform: rotate(-90deg); }
+.nodeAgent svg { transform: rotate(90deg); }
+
+.wireOff .line {
+  border-top: 2px dashed var(--m-line-strong);
+}
+
+.wireOff .node {
+  background: var(--m-grey-bg);
+  color: var(--m-faint);
+}
+
+/* Who answers — the whole card opens the picker. */
+.agentCard {
+  width: 100%;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.agentCard:hover:not(:disabled) {
+  border-color: var(--m-lav-200);
+  background: var(--m-row-hover);
+}
+
+.agentCard:focus-visible {
+  outline: 2px solid var(--m-lav-ink);
+  outline-offset: 1px;
+}
+
+.agentCard:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.agentCardOff {
+  border: 1px dashed var(--m-line-strong);
+  background: #fcfbfd;
+  box-shadow: none;
+}
+
+.agentIcon {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--m-lav-100);
+  color: var(--m-lav-ink);
+}
+
+.agentIconOff,
+.agentIconArchived {
+  background: var(--m-grey-bg);
+  color: var(--m-muted);
+}
+
+.agentName {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--m-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agentNameOff {
+  font-weight: 600;
+  color: var(--m-muted);
+}
+
+.changeChip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 74px;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-card);
+  color: var(--m-plum);
+  font-size: var(--m-fs-sm);
+  font-weight: 700;
+  box-sizing: border-box;
+}
+
+.agentCard:hover:not(:disabled) .changeChip {
+  background: var(--m-lav-100);
+  border-color: var(--m-lav-200);
+}
+
+/* ── History ──────────────────────────────────────────────────── */
+
+.noChanges {
+  margin: 0;
+  padding: 16px 14px;
+  color: var(--m-muted);
+}
+
+.timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event {
+  display: grid;
+  grid-template-columns: 14px 96px minmax(0, 190px) 150px minmax(0, 1fr) minmax(0, 220px);
+  align-items: center;
+  gap: 0 14px;
+  padding: 0 14px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--m-line);
+}
+
+.event:last-child {
+  border-bottom: 0;
+}
+
+.event:hover {
+  background: var(--m-row-hover);
+}
+
+/* The dot on the timeline's line. */
+.dot {
+  position: relative;
+  align-self: stretch;
+}
+
+.dot::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 6px;
+  border-inline-start: 2px solid var(--m-lav-200);
+}
+
+.event:first-child .dot::before { top: 50%; }
+.event:last-child .dot::before { bottom: 50%; }
+.event:only-child .dot::before { display: none; }
+
+.dot::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  inset-inline-start: 1px;
+  width: 8px;
+  height: 8px;
+  margin-top: -6px;
+  border: 2px solid var(--m-lav-200);
+  border-radius: 50%;
+  background: var(--m-card);
+}
+
+.event:first-child .dot::after {
+  border-color: var(--m-lav-ink);
+  background: var(--m-lav-ink);
+}
+
+.eTime {
+  font-size: var(--m-fs-sm);
+  color: var(--m-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.eNumber {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--m-fs-sm);
+}
+
+.eNumberName {
+  font-weight: 700;
+  color: var(--m-text);
+}
+
+.eNumberPhone {
+  color: var(--m-muted);
+  font-variant-numeric: tabular-nums;
+  unicode-bidi: isolate;
+}
+
+.kind {
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: var(--m-fs-xs);
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+
+.kindConnected { background: var(--m-lav-100); color: var(--m-lav-ink); border: 1px solid var(--m-lav-200); }
+.kindSwitched { background: var(--m-amber-bg); color: var(--m-amber-ink); border: 1px solid #f0d9a3; }
+.kindDisconnected { background: var(--m-pink-bg); color: var(--m-pink-ink); border: 1px solid var(--m-pink-line); }
+
+.eKind {
+  min-width: 0;
+}
+
+.eWhat {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--m-text);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.eWhat > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eFrom {
+  color: var(--m-muted);
+  font-weight: 400;
+}
+
+.arrow {
+  flex: 0 0 auto;
+  color: var(--m-faint);
+}
+
+.eWho {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--m-fs-sm);
+  color: var(--m-muted);
+}
+
+.eWho svg {
+  flex: 0 0 auto;
+}
+
+.eWhoText {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── The picker window ────────────────────────────────────────── */
+
+.pickDialog {
+  max-width: 440px;
+}
+
+.pickBody {
+  gap: 4px;
+}
+
+.pickGroup {
+  margin: 0;
+}
+
+.option {
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  column-gap: 10px;
+}
+
+/* The radio never grows or moves when chosen / focused: the app's global
+   `input:focus` (styles/global.css) adds padding + a ring that made a
+   chosen radio 34px wide and touch its label. The keyboard focus rings
+   the whole row instead (inset — the row keeps its size). */
+.option input,
+.option input:focus {
+  justify-self: center;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+}
+
+.option:has(input:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--m-lav-200);
+}
+
+.optionName {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.optionTag {
+  font-size: var(--m-fs-xs);
+  font-weight: 700;
+  color: var(--m-lav-ink);
+}
+
+.optionNone {
+  margin-top: 4px;
+  border-top: 1px solid var(--m-line);
+  border-radius: 0 0 var(--m-radius-sm) var(--m-radius-sm);
+}
+
+/* ── The confirmation window ──────────────────────────────────── */
+
+.confirmDialog {
+  position: relative;
+  max-width: 460px;
+}
+
+.confirmClose {
+  position: absolute;
+  top: 10px;
+  inset-inline-end: 10px;
+}
+
+.confirmBody {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 24px 22px 4px;
+  text-align: center;
+}
+
+.confirmIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--m-lav-100);
+  color: var(--m-lav-ink);
+}
+
+.confirmIconOff {
+  background: var(--m-pink-bg);
+  color: var(--m-pink-ink);
+}
+
+.confirmTitle {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--m-text);
+}
+
+.confirmLine {
+  margin: 0;
+  color: var(--m-text);
+  line-height: 1.55;
+}
+
+.whatNow {
+  align-self: stretch;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 4px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--m-lav-100);
+  color: var(--m-lav-ink);
+  text-align: start;
+}
+
+.whatNow svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.whatNowTitle {
+  font-weight: 700;
+  color: var(--m-text);
+}
+
+.whatNowText {
+  margin: 2px 0 0;
+  color: var(--m-text);
+  line-height: 1.55;
+}
+
+.confirmError {
+  align-self: stretch;
+  text-align: center;
+}
+
+.confirmFoot {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 22px 20px;
+}
+
+.confirmBtn {
+  flex: 0 1 170px;
+  height: 36px;
+  font-size: var(--m-fs);
+}
+
+/* ── Phone: a number above who answers it, the timeline stacks ─── */
+
+@media (max-width: 760px) {
+  /* A pair (number + who answers) stays together; pairs sit further apart. */
+  .board {
+    gap: 26px;
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wire {
+    height: 14px;
+    justify-content: center;
+  }
+
+  .node {
+    display: none;
+  }
+
+  .line {
+    flex: 0 0 auto;
+    height: 100%;
+    border-top: 0;
+    border-inline-start: 2px solid var(--m-lav-ink);
+  }
+
+  .wireOff .line {
+    border-top: 0;
+    border-inline-start: 2px dashed var(--m-line-strong);
+  }
+
+  .numberCard {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .event {
+    grid-template-columns: 14px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'dot time kind'
+      'dot number number'
+      'dot what what'
+      'dot who who';
+    gap: 3px 10px;
+    padding: 10px 12px;
+  }
+
+  .dot { grid-area: dot; }
+  .eTime { grid-area: time; }
+  .eKind { grid-area: kind; }
+  .eNumber { grid-area: number; }
+  .eWhat { grid-area: what; }
+  .eWho { grid-area: who; }
+
+  .confirmFoot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .confirmBtn {
+    flex: 0 0 auto;
+  }
+}
+
+/* ─── Our team's phones (#1077) ───────────────────────────────── */
+
+.teamList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+}
+
+.teamPhone {
+  padding: 3px 10px;
+  border: 1px solid var(--m-line);
+  border-radius: 999px;
+  font-size: var(--m-fs-sm);
+  color: var(--m-text);
+  direction: ltr;
+}
+
+.teamMeta {
+  margin: 0;
+  padding: 0 14px 12px;
+  font-size: var(--m-fs-xs);
+  color: var(--m-faint);
+}
+
+.teamField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.teamLabel {
+  font-size: var(--m-fs-sm);
+  color: var(--m-muted);
+}
+
+.teamInput {
+  min-height: 110px;
+  padding: 8px 10px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  font: inherit;
+  font-size: var(--m-fs-sm);
+  text-align: left;
+  resize: vertical;
+  background: var(--m-card);
+  color: var(--m-text);
+}
+
+/* ─── A customer silent over a day: templates (#1094) ──────────── */
+
+.awayList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 4px 14px 12px;
+  list-style: none;
+}
+
+.awayRow {
+  display: grid;
+  grid-template-columns: minmax(0, 220px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--m-line);
+}
+
+.awayRow:first-child {
+  border-top: 0;
+}
+
+.awayNumber {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--m-fs-sm);
+  color: var(--m-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.awayPicks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.awayPick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 2px 10px;
+  border: 1px solid var(--m-line);
+  border-radius: 999px;
+  font-size: var(--m-fs-sm);
+  color: var(--m-text);
+}
+
+.awayNone {
+  font-size: var(--m-fs-sm);
+  color: var(--m-faint);
+}
+
+.templateText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.templateBody {
+  overflow: hidden;
+  font-size: var(--m-fs-xs);
+  color: var(--m-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.footNote {
+  margin-inline-end: auto;
+  font-size: var(--m-fs-xs);
+  color: var(--m-faint);
+}
+
+@media (max-width: 640px) {
+  .awayRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .awayPicks {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

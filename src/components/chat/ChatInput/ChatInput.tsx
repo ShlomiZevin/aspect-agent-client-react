@@ -4,6 +4,7 @@ import { useAgentConfig } from '../../../context/AgentContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useLocalizedConfig, useLocalStorage } from '../../../hooks';
 import { ATTACHMENT_ACCEPT } from '../../../services/chatAttachmentsService';
+import { publicLimitOf, type PublicLimit } from '../../../access/publicLimits';
 import { AttachmentChips } from '../Attachments/AttachmentChips';
 import { useChatAttachments } from '../Attachments/useChatAttachments';
 import styles from './ChatInput.module.css';
@@ -11,7 +12,7 @@ import styles from './ChatInput.module.css';
 export function ChatInput() {
   const config = useLocalizedConfig();
   const agentConfig = useAgentConfig();
-  const { sendMessage, isLoading, conversationId } = useChatContext();
+  const { sendMessage, showError, isLoading, conversationId } = useChatContext();
   const { userId } = useUserContext();
   const { t } = useLanguage();
   const [input, setInput] = useState('');
@@ -40,6 +41,11 @@ export function ChatInput() {
     }
   }, [isLoading]);
 
+  // The public chat limits refused a message (#1039): its words come back to
+  // the box to send again later — unless something new was typed meanwhile.
+  const giveBack = useCallback((text: string) => setInput(cur => (cur.trim() ? cur : text)), []);
+  const limitText = (limit: PublicLimit) => t(limit === 'rate_limited' ? 'chat.rateLimited' : 'chat.tooLarge');
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     const text = input.trim();
@@ -49,7 +55,8 @@ export function ChatInput() {
     if ((!text && files.length === 0) || isLoading || attachments.uploading) return;
 
     // A file on its own is a valid message; its name stands in for the text.
-    sendMessage(text || files.map(f => f.filename).join(', '), files.length ? { attachments: files } : undefined);
+    void sendMessage(text || files.map(f => f.filename).join(', '), files.length ? { attachments: files } : undefined)
+      .then(sent => { if (!sent && text) giveBack(text); });
     setInput('');
     attachments.clear();
   };
@@ -116,10 +123,15 @@ export function ChatInput() {
             body: formData,
           });
 
+          const limit = publicLimitOf(res); // the public chat limits (#1039)
+          if (limit) {
+            showError(limitText(limit));
+            return;
+          }
           if (!res.ok) throw new Error(await res.text());
           const { text } = await res.json();
           if (text) {
-            sendMessage(text);
+            if (!(await sendMessage(text))) giveBack(text);
           }
         } catch (err) {
           console.error('Transcription failed:', err);
@@ -134,7 +146,7 @@ export function ChatInput() {
     } catch (err) {
       console.error('Microphone access denied:', err);
     }
-  }, [agentConfig.baseURL]);
+  }, [agentConfig.baseURL, sendMessage, showError, giveBack, limitText]);
 
   const stopRecording = useCallback(() => {
     mediaRecorderRef.current?.stop();
@@ -167,7 +179,9 @@ export function ChatInput() {
           filename: p.filename,
           kind: p.ref?.kind,
           status: p.status,
-          detail: p.status === 'error' ? (p.error || t('chat.fileFailed')) : p.ref?.summary,
+          detail: p.status === 'error'
+            ? (p.limit ? t(p.limit === 'rate_limited' ? 'chat.rateLimited' : 'chat.fileTooLarge') : (p.error || t('chat.fileFailed')))
+            : p.ref?.summary,
         }))}
         onRemove={attachments.remove}
         removeLabel={t('chat.removeFile')}

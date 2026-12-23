@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react';
 import { ApiKeysPage } from '../ApiKeysPage';
 import { AdminPage, adminUi, useUrlTab } from '../AdminPage';
 import styles from './SettingsPage.module.css';
+import { apiFetch } from '../../../access/apiFetch';
 
 interface Props {
   baseURL?: string;
@@ -20,7 +21,7 @@ function NotificationsTab({ baseURL = '', agentName }: Props) {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`${baseURL}/api/admin/agents/${agentName}/settings`);
+      const res = await apiFetch(`${baseURL}/api/admin/agents/${agentName}/settings`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const raw: string = data.contactEmail || '';
@@ -65,7 +66,7 @@ function NotificationsTab({ baseURL = '', agentName }: Props) {
     setSaved(false);
     setError(null);
     try {
-      const res = await fetch(`${baseURL}/api/admin/agents/${agentName}/settings`, {
+      const res = await apiFetch(`${baseURL}/api/admin/agents/${agentName}/settings`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ contactEmail: emails.join(',') }),

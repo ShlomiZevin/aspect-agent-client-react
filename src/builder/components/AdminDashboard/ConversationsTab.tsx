@@ -42,6 +42,7 @@ import {
   type ConversationAudience,
   type ConversationSource,
   type PersistedAddonRun,
+  providerRefusalLine,
 } from '../../state/builderApi';
 import { formatDuration } from '../../formatDuration';
 import { ExportConversationModal } from '../ChatPanel/ExportConversationModal';
@@ -778,6 +779,7 @@ function StepDetail({ agentSlug, run }: { agentSlug: string; run: ConversationRu
     <div className={s.detail}>
       {run.modelLabel && <div className={s.detailModel}>✳ {run.modelLabel.providerName} · {run.modelLabel.modelName}</div>}
       {run.error?.message && <div className={s.runError} dir="auto">⚠ {run.error.message}</div>}
+      {d?.refusal && <div className={s.runError} dir="auto">⛔ {providerRefusalLine(d.refusal)}</div>}
       {skipReason && <div className={s.skipNote} dir="auto">This step did not run — {skipReason}</div>}
 
       <Disclosure icon="⌨" title="Input" sub="the prompt this step received" open={showInput} onToggle={() => setShowInput(v => !v)} copy={d?.prompt || ''}>

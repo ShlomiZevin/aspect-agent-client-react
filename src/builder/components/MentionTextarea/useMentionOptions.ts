@@ -20,6 +20,7 @@ import { useMemo } from 'react';
 import { useBuilder } from '../../state/BuilderContext';
 import { getPlugin } from '../../registry/plugins';
 import { SYSTEM_FIELDS } from '../../registry/systemFields';
+import { useLiveSources } from '../../state/useLiveSources';
 import type { AgentDoc, FieldDef, ID } from '../../types';
 import type { MentionOption, MentionOptions } from './MentionTextarea';
 
@@ -222,6 +223,7 @@ export function useMentionOptions(
   const boundFieldId = opts?.boundField?.fieldId;
   const hasBoundFieldGroup = opts?.boundField !== undefined;
   const onCreateSnippet = opts?.onCreateSnippet;
+  const liveSources = useLiveSources(doc.agents.find(a => a.id === agentId)?.slug);
   return useMemo<MentionOptions>(() => {
     const agent = doc.agents.find(a => a.id === agentId);
     if (!agent) return {};
@@ -709,6 +711,23 @@ export function useMentionOptions(
       description: 'Today\'s date and time in Israel, e.g. "Sunday, 8 November 2026, 14:05 (Israel time)". Use it when the answer depends on the date — above all with Web search on.',
     }];
 
+    // Live data (#1058) — the agent's live sources. Not in the doc, so
+    // they come from the per-agent cache (useLiveSources).
+    for (const src of liveSources) {
+      slash.push({
+        label:     src.name,
+        insertion: `{{live:${src.key}}}`,
+        group:     'Live data',
+        description: `The latest text of "${src.name}" (${src.scheduleText}). Brought in on its schedule — Builder → Live data.`,
+      });
+      slash.push({
+        label:     `${src.name} — when updated`,
+        insertion: `{{live:${src.key}:updated}}`,
+        group:     'Live data',
+        description: `When "${src.name}" last wrote its text, e.g. "15 December 2026, 09:30 (Israel time)".`,
+      });
+    }
+
     return { '/': slash, '@': at, '!': bang, '#': hash, '^': caret, '*': star, '%': percent, '+': plus, '&': amp, '~': tilde };
-  }, [doc, agentId, hasBoundFieldGroup, boundFieldId, onCreateSnippet]);
+  }, [doc, agentId, hasBoundFieldGroup, boundFieldId, onCreateSnippet, liveSources]);
 }

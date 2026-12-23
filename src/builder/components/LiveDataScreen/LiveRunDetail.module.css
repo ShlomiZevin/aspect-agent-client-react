@@ -1,0 +1,78 @@
+/* LiveRunDetail — the facts grid and label style follow Admin's
+   Simulations setup card; the log is a plain monospace list. */
+
+.wrap { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.loading { padding: 18px 4px; font-size: 12.5px; color: var(--text-tertiary, #9ca3af); }
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 10px;
+  background: var(--bg-surface, #fff);
+}
+.fact { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.factWide { grid-column: 1 / -1; }
+.factLabel {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  color: var(--text-tertiary, #9ca3af);
+}
+.factValue {
+  font-size: 12.5px; line-height: 1.45; color: var(--text-primary, #111827);
+  overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.factDanger { color: #b91c1c; }
+
+.sectionHead {
+  display: flex; align-items: center; gap: 7px;
+  margin-top: 4px;
+  font-size: 13px; font-weight: 700; color: var(--text-primary, #111827);
+}
+.count {
+  font-size: 10px; font-weight: 700; border-radius: 999px; padding: 1px 6px;
+  background: var(--bg-input, #fafafa); color: var(--text-tertiary, #9ca3af);
+  border: 1px solid var(--border-color, #e5e7eb);
+}
+.cut {
+  font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .05em;
+  border-radius: 999px; padding: 2px 7px;
+  color: #92400e; background: #fef3c7; border: 1px solid #f0c869;
+}
+
+.log {
+  max-height: 260px; overflow-y: auto;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 8px;
+  background: var(--bg-input, #fafafa);
+  padding: 4px 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+}
+.empty { padding: 8px 12px; color: var(--text-tertiary, #9ca3af); font-family: inherit; }
+.logLine {
+  display: grid; grid-template-columns: 62px 70px minmax(0, 1fr); gap: 10px;
+  padding: 3px 12px; line-height: 1.5;
+  border-inline-start: 3px solid transparent;
+}
+.logAt { color: var(--text-tertiary, #9ca3af); }
+.logStep { color: var(--text-secondary, #6b7280); font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+/* dir=auto orders a Hebrew line right; the column still reads from the left. */
+.logMsg { color: var(--text-primary, #111827); overflow-wrap: anywhere; text-align: left; }
+.lv_warn { background: #fffbeb; border-inline-start-color: #eab308; }
+.lv_warn .logMsg { color: #92400e; }
+.lv_error { background: #fdf3f3; border-inline-start-color: #c5221f; }
+.lv_error .logMsg { color: #a51b18; }
+
+.output {
+  margin: 0;
+  max-height: 300px; overflow-y: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 8px;
+  background: var(--bg-surface, #fff);
+  font-family: inherit; font-size: 12.5px; line-height: 1.6;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+  color: var(--text-primary, #111827);
+}

@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { uploadAttachment, type ChatAttachmentRef } from '../../../services/chatAttachmentsService';
+import { publicLimitIn, type PublicLimit } from '../../../access/publicLimits';
 
 export interface PendingAttachment {
   localId: string;
@@ -7,6 +8,8 @@ export interface PendingAttachment {
   status: 'uploading' | 'ready' | 'error';
   ref?: ChatAttachmentRef;
   error?: string;
+  /** The public chat limits refused the upload (#1039) — shown in the chat's language. */
+  limit?: PublicLimit;
 }
 
 /**
@@ -23,7 +26,9 @@ export function useChatAttachments(opts: { agentName: string; conversationId?: s
       setPending(p => [...p, { localId, filename: file.name, status: 'uploading' }]);
       uploadAttachment(file, opts)
         .then(ref => setPending(p => p.map(x => (x.localId === localId ? { ...x, status: 'ready', ref } : x))))
-        .catch(err => setPending(p => p.map(x => (x.localId === localId ? { ...x, status: 'error', error: err instanceof Error ? err.message : String(err) } : x))));
+        .catch(err => setPending(p => p.map(x => (x.localId === localId
+          ? { ...x, status: 'error', error: err instanceof Error ? err.message : String(err), limit: publicLimitIn(err) ?? undefined }
+          : x))));
     }
   }, [opts.agentName, opts.conversationId, opts.userId, opts.baseURL]); // eslint-disable-line react-hooks/exhaustive-deps
 

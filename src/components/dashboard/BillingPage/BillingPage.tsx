@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { AdminPage, adminUi } from '../AdminPage';
 import styles from './BillingPage.module.css';
+import { apiFetch } from '../../../access/apiFetch';
 
 interface Props {
   baseURL?: string;
@@ -221,7 +222,7 @@ export function BillingPage({ baseURL }: Props) {
     setError(null);
     try {
       const url = `${baseURL || ''}/api/admin/billing`;
-      const res = await fetch(url);
+      const res = await apiFetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       setData(json);

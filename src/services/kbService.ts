@@ -1,5 +1,6 @@
 import { apiRequest, getBaseURL } from './api';
 import type { KnowledgeBase, KBFile, KBProviderName } from '../types';
+import { apiFetch, getTicket, withTicket } from '../access/apiFetch';
 
 interface KBListResponse {
   knowledgeBases: Array<{
@@ -134,7 +135,7 @@ export async function uploadFiles(
       formData.append('tags', JSON.stringify(tags));
     }
 
-    const response = await fetch(
+    const response = await apiFetch(
       `${baseURL || getBaseURL()}/api/kb/${kbId}/upload`,
       { method: 'POST', body: formData }
     );
@@ -206,13 +207,15 @@ export function downloadFile(
   fileName: string,
   baseURL?: string
 ): void {
-  const url = `${baseURL || getBaseURL()}/api/kb/${kbId}/files/${fileId}/download`;
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
+  void getTicket().then(ticket => {
+    const url = `${baseURL || getBaseURL()}/api/kb/${kbId}/files/${fileId}/download`;
+    const a = document.createElement('a');
+    a.href = withTicket(url, ticket);
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  });
 }
 
 export async function detachProvider(

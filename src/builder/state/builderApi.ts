@@ -13,13 +13,16 @@ import type {
   ID,
   ProjectDoc,
 } from '../types';
+import { apiFetch } from '../../access/apiFetch';
+import { PublicLimitError, publicLimitOf } from '../../access/publicLimits';
+import type { FieldHandlingResult } from './fieldHandling';
 
 const BASE_URL =
   (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
   'https://aspect-agent-server-1018338671074.europe-west1.run.app';
 
 async function http<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
+  const res = await apiFetch(`${BASE_URL}${path}`, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
@@ -28,10 +31,20 @@ async function http<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!res.ok && res.status !== 404) {
     const text = await res.text().catch(() => '');
-    throw new Error(`${res.status} ${res.statusText}: ${text}`);
+    const message = `${res.status} ${res.statusText}: ${text}`;
+    const limit = publicLimitOf(res); // the public chat limits (#1039)
+    throw limit ? new PublicLimitError(limit, message) : new Error(message);
   }
   return res.json() as Promise<T>;
 }
+
+/** The conversation is not there any more, or is not this person's. */
+export class ConversationGoneError extends Error {
+  constructor() { super('This conversation no longer exists.'); this.name = 'ConversationGoneError'; }
+}
+
+/** `?ownerUserId=` — who is asking, on calls that carry no body. */
+const asOwner = (ownerUserId?: string) => (ownerUserId ? `?ownerUserId=${encodeURIComponent(ownerUserId)}` : '');
 
 // ─── Live Brain (customer surface + builder preview) ──────────────
 
@@ -409,6 +422,32 @@ export async function deleteProject(args: {
 
 // ─── Project load + bootstrap ─────────────────────────────────────
 
+/** What a customer's page knows about an agent — GET /api/agents/:slug/chat. */
+export interface ChatInfo {
+  name: string;
+  ready: boolean;
+  defaultCrewId: string | null;
+  crews: { id: string; name: string }[];
+  protection: {
+    agentBody: Pick<AgentBody, 'dataProtection' | 'defaultCrewId'>;
+    crewBodies: Record<string, Pick<CrewBody, 'dataProtection'>>;
+  };
+}
+
+/**
+ * null = no such agent. `undefined` = this server does not have the route (no
+ * access lock there): the page reads the project document, as it always did.
+ */
+export async function fetchChatInfo(agentSlug: string): Promise<ChatInfo | null | undefined> {
+  const res = await apiFetch(`${BASE_URL}/api/agents/${encodeURIComponent(agentSlug)}/chat`);
+  if (res.status === 404) {
+    const body = await res.json().catch(() => null) as { code?: string } | null;
+    return body?.code === 'no_agent' ? null : undefined;
+  }
+  if (!res.ok) throw new Error(`fetchChatInfo ${res.status}`);
+  return res.json();
+}
+
 export async function fetchProject(args: {
   agentSlug: string;
   ownerUserId: string;
@@ -417,7 +456,7 @@ export async function fetchProject(args: {
     agentSlug: args.agentSlug,
     ownerUserId: args.ownerUserId,
   });
-  const res = await fetch(`${BASE_URL}/api/builder/projects?${params}`);
+  const res = await apiFetch(`${BASE_URL}/api/builder/projects?${params}`);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`fetchProject ${res.status}`);
   const doc = (await res.json()) as ProjectDoc;
@@ -449,7 +488,7 @@ export interface AgentHead {
 }
 
 export async function fetchAgentHead(agentSlug: string): Promise<AgentHead | null> {
-  const res = await fetch(`${BASE_URL}/api/builder/projects/head?${new URLSearchParams({ agentSlug })}`);
+  const res = await apiFetch(`${BASE_URL}/api/builder/projects/head?${new URLSearchParams({ agentSlug })}`);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`fetchAgentHead ${res.status}`);
   return res.json();
@@ -535,7 +574,7 @@ export async function setAgentViewingApi(agentId: ID, versionId: ID) {
  * to surface the message to the user.
  */
 export async function deleteAgentVersionApi(agentId: ID, versionId: ID): Promise<void> {
-  const res = await fetch(`${BASE_URL}/api/builder/agents/${agentId}/versions/${versionId}`, {
+  const res = await apiFetch(`${BASE_URL}/api/builder/agents/${agentId}/versions/${versionId}`, {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
   });
@@ -633,7 +672,7 @@ export async function setCrewViewingApi(crewId: ID, versionId: ID) {
  * Delete a crew version. Same 409+code semantics as the agent variant.
  */
 export async function deleteCrewVersionApi(crewId: ID, versionId: ID): Promise<void> {
-  const res = await fetch(`${BASE_URL}/api/builder/crews/${crewId}/versions/${versionId}`, {
+  const res = await apiFetch(`${BASE_URL}/api/builder/crews/${crewId}/versions/${versionId}`, {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
   });
@@ -690,8 +729,9 @@ export async function renameConversation(args: {
   agentSlug: string;
   conversationId: number;
   name: string;
+  ownerUserId?: string;
 }): Promise<void> {
-  await http(`/api/agents/${args.agentSlug}/conversations/${args.conversationId}`, {
+  await http(`/api/agents/${args.agentSlug}/conversations/${args.conversationId}${asOwner(args.ownerUserId)}`, {
     method: 'PATCH',
     body: JSON.stringify({ name: args.name }),
   });
@@ -734,6 +774,8 @@ export interface ConversationMessage {
   role: 'user' | 'assistant' | 'system';
   content: string;
   createdAt: string;
+  /** Field setup (#1022): this message was acted on (`how`), or what could not be done. */
+  fieldHandling?: { how?: 'hide' | 'remove'; fields?: string[]; at?: string; results?: FieldHandlingResult[] };
 }
 
 // ─── Admin → Conversations: list screen + conversation screen (#922) ──
@@ -852,10 +894,13 @@ export async function getAddonRun(args: { agentSlug: string; runId: string }): P
 export async function fetchConversationMessages(args: {
   agentSlug: string;
   conversationId: number;
+  /** A customer page says who is asking; the Builder's session says it for the Builder. */
+  ownerUserId?: string;
 }): Promise<ConversationMessage[]> {
-  const res = await http<{ messages: ConversationMessage[] }>(
-    `/api/agents/${args.agentSlug}/conversations/${args.conversationId}/messages`,
+  const res = await http<{ messages: ConversationMessage[]; code?: string }>(
+    `/api/agents/${args.agentSlug}/conversations/${args.conversationId}/messages${asOwner(args.ownerUserId)}`,
   );
+  if (res.code === 'conversation_not_found') throw new ConversationGoneError();
   return res.messages;
 }
 
@@ -893,7 +938,31 @@ export interface PersistedAddonRun {
     modelLabel?: { providerName: string; modelName: string } | null;
     tokens?: { input: number; output: number; total: number };
     durationMs?: number;
+    /** The model provider refused this Talker's call; the fixed reply went out. */
+    refusal?: ProviderRefusalNote;
   };
+}
+
+/**
+ * The model provider refused a Talker's call for policy / safety reasons and
+ * the customer got the fixed reply instead (server: builder/runtime/refusalTurn.js).
+ * That turn is left out of every later model history.
+ */
+export interface ProviderRefusalNote {
+  provider: string;
+  code: string;
+  /** The provider's own message. */
+  message?: string;
+  /** The fixed reply that was sent. */
+  fallback: string;
+  lang: 'he' | 'en';
+  /** Characters the model streamed before it stopped — replaced, not kept. */
+  discardedChars?: number;
+}
+
+/** One line for a run card / tooltip: who refused and what was sent instead. */
+export function providerRefusalLine(r: ProviderRefusalNote): string {
+  return `The model provider refused this message (${r.provider} · ${r.code}). The customer got the fixed reply instead, and this turn is left out of the history of later turns.`;
 }
 
 export async function fetchRunsForMessage(args: {
@@ -930,25 +999,38 @@ export async function exportConversation(args: {
 export async function deleteConversation(args: {
   agentSlug: string;
   conversationId: number;
+  ownerUserId?: string;
 }): Promise<void> {
-  await http(`/api/agents/${args.agentSlug}/conversations/${args.conversationId}`, {
-    method: 'DELETE',
-  });
+  await httpDelete(`/api/agents/${args.agentSlug}/conversations/${args.conversationId}${asOwner(args.ownerUserId)}`);
 }
 
+/** `alsoMessageIds`: the other half of the turn — one operation on the server (#1029). */
 export async function deleteMessage(args: {
   agentSlug: string;
   conversationId: number;
   messageId: number;
+  alsoMessageIds?: number[];
   fromHereDown?: boolean;
+  ownerUserId?: string;
 }): Promise<void> {
-  await http(
-    `/api/agents/${args.agentSlug}/conversations/${args.conversationId}/messages/${args.messageId}`,
-    {
-      method: 'DELETE',
-      body: JSON.stringify({ fromHereDown: !!args.fromHereDown }),
-    },
+  await httpDelete(
+    `/api/agents/${args.agentSlug}/conversations/${args.conversationId}/messages/${args.messageId}${asOwner(args.ownerUserId)}`,
+    { fromHereDown: !!args.fromHereDown, alsoMessageIds: args.alsoMessageIds ?? [] },
   );
+}
+
+/** Admin → Users: the person and everything about them (#1029). */
+export async function deleteAgentUser(args: { agentSlug: string; userId: number }): Promise<void> {
+  await httpDelete(`/api/agents/${encodeURIComponent(args.agentSlug)}/admin/users/${args.userId}`);
+}
+
+/** A delete that did not happen must never look like one that did — `http` lets a 404 through. */
+async function httpDelete(path: string, body?: unknown): Promise<void> {
+  const res = await http<{ error?: string }>(path, {
+    method: 'DELETE',
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  if (typeof res.error === 'string') throw new Error(res.error);
 }
 
 /**
@@ -976,6 +1058,8 @@ export interface ConversationMemory {
   /** Ephemeral KB Retriever slots — flat `{ [name]: injectionText }`.
    *  Optional on the wire (older servers omit it). */
   retrieval?: Record<string, string>;
+  /** Fields that were collected but of which nothing is kept (#1022). */
+  collected?: string[];
 }
 
 const EMPTY_BRAIN: ConversationMemory = { memory: {}, thinking: {}, summary: {}, retrieval: {} };
@@ -985,12 +1069,14 @@ function normalizeBrainResponse(res: {
   thinking?: BrainSection;
   summary?: SummarySection;
   retrieval?: Record<string, string>;
+  collected?: string[];
 }): ConversationMemory {
   return {
     memory:    res.memory    || {},
     thinking:  res.thinking  || {},
     summary:   res.summary   || {},
     retrieval: res.retrieval || {},
+    collected: res.collected || [],
   };
 }
 
@@ -1005,6 +1091,7 @@ export async function fetchConversationMemory(args: {
     thinking: BrainSection;
     summary?: SummarySection;
     retrieval?: Record<string, string>;
+    collected?: string[];
   }>(
     `/api/agents/${args.agentSlug}/conversations/${args.conversationId}/memory?${params}`,
   );
@@ -1032,6 +1119,7 @@ export async function patchConversationMemory(args: {
   const res = await http<{
     memory: BrainSection;
     thinking: BrainSection;
+    collected?: string[];
   }>(
     `/api/agents/${args.agentSlug}/conversations/${args.conversationId}/memory`,
     {
@@ -1332,11 +1420,44 @@ export async function stopLoadTest(args: { id: number; by: string }): Promise<Lo
 }
 
 // ─── Error center (task #903) ─────────────────────────────────────
-// Shapes mirror builder/services/errorCenter.js.
+// Shapes mirror builder/services/errorCenter.js. The kinds and areas, with
+// their names, live ONCE in the server's error registry (#1046,
+// builder/services/errorRegistry.js) — read them with getErrorRegistry()
+// (state/useErrorRegistry.ts), never copy them here.
 
-export type ErrorArea = 'turn' | 'addon' | 'model' | 'offline' | 'trigger' | 'profiler' | 'live-brain' | 'simulation' | 'server';
-export type ErrorKind = 'model_no_credit' | 'model_rate_limit' | 'model_timeout' | 'model_refusal' | 'model_bad_answer' | 'model_other' | 'database' | 'external' | 'server_unavailable' | 'connection_lost' | 'user_input' | 'code';
+/** An area id from the registry ('turn', 'addon', 'model', …). */
+export type ErrorArea = string;
+/** A kind id from the registry ('model_no_credit', 'database', 'code', …). */
+export type ErrorKind = string;
 export type ErrorSource = 'builder' | 'customer' | 'simulation';
+export type ErrorSeverity = 'critical' | 'high' | 'medium' | 'low';
+
+/** GET /api/errors/registry — every kind, area, severity and report point. */
+export interface ErrorRegistry {
+  severities: { id: ErrorSeverity; label: string; name: string }[];
+  kinds: {
+    id: ErrorKind;
+    /** English name and one line — Admin, load tests, simulations. */
+    label: string;
+    title: string;
+    /** Hebrew name and one line — the management center. */
+    name: string;
+    about: string;
+    severity: ErrorSeverity;
+    severityInTests: ErrorSeverity;
+  }[];
+  areas: { id: ErrorArea; label: string; phrase: string; background: boolean }[];
+  codes: { code: string; about: string; kind: ErrorKind | null }[];
+}
+
+let registryLoad: Promise<ErrorRegistry> | null = null;
+/** The registry, fetched once per page load (a failed fetch is tried again next time). */
+export function getErrorRegistry(): Promise<ErrorRegistry> {
+  if (!registryLoad) {
+    registryLoad = http<ErrorRegistry>('/api/errors/registry').catch(err => { registryLoad = null; throw err; });
+  }
+  return registryLoad;
+}
 
 /** One kind of problem: every repeat of it counted on one line. */
 export interface ErrorGroup {
@@ -1601,7 +1722,7 @@ export function runtimeMessageStream(args: {
    *  Absent → the full stream (Builder, /live, embed). */
   surface?: 'go';
 }): Promise<Response> {
-  return fetch(
+  return apiFetch(
     `${BASE_URL}/api/agents/${args.agentSlug}/conversations/${args.conversationId}/messages`,
     {
       method: 'POST',
@@ -1811,7 +1932,7 @@ export function alfredMessageStream(args: {
   /** The on-screen working copies — Alfred talks about the DRAFT. */
   workingBodies?: ApplyWorkingBodies;
 }): Promise<Response> {
-  return fetch(
+  return apiFetch(
     `${BASE_URL}/api/builder/alfred/chats/${args.chatId}/messages`,
     {
       method:  'POST',
@@ -1881,7 +2002,7 @@ export async function uploadAlfredFile(args: {
 }): Promise<{ file: AlfredPinnedFile; files: AlfredPinnedFile[] }> {
   const form = new FormData();
   form.append('file', args.file);
-  const res = await fetch(`${BASE_URL}/api/builder/alfred/chats/${args.chatId}/files`, {
+  const res = await apiFetch(`${BASE_URL}/api/builder/alfred/chats/${args.chatId}/files`, {
     method: 'POST',
     body: form,
   });
@@ -1923,7 +2044,7 @@ export async function listSpecFiles(agentId: string): Promise<SpecFile[]> {
 export async function uploadSpecFile(agentId: string, file: File): Promise<SpecFile> {
   const form = new FormData();
   form.append('file', file);
-  const res = await fetch(`${BASE_URL}/api/builder/agents/${encodeURIComponent(agentId)}/spec-files`, {
+  const res = await apiFetch(`${BASE_URL}/api/builder/agents/${encodeURIComponent(agentId)}/spec-files`, {
     method: 'POST',
     body: form,
   });
@@ -1955,7 +2076,7 @@ export async function saveTkbNotes(agentId: string, enumId: string, notes: strin
 export async function uploadTkbFile(agentId: string, enumId: string, file: File): Promise<SpecFile> {
   const form = new FormData();
   form.append('file', file);
-  const res = await fetch(
+  const res = await apiFetch(
     `${BASE_URL}/api/builder/agents/${encodeURIComponent(agentId)}/tkb/${encodeURIComponent(enumId)}/files`,
     { method: 'POST', body: form },
   );

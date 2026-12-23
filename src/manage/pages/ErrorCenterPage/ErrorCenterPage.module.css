@@ -1,0 +1,184 @@
+/* "מרכז התקלות" (#1046) — the users page's table (UsersPage.module.css) + this.
+   Tokens: src/manage/tokens.css. Every column has a fixed width except the
+   kind, which clips; saving a setting never changes a size. On a phone the
+   rows become small cards (the users page's rules + data-label). */
+
+.table td {
+  padding-block: 8px;
+  vertical-align: top;
+}
+
+.cKind { width: auto; }
+.cSeverity { width: 84px; }
+.cWhere { width: 300px; }
+.cCount { width: 112px; }
+.cEmail { width: 240px; }
+.cActions { width: 72px; text-align: end !important; }
+
+.row:hover td {
+  background: var(--m-row-hover);
+}
+
+/* ── The kind ─────────────────────────────────────────────────── */
+
+.kindName,
+.kindAbout {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kindName {
+  font-weight: 700;
+}
+
+.kindAbout {
+  font-size: var(--m-fs-sm);
+  color: var(--m-muted);
+}
+
+/* ── Severity chips ───────────────────────────────────────────── */
+
+.sev {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: var(--m-fs-xs);
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.sevCritical { background: var(--m-pink-bg); color: var(--m-pink-ink); border: 1px solid var(--m-pink-line); }
+.sevHigh { background: var(--m-amber-bg); color: var(--m-amber-ink); }
+.sevMedium { background: var(--m-lav-100); color: var(--m-lav-ink); }
+.sevLow { background: var(--m-grey-bg); color: var(--m-grey-ink); }
+
+/* ── Where it shows ───────────────────────────────────────────── */
+
+.where {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.place {
+  padding: 1px 7px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: var(--m-radius-sm);
+  font-size: var(--m-fs-xs);
+  color: var(--m-muted);
+  white-space: nowrap;
+  cursor: help;
+}
+
+/* ── Count ────────────────────────────────────────────────────── */
+
+.count {
+  display: flex;
+  flex-direction: column;
+  cursor: help;
+}
+
+.countNum {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--m-faint);
+  font-size: var(--m-fs-sm);
+}
+
+/* ── Email ────────────────────────────────────────────────────── */
+
+.email {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.emailLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 1.5em;
+}
+
+.recipients {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  unicode-bidi: plaintext;
+  font-size: var(--m-fs-sm);
+}
+
+.defaultTag,
+.changed {
+  margin-inline-start: auto;
+  font-size: var(--m-fs-xs);
+  color: var(--m-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── The edit window ──────────────────────────────────────────── */
+
+.modalAbout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--m-fs-sm);
+  color: var(--m-muted);
+}
+
+.recipientsInput {
+  height: auto;
+  min-height: 52px;
+  padding-block: 7px;
+  resize: vertical;
+  text-align: left;
+  font-size: var(--m-fs-sm);
+}
+
+.willEmail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--m-fs-sm);
+  color: var(--m-muted);
+  cursor: help;
+}
+
+.yes { color: var(--m-green-ink); font-weight: 700; }
+.no { color: var(--m-faint); font-weight: 700; }
+
+.resetBtn {
+  margin-inline-end: auto;
+}
+
+/* ── Phone ────────────────────────────────────────────────────── */
+
+@media (max-width: 860px) {
+  .table td.cKind {
+    flex: 1 0 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .table td.cEmail {
+    flex: 1 0 100%;
+  }
+
+  .table td.cActions {
+    margin-inline-start: auto;
+  }
+}

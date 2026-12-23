@@ -288,6 +288,24 @@ export function saveDraft(agentSlug: string, doc: ProjectDoc): void {
   }
 }
 
+const unsentKey = (agentSlug: string) => `builder:draft-unsent:${agentSlug}`;
+
+/**
+ * Mark the stored draft as holding changes the server has not taken yet (a
+ * save waiting for sign-in). Its version snapshots already look saved, so the
+ * "unsaved work" test alone would drop it if the page closed now.
+ */
+export function markUnsent(agentSlug: string, unsent: boolean): void {
+  try {
+    if (unsent) localStorage.setItem(unsentKey(agentSlug), '1');
+    else localStorage.removeItem(unsentKey(agentSlug));
+  } catch { /* private mode: in-memory state is still authoritative */ }
+}
+
+export function isUnsent(agentSlug: string): boolean {
+  try { return localStorage.getItem(unsentKey(agentSlug)) === '1'; } catch { return false; }
+}
+
 export function clearDraft(agentSlug: string): void {
   try {
     localStorage.removeItem(draftKey(agentSlug));

@@ -1,19 +1,21 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- ported as-is from the original (Itzik's code) */
 import { useEffect, useState } from 'react';
 import { useNavigate } from '../router';
-import { useApi, useAi } from '../hooks';
+import { useApi, useAi, useAction } from '../hooks';
+import { api } from '../api';
 import { Bar, Loading, ErrorBox, TaskTable } from '../components/ui';
-import { hrs, pct } from '../format';
+import { hrs, pct, date } from '../format';
 import { TaskModal } from './Tasks';
 import { TimeModal } from './Timesheet';
 
 export function Portal() {
   const { data: d, error, isLoading } = useApi<any>('/portal'); const nav = useNavigate(); const { openAi } = useAi();
   const [task, setTask] = useState<string | null | 'new'>(null); const [time, setTime] = useState<any>(null);
+  const read = useAction((n: any) => api(`/notifications/${n.id}/read`, { method: 'POST' }));
   const [timer, setTimer] = useState<{ start: number; taskId: string } | null>(() => JSON.parse(localStorage.getItem('aspect.timer') || 'null'));
   const [, tick] = useState(0); useEffect(() => { const i = setInterval(() => tick(x => x + 1), 1000); return () => clearInterval(i); }, []);
   if (isLoading) return <Loading />; if (error) return <ErrorBox error={error} />;
-  const all = [...d.today, ...d.week];
+  const all: any[] = d.open; // the timer picks from all my open tasks
   // eslint-disable-next-line react-hooks/purity -- the running timer shows elapsed time; reading the clock is the point
   const secs = timer ? Math.floor((Date.now() - timer.start) / 1000) : 0;
   const startStop = (taskId: string) => {
@@ -26,13 +28,20 @@ export function Portal() {
     <div className="grid g3">
       <div className="card"><h2>טיימר</h2><TimerBox secs={secs} running={!!timer} tasks={all} onToggle={startStop} /></div>
       <div className="card"><h2>שעות החודש</h2><div className="kpi" style={{ border: 0, padding: 0 }}><b>{hrs(d.month.hours)} <small style={{ fontSize: 15, color: 'var(--mute)' }}>/ {hrs(d.month.capacity)}</small></b></div><Bar v={d.month.utilization} /><p className="note">לחיוב {pct(d.month.billableRatio)} · שבוע שעבר: {d.lastWeek.complete ? <span className="good">הושלם ✓</span> : <span className="bad">חסר ({hrs(d.lastWeek.hours)}/{d.lastWeek.expected})</span>}</p></div>
-      <div className="card"><h2>התראות</h2><ul className="list">{d.notifications.map((n: any) => <li key={n.id}>{n.title}</li>)}{!d.notifications.length && <li className="empty">אין התראות חדשות</li>}</ul></div>
+      <div className="card"><h2>התראות ועדכונים</h2><div className="tall"><ul className="list">
+        {d.alerts.slice(0, 6).map((a: any, i: number) => <li key={i} style={{ cursor: 'pointer', justifyContent: 'flex-start' }} onClick={() => a.taskId ? setTask(a.taskId) : a.link && nav(a.link)}><span>{a.icon}</span><span>{a.text}</span></li>)}
+        {d.notifications.map((n: any) => <li key={n.id} style={{ cursor: 'pointer', justifyContent: 'flex-start' }} onClick={() => { read.mutate(n); if (n.link) nav(n.link); }}><span>🔔</span><span>{n.title}<div className="note">{date(String(n.createdAt))}</div></span></li>)}
+        {!d.alerts.length && !d.notifications.length && <li className="empty">אין התראות</li>}</ul></div></div>
     </div>
-    <div className="card" style={{ marginTop: 14 }}><div className="row"><h2>המשימות שלי להיום</h2><span className="sp" /><button className="btn sm ai" onClick={() => openAi('תעדף לי את המשימות הפתוחות שלי להיום ולשבוע, עם נימוק קצר.')}>✦ תעדף לי</button></div><TaskTable rows={d.today} onOpen={setTask} /></div>
+    <div className="card" style={{ marginTop: 14 }}><div className="row"><h2>סדרי עדיפויות מומלצים</h2><span className="sp" /><button className="btn sm ai" onClick={() => openAi('תעדף לי את המשימות הפתוחות שלי להיום ולשבוע, עם נימוק קצר לכל אחת.')}>✦ תעדף לי עם AI</button></div><TaskTable rows={d.open.slice(0, 5)} onOpen={setTask} /></div>
     <div className="grid g2" style={{ marginTop: 14 }}>
+      <div className="card"><h2>המשימות שלי להיום</h2><TaskTable rows={d.today} onOpen={setTask} /></div>
       <div className="card"><h2>משימות השבוע</h2><TaskTable rows={d.week} onOpen={setTask} noCustomer /></div>
-      <div className="card"><h2>פרויקטים שלי</h2><ul className="list">{d.projects.map((p: any) => <li key={p.id} style={{ cursor: 'pointer' }} onClick={() => nav(`/projects/${p.id}`)}><b>{p.name}</b><span style={{ width: 120 }}><Bar v={p.progress / 100} /></span></li>)}</ul>
-        {d.pendingApprovals > 0 && <p><button className="btn" onClick={() => nav('/time?tab=approve')}>{d.pendingApprovals} דיווחים ממתינים לאישורך</button></p>}</div>
+    </div>
+    <div className="grid g2" style={{ marginTop: 14 }}>
+      <div className="card"><h2>פרויקטים שאני משתתף בהם</h2><div className="tall"><ul className="list">{d.projects.map((p: any) => <li key={p.id} style={{ cursor: 'pointer' }} onClick={() => nav(`/projects/${p.id}`)}><span><b>{p.name}</b><div className="note">{p.customer ?? '—'} · {p.role === 'pm' ? 'מנהל/ת' : 'צוות'}</div></span><span style={{ width: 120 }}><Bar v={p.progress / 100} /><span className="note">{p.progress}%</span></span></li>)}
+        {!d.projects.length && <li className="empty">אין</li>}</ul></div></div>
+      <div className="card"><h2>ממתינים לאישורי</h2>{d.pendingApprovals > 0 ? <><p>{d.pendingApprovals} דיווחי שעות של הצוות ממתינים לאישור ({hrs(d.pendingHours)} שעות).</p><button className="btn" onClick={() => nav('/time?tab=approve')}>לאישור שעות</button></> : <p className="empty">אין פריטים לאישור</p>}</div>
     </div>
     {task && <TaskModal id={task === 'new' ? null : task} defaults={{ ownerId: d.me.id }} onClose={() => setTask(null)} />}
     {time && <TimeModal initial={time} onClose={() => setTime(null)} />}

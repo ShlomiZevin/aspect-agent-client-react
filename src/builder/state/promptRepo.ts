@@ -33,6 +33,7 @@ import fieldInterviewer from '@addons/fieldInterviewer.addon.json';
 import thinker          from '@addons/thinker.addon.json';
 import talker           from '@addons/talker.addon.json';
 import summarizer       from '@addons/summarizer.addon.json';
+import { apiFetch } from '../../access/apiFetch';
 
 const BASE_URL =
   (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
@@ -145,7 +146,7 @@ function toClientEntry(s: ServerEntry): PromptRepoEntry | null {
 
 async function fetchUserEntries(pluginId: string): Promise<PromptRepoEntry[]> {
   const url = `${BASE_URL}/api/builder/repo/entries?kind=prompt&pluginId=${encodeURIComponent(pluginId)}`;
-  const res = await fetch(url);
+  const res = await apiFetch(url);
   if (!res.ok) throw new Error(`Prompt repo fetch failed: ${res.status}`);
   const data = await res.json() as { entries: ServerEntry[] };
   return (data.entries || []).map(toClientEntry).filter((e): e is PromptRepoEntry => e !== null);
@@ -198,7 +199,7 @@ export async function saveUserPrompt(args: {
   prompt: string;
 }): Promise<PromptRepoEntry> {
   const url = `${BASE_URL}/api/builder/repo/entries`;
-  const res = await fetch(url, {
+  const res = await apiFetch(url, {
     method:  'POST',
     headers: { 'Content-Type': 'application/json' },
     body:    JSON.stringify({
@@ -229,7 +230,7 @@ export async function saveUserPrompt(args: {
 export async function deleteUserPrompt(id: string): Promise<void> {
   if (id.startsWith('default-')) return; // seed id — ignore
   const url = `${BASE_URL}/api/builder/repo/entries/${encodeURIComponent(id)}`;
-  const res = await fetch(url, { method: 'DELETE' });
+  const res = await apiFetch(url, { method: 'DELETE' });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(`Delete failed: ${res.status} ${text}`);
