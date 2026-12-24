@@ -6,7 +6,8 @@ import { getSuperAdminKey } from '../../../services/superAdminService';
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type JobStatus = 'pending' | 'running' | 'completed' | 'failed';
-type QueryType = 'slow' | 'error' | 'timeout';
+// 'long': answered only after the 15s chat timeout, in the longer second run.
+type QueryType = 'slow' | 'long' | 'error' | 'timeout';
 
 interface SlowQuery {
   id: number;
@@ -95,6 +96,7 @@ const STATUS_LABELS = {
 
 const QUERY_TYPE_LABELS: Record<QueryType, { label: string; className: string }> = {
   slow:    { label: '🐢 Slow',    className: styles.typeSlow },
+  long:    { label: '🕐 Long run', className: styles.typeLong },
   error:   { label: '🔴 Error',   className: styles.typeError },
   timeout: { label: '⏱️ Timeout', className: styles.typeTimeout },
 };
@@ -231,6 +233,7 @@ type TypeFilter = 'all' | QueryType;
 const TYPE_FILTER_OPTIONS: { value: TypeFilter; label: string }[] = [
   { value: 'all',     label: 'All' },
   { value: 'slow',    label: '🐢 Slow' },
+  { value: 'long',    label: '🕐 Long run' },
   { value: 'error',   label: '🔴 Error' },
   { value: 'timeout', label: '⏱️ Timeout' },
 ];
