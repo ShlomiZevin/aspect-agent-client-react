@@ -32,6 +32,11 @@ import { ReportModal } from './components/ReportModal';
 import { ConfirmDelete } from './components/ConfirmDelete';
 import { AgentNotReady } from './components/AgentNotReady';
 import { Toast } from './components/Toast';
+import { resolveVoice } from '@voice/voiceSettings.mjs';
+import { useVoiceRecorder } from '../voice/useVoiceRecorder';
+import { ListenButton, MicButton } from '../voice/VoiceControls';
+import { openAnswerSpeech } from '../voice/voiceApi';
+import { stopSpeech } from '../voice/speechPlayer';
 import './liveChat.css';
 
 type Gate = 'checking' | 'ready' | 'missing' | 'no-active' | 'error';
@@ -133,6 +138,8 @@ export function LiveChatPage({ restricted = false, ownerUserIdOverride, onLogout
   const [defaultCrewName, setDefaultCrewName] = useState('');
   // Each chat is bound to one agent — surfaced minimally in the top bar (#781).
   const [agentDisplayName, setAgentDisplayName] = useState('');
+  // Voice in the chat (#1072): the published version's two buttons.
+  const [voice, setVoice] = useState<{ record: boolean; readAloud: boolean }>({ record: false, readAloud: false });
   useEffect(() => {
     let cancelled = false;
     setGate('checking');
@@ -146,6 +153,7 @@ export function LiveChatPage({ restricted = false, ownerUserIdOverride, onLogout
           setDefaultCrewName((info.defaultCrewId && named[info.defaultCrewId]) || Object.values(named)[0] || '');
           setAgentDisplayName(info.name || slug);
           setProtection(info.protection);
+          setVoice(info.voice ?? { record: false, readAloud: false });
           setGate(info.ready ? 'ready' : 'no-active');
           return;
         }
@@ -162,7 +170,12 @@ export function LiveChatPage({ restricted = false, ownerUserIdOverride, onLogout
           (a?.defaultCrewId && names[a.defaultCrewId]) || Object.values(names)[0] || '',
         );
         setAgentDisplayName(a?.name || slug);
-        setProtection(publishedSource(a));
+        const source = publishedSource(a);
+        setProtection(source);
+        // Same pointer as the chat (published, else active, else viewing).
+        const vid = a ? (a.publishedVersionId || a.activeVersionId || a.viewingVersionId) : undefined;
+        const v = resolveVoice(a?.versions.find(x => x.id === vid)?.body.voice);
+        setVoice({ record: v.record, readAloud: v.readAloud });
         setGate(a && a.activeVersionId ? 'ready' : 'no-active');
       })
       .catch(() => { if (!cancelled) setGate('error'); });
@@ -243,6 +256,46 @@ export function LiveChatPage({ restricted = false, ownerUserIdOverride, onLogout
     setInput('');
     chat.send(text);
   }, [input, chat]);
+
+  // The microphone (#1072): what was said is sent as the person's message —
+  // the same send as typing. Typed text in the box stays where it is.
+  const busyRef = useRef(chat.busy);
+  useEffect(() => { busyRef.current = chat.busy; }, [chat.busy]);
+  const recorder = useVoiceRecorder({
+    agentSlug: slug,
+    onText: text => {
+      if (busyRef.current) setInput(cur => (cur.trim() ? `${cur} ${text}` : text));
+      else chat.send(text);
+    },
+    onProblem: problem => showToast(t.voiceProblem[problem]),
+  });
+  // Leaving the conversation stops an answer that is being read aloud.
+  useEffect(() => () => stopSpeech(), [chat.conversationId]);
+
+  const mic = voice.record ? (
+    <MicButton
+      phase={recorder.phase}
+      seconds={recorder.seconds}
+      disabled={chat.busy}
+      labels={{ record: t.voiceRecord, stopSend: t.voiceStopSend, cancel: t.voiceCancel, sending: t.voiceSending }}
+      onStart={() => { void recorder.start(); }}
+      onStop={recorder.stop}
+      onCancel={recorder.cancel}
+    />
+  ) : undefined;
+
+  const conversationId = chat.conversationId;
+  const listenFor = useCallback((turn: LiveTurn) => {
+    const messageId = turn.assistantMessageId;
+    if (!voice.readAloud || messageId === null || conversationId === null) return undefined;
+    return (
+      <ListenButton
+        speechKey={`${conversationId}:${messageId}`}
+        open={signal => openAnswerSpeech({ agentSlug: slug, conversationId, messageId, ownerUserId, version: 'published', signal })}
+        labels={{ listen: t.voiceListen, stop: t.voiceStop, loading: t.voiceLoading, failed: t.voiceRetry }}
+      />
+    );
+  }, [voice.readAloud, conversationId, slug, ownerUserId, t]);
 
   const onNewChat = useCallback(() => {
     chat.newChat();
@@ -396,6 +449,7 @@ export function LiveChatPage({ restricted = false, ownerUserIdOverride, onLogout
                     onChange={setInput}
                     onSend={onSend}
                     onToggleCtrlEnter={() => setSetting({ ctrlEnter: !settings.ctrlEnter })}
+                    mic={mic}
                   />
                 }
                 botLabel={brandName}
@@ -408,6 +462,7 @@ export function LiveChatPage({ restricted = false, ownerUserIdOverride, onLogout
                 onDeleteFromHere={turn => setPendingDelete({ turn, mode: 'fromHere' })}
                 onEditBlocked={() => setComposerFocus(n => n + 1)}
                 onReportMistake={turn => { void chat.reportBlockMistake(turn); }}
+                listenFor={listenFor}
               />
               {chat.error && <div className="err-chip">{chat.error}</div>}
               {/* Bottom composer only once the conversation has started —
@@ -423,6 +478,7 @@ export function LiveChatPage({ restricted = false, ownerUserIdOverride, onLogout
                   onChange={setInput}
                   onSend={onSend}
                   onToggleCtrlEnter={() => setSetting({ ctrlEnter: !settings.ctrlEnter })}
+                  mic={mic}
                 />
               )}
             </>

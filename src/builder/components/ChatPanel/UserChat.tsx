@@ -12,7 +12,7 @@
  *   - settings popover (debug toggle, RTL) — persisted in localStorage
  */
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useProactivePush } from '../../state/useProactivePush';
 import { useBuilder, useCurrentAgent, useCurrentCrew } from '../../state/BuilderContext';
 import {
@@ -49,6 +49,12 @@ import { checkMessage } from '@protection/detectors.mjs';
 import { detectorNames } from '../../../live-chat/protection';
 import { resultText, type FieldHandlingResult } from '../../state/fieldHandling';
 import { I18N } from '../../../live-chat/i18n';
+import { resolveVoice } from '@voice/voiceSettings.mjs';
+import { useVoiceRecorder } from '../../../voice/useVoiceRecorder';
+import { ListenButton, MicButton } from '../../../voice/VoiceControls';
+import { openAnswerSpeech } from '../../../voice/voiceApi';
+import { stopSpeech } from '../../../voice/speechPlayer';
+import { useIdleHold } from '../../state/idleLock';
 import '../../../live-chat/liveChat.css';
 import styles from './ChatPanel.module.css';
 
@@ -783,8 +789,11 @@ export function UserChat() {
     catch { setStopping(false); }
   };
 
-  const send = async () => {
-    const text = input.trim();
+  // `said` = a recording written out (#1072): sent like a typed message,
+  // and whatever is typed in the box stays there.
+  const send = async (said?: string) => {
+    const fromBox = said === undefined;
+    const text = (fromBox ? input : said).trim();
     if (!text) return;
     // Block while waiting for the latest send's Talker reply. Cleared
     // the moment its `addon.output` lands — offline-lane work after
@@ -809,7 +818,7 @@ export function UserChat() {
       const wcCrew = wcCrewId ? wcAgent?.crews.find(c => c.id === wcCrewId) ?? null : null;
       const block = wcAgent ? checkMessage(text, bodyOfAgent(wcAgent), wcCrew ? bodyOfCrew(wcCrew) : null, 'he') : null;
       if (block) {
-        setInput('');
+        if (fromBox) setInput('');
         setTurns(prev => [...prev, {
           id: `turn_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
           userText: text,
@@ -828,7 +837,7 @@ export function UserChat() {
 
     setAwaitingTalker(true);
     setInFlightCount(c => c + 1);
-    setInput('');
+    if (fromBox) setInput('');
 
     const turn: Turn = {
       id: `turn_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
@@ -1008,6 +1017,35 @@ export function UserChat() {
     }
   };
 
+  // Voice in the chat (#1072) — the WORKING copy's setting, so a change in
+  // the Voice row is heard here before it is saved or published.
+  const voiceAgent = doc.agents.find(a => a.slug === slug);
+  const voice = resolveVoice(voiceAgent?.voice);
+  const voiceBody = voiceAgent?.voice;
+  // Idle lock (#1091): an answer still on its way counts as activity.
+  useIdleHold(inFlightCount > 0 || awaitingTalker);
+  const recorder = useVoiceRecorder({
+    agentSlug: slug,
+    onText: text => {
+      if (awaitingTalker) setInput(cur => (cur.trim() ? `${cur} ${text}` : text));
+      else void send(text);
+    },
+    onProblem: problem => setToastMsg(I18N.en.voiceProblem[problem]),
+  });
+  useEffect(() => () => stopSpeech(), [conversationId]);
+  const listenFor = (t: Turn): ReactNode => {
+    const messageId = t.assistantMessageId;
+    if (!voice.readAloud || messageId === null || conversationId === null) return undefined;
+    const convId = conversationId;
+    return (
+      <ListenButton
+        speechKey={`${convId}:${messageId}`}
+        open={signal => openAnswerSpeech({ agentSlug: slug, conversationId: convId, messageId, ownerUserId, voice: voiceBody, signal })}
+        labels={{ listen: I18N.en.voiceListen, stop: I18N.en.voiceStop, loading: I18N.en.voiceLoading, failed: I18N.en.voiceRetry }}
+      />
+    );
+  };
+
   return (
     <div className={styles.chat}>
       <div className={styles.userChatHeader}>
@@ -1141,6 +1179,7 @@ export function UserChat() {
               onReport={text => setReportFor(text)}
               onDeleteSelf={() => deleteTurnSelf(t)}
               onDeleteFromHere={() => deleteTurnFromHere(t)}
+              listen={listenFor(t)}
             />
           ))}
         </div>
@@ -1212,6 +1251,19 @@ export function UserChat() {
           placeholder="Type as the user…"
           rows={2}
         />
+        {voice.record && (
+          <div className={styles.micSlot}>
+            <MicButton
+              phase={recorder.phase}
+              seconds={recorder.seconds}
+              disabled={awaitingTalker}
+              labels={{ record: I18N.en.voiceRecord, stopSend: I18N.en.voiceStopSend, cancel: I18N.en.voiceCancel, sending: I18N.en.voiceSending }}
+              onStart={() => { void recorder.start(); }}
+              onStop={recorder.stop}
+              onCancel={recorder.cancel}
+            />
+          </div>
+        )}
         {awaitingTalker ? (
           <button
             type="button"
@@ -1259,9 +1311,11 @@ interface TurnProps {
   onReport: (messageText: string) => void;
   onDeleteSelf: () => void;
   onDeleteFromHere: () => void;
+  /** "Listen" under the answer (#1072), when the agent reads answers aloud. */
+  listen?: ReactNode;
 }
 
-function Turn({ turn, rtl, showTimeline, runHidden, awaiting, onExpand, onReport, onDeleteSelf, onDeleteFromHere }: TurnProps) {
+function Turn({ turn, rtl, showTimeline, runHidden, awaiting, onExpand, onReport, onDeleteSelf, onDeleteFromHere, listen }: TurnProps) {
   const canDelete = turn.userMessageId !== null || turn.assistantMessageId !== null;
   const showRuns = showTimeline
     && (turn.runs.length > 0 || (turn.assistantMessageId !== null && !turn.runsLoaded));
@@ -1322,6 +1376,7 @@ function Turn({ turn, rtl, showTimeline, runHidden, awaiting, onExpand, onReport
           onDeleteFromHere={onDeleteFromHere}
         />
       )}
+      {turn.assistantText && listen && <div className={styles.listenRow}>{listen}</div>}
       {turn.stopped && (
         <div className={styles.stopNotice}>
           <span className={styles.stopNoticeIcon}>⏹</span>

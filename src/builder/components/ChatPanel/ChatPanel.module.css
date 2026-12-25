@@ -1036,6 +1036,17 @@
   cursor: default;
 }
 
+/* Voice in the chat (task #1072) — the shared controls (src/voice/) in the
+ * Builder's indigo. The microphone keeps one size in every state. */
+.chat {
+  --voice-accent: var(--primary-color, #6366f1);
+  --voice-soft: #eef2ff;
+  --voice-border: #c7d2fe;
+  --voice-muted: var(--text-tertiary, #9ca3af);
+}
+.micSlot { flex: none; align-self: center; display: flex; }
+.listenRow { display: flex; justify-content: flex-start; margin-top: 4px; }
+
 /* Web search lines (task #967) — one per search, above the answer. Same
  * quiet look as the "Thinking…" line; the live one pulses. */
 .webSearchLines {

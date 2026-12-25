@@ -26,10 +26,12 @@ interface Props {
   onEditBlocked: () => void;
   /** Data protection notice (#986): the one-tap "blocked by mistake". */
   onReportMistake: (turn: LiveTurn) => void;
+  /** 'Listen to the answer' for one turn (#1072); undefined = none. */
+  listenFor?: (turn: LiveTurn) => ReactNode;
 }
 
 export function MessageStream({
-  turns, t, lang, debug, showWelcome, welcomeComposer, botLabel, crewNames, defaultCrewName, onPick, onExpandThink, onReport, onDelete, onDeleteFromHere, onEditBlocked, onReportMistake,
+  turns, t, lang, debug, showWelcome, welcomeComposer, botLabel, crewNames, defaultCrewName, onPick, onExpandThink, onReport, onDelete, onDeleteFromHere, onEditBlocked, onReportMistake, listenFor,
 }: Props) {
   const streamRef = useRef<HTMLDivElement>(null);
   const wasAtBottom = useRef(true);
@@ -74,6 +76,7 @@ export function MessageStream({
             onReport={onReport}
             onDelete={() => onDelete(turn)}
             onDeleteFromHere={() => onDeleteFromHere(turn)}
+            listen={listenFor?.(turn)}
           />
         )))}
       </div>

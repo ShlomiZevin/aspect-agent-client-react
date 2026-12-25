@@ -37,6 +37,7 @@ import { SnippetCreatorProvider } from './components/Snippets/SnippetCreator';
 import { useAutoSave } from './hooks/useAutoSave';
 import { loadModelsFromServer } from './registry/providerModels';
 import { bootstrapProject, fetchProject } from './state/builderApi';
+import { useIdleLock } from './state/idleLock';
 import type { ProjectDoc } from './types';
 import gateStyles from './BuilderApp.module.css';
 
@@ -81,6 +82,8 @@ export function BuilderApp({ agentSlug }: Props) {
   useEffect(() => { loadModelsFromServer(); }, []);
 
   const [gate, setGate] = useState<GateState>({ kind: 'checking' });
+  // Idle lock (#1091): an hour with nothing done closes the agent screen.
+  const idle = useIdleLock(agentSlug, gate.kind === 'loaded');
 
   // Load the project once, here — BuilderProvider receives the doc as
   // a prop so its render 1 is consistent (no placeholder swap mid-mount).
@@ -174,6 +177,28 @@ export function BuilderApp({ agentSlug }: Props) {
         <h2 style={{ margin: '0 0 8px', color: '#dc2626', fontSize: 18 }}>Couldn’t load this agent</h2>
         <p style={{ margin: '0 0 18px', color: '#4b5563', fontSize: 13 }}>{gate.message}</p>
         <Link to="/builder" style={secondaryBtn}>Back to your agents</Link>
+      </GateScreen>
+    );
+  }
+
+  // Closed after an hour without activity (#1091): the agent screen is gone
+  // (nothing on it can save), and it opens again only fresh from the server.
+  if (idle.locked) {
+    return (
+      <GateScreen wide>
+        <div data-idle-lock>
+          <h2 style={{ margin: '0 0 6px', fontSize: 18 }}>Closed after an hour without activity</h2>
+          <p style={{ margin: '0 0 18px', color: '#6b7280', fontSize: 13 }}>
+            So an old screen can’t save over newer settings. Changes that weren’t saved were not kept.
+          </p>
+          <div className={gateStyles.gateSlug} style={{ marginBottom: 22 }}>
+            {agentSlug}
+          </div>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
+            <button type="button" onClick={() => { void idle.reopen(); }} style={primaryBtn}>Open the agent again</button>
+            <Link to="/builder" style={secondaryBtn}>Back to your agents</Link>
+          </div>
+        </div>
       </GateScreen>
     );
   }
@@ -292,10 +317,10 @@ function OldTargetedKbRedirect() {
   return <Navigate to={to} replace />;
 }
 
-function GateScreen({ children }: { children: React.ReactNode }) {
+function GateScreen({ children, wide }: { children: React.ReactNode; wide?: boolean }) {
   return (
     <div className={gateStyles.gateScreen}>
-      <div className={gateStyles.gateCard}>
+      <div className={[gateStyles.gateCard, wide ? gateStyles.gateCardWide : ''].join(' ')}>
         {children}
       </div>
     </div>

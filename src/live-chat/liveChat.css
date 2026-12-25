@@ -739,3 +739,12 @@
   .lybi-chat .protect-art { width: 68px; height: 68px; }
   .lybi-chat .protect-btn { font-size: 14px; }
 }
+/* Voice in the chat (task #1072) — the shared controls (src/voice/) take the
+ * page colours, so a brand colour or the dark theme carries over. */
+.lybi-chat {
+  --voice-accent: var(--mag-ink);
+  --voice-soft: color-mix(in srgb, var(--mag) 9%, var(--surface));
+  --voice-border: color-mix(in srgb, var(--mag) 28%, var(--surface));
+  --voice-muted: var(--text-3);
+}
+.lybi-chat .msg-listen { display: flex; }

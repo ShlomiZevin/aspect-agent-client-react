@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { Dict } from '../i18n';
 
 interface Props {
@@ -18,9 +18,12 @@ interface Props {
   /** Bump to put the cursor in the box (e.g. "Edit the message" on a data
    *  protection notice, #986). Ignored on mount. */
   focusKey?: number;
+  /** The microphone (#1072), when the agent has recording on — placed
+   *  next to Send in both variants. */
+  mic?: ReactNode;
 }
 
-export function Composer({ t, value, busy, uiDir, ctrlEnter, variant = 'bottom', onChange, onSend, onToggleCtrlEnter, focusKey = 0 }: Props) {
+export function Composer({ t, value, busy, uiDir, ctrlEnter, variant = 'bottom', onChange, onSend, onToggleCtrlEnter, focusKey = 0, mic }: Props) {
   const ref = useRef<HTMLTextAreaElement>(null);
 
   // Asked to focus (#986): the cursor goes to the END of the kept text.
@@ -103,6 +106,7 @@ export function Composer({ t, value, busy, uiDir, ctrlEnter, variant = 'bottom',
             <span>{t.sendCtrlEnter}</span>
           </label>
           <span className="spacer" />
+          {mic}
           <button className="send-pill" onClick={send} disabled={busy || !value.trim()} type="button">
             {t.send}
           </button>
@@ -123,6 +127,7 @@ export function Composer({ t, value, busy, uiDir, ctrlEnter, variant = 'bottom',
           onChange={e => { onChange(e.target.value); autoGrow(e.target); }}
           onKeyDown={onKey}
         />
+        {mic}
         <button className="send-pill" onClick={send} disabled={busy || !value.trim()} type="button">
           {t.send}
         </button>

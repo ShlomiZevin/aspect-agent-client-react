@@ -20,6 +20,7 @@ import { useNavigate } from 'react-router-dom';
 import { SchemaSectionModal } from './SchemaSectionModal';
 import { ModelRouteControl } from './ModelRouteControl';
 import { DataProtectionRow } from '../DataProtection/DataProtection';
+import { VoiceRow } from '../Voice/VoiceSetting';
 import type { SchemaSectionKind } from '../SchemaPanel/SchemaPanel';
 import { useLiveSources } from '../../state/useLiveSources';
 import type { AgentDoc } from '../../types';
@@ -67,6 +68,9 @@ export function AgentSetupArea({ agent }: Props) {
       {/* Data protection (task #986) — the same kind of agent setting, the
           same row pattern, right under the model route. */}
       <DataProtectionRow agent={agent} />
+      {/* Voice in the chats (#1072) — the same kind of agent setting, the
+          same row pattern, under data protection. */}
+      <VoiceRow agent={agent} />
       <div className={styles.chips}>
         <button
           type="button"
