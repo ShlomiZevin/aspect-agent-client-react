@@ -14,8 +14,8 @@
  *
  * The UI uses ONE flat dropdown rather than a kind + sub-picker
  * because every entry expands to a fully-determined `HistoryMode`.
- * `since_summarizer` produces one entry per declared summarizer name
- * across the agent (cortex + every crew); if the user reads a long
+ * `since_summarizer` produces one entry per summarizer slot (its
+ * Domain — `summarySlot`, task #1080) across the agent (cortex + every crew); if the user reads a long
  * agent, the dropdown groups summarizer entries at the bottom under a
  * separator so the static modes stay scannable at the top.
  */
@@ -24,6 +24,7 @@ import { useMemo } from 'react';
 import { useBuilder } from '../../state/BuilderContext';
 import { useAddonMutations } from '../../state/useAddonMutations';
 import { InlineField } from '../AddonModal/InlineField';
+import { summarySlot } from '../../plugins/summarizer/summarySlot';
 import type { AddonContext, AddonInstance, HistoryMode, ID } from '../../types';
 import styles from './AddonContextSection.module.css';
 
@@ -64,9 +65,9 @@ function decodeMode(value: string): HistoryMode {
 }
 
 /** Walk every addon on the agent (cortex + crew addons) and harvest
- *  declared summarizer names. Free-form names are unique per agent
- *  (validator concern); we just dedupe here so a hand-edit can't
- *  surface duplicates in the dropdown. */
+ *  the summarizer slots (each one's Domain; its name on a summarizer
+ *  made before #1080) — the value `since_summarizer.summarizerName`
+ *  holds. Deduped so two summarizers on one slot show once. */
 function useSummarizerNames(agentId: ID): string[] {
   const { doc } = useBuilder();
   return useMemo(() => {
@@ -76,9 +77,7 @@ function useSummarizerNames(agentId: ID): string[] {
     const harvest = (addons: AddonInstance[] | undefined) => {
       for (const a of addons ?? []) {
         if (a?.pluginId !== SUMMARIZER_PLUGIN_ID) continue;
-        const cfg = a.config as { name?: string } | undefined;
-        const n = (cfg?.name || '').trim();
-        if (n) names.add(n);
+        names.add(summarySlot(a.config as Parameters<typeof summarySlot>[0]));
       }
     };
     harvest(agent.cortex);

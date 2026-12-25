@@ -275,11 +275,11 @@ export const GUIDE_GROUPS: GuideGroup[] = [
         renders: '## Your plan\n### strategy\n{ "pitch": "offer the sale rack first" }',
       },
       {
-        token: '{{summary:NAME}}',
+        token: '{{summary:DOMAIN}}',
         sigil: '%',
         what: {
-          en: 'One named conversation summary, as plain text. (Also {{summary}} for all of them.)',
-          he: 'תקציר שיחה אחד לפי שם, כטקסט רגיל. (יש גם {{summary}} לכולם.)',
+          en: 'One conversation summary — the Domain its Summarizer writes to — as plain text. (Also {{summary}} for all of them.)',
+          he: 'תקציר שיחה אחד — הדומיין שה־Summarizer כותב אליו — כטקסט רגיל. (יש גם {{summary}} לכולם.)',
         },
         example: '## Where things stand\n{{summary:main}}',
         renders: '## Where things stand\nDana is looking for a red dress for a wedding, budget ~400₪.',
