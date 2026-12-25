@@ -1,0 +1,157 @@
+/* "חיוב בפועל" (#1068) — on top of the problems page's module. The page
+   scrolls as a whole (several cards), unlike the one-table pages. */
+
+.page {
+  height: auto;
+  min-height: 100%;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: opacity 0.15s;
+}
+
+.tiles {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tileHero {
+  background: var(--m-lav-100);
+  border-color: var(--m-lav-200);
+}
+
+.heroValue {
+  color: var(--m-plum);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+@media (max-width: 1100px) {
+  .pair { grid-template-columns: minmax(0, 1fr); }
+}
+
+.table td {
+  vertical-align: middle;
+}
+
+.cMoney { width: 104px; text-align: end !important; white-space: nowrap; }
+.cGap { width: 132px; text-align: end !important; white-space: nowrap; }
+.cTokens { width: 118px; text-align: end !important; white-space: nowrap; }
+.cStatus { width: 140px; }
+.cProvider { width: 92px; color: var(--m-muted); }
+
+.strong {
+  font-weight: 700;
+}
+
+.faint {
+  color: var(--m-faint);
+}
+
+.pct {
+  font-size: var(--m-fs-xs);
+  color: var(--m-muted);
+}
+
+.statusMuted {
+  background: var(--m-grey-bg);
+  color: var(--m-grey-ink);
+}
+
+.envTag {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--m-green-bg);
+  color: var(--m-green-ink);
+  font-weight: 700;
+}
+
+.dayTable {
+  height: 210px;
+}
+
+/* ── The daily chart ───────────────────────────────────────── */
+
+.chart {
+  position: relative;
+  height: 210px;
+  padding: 6px 12px 4px;
+  box-sizing: border-box;
+}
+
+.legend {
+  display: flex;
+  gap: 14px;
+  height: 20px;
+  font-size: var(--m-fs-xs);
+  color: var(--m-muted);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legendItem i,
+.tip i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+.grid {
+  stroke: var(--m-line);
+  stroke-width: 1;
+}
+
+.axis {
+  fill: var(--m-faint);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hoverBand {
+  fill: var(--m-lav-100);
+}
+
+.tip {
+  position: absolute;
+  top: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+  padding: 6px 9px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-card);
+  box-shadow: var(--m-shadow-pop);
+  font-size: var(--m-fs-xs);
+  pointer-events: none;
+}
+
+.tip span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.keySub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: var(--m-fs-xs);
+  color: var(--m-faint);
+}
