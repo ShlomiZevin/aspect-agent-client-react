@@ -26,6 +26,24 @@ export interface ProblemAction {
   tone: 'act' | 'ok';
 }
 
+/** A problem's explanation (#1065) — the kind's name and one plain line on what it means. */
+export interface ProblemExplanation {
+  name: string;
+  about: string;
+}
+
+/** The handling status of a problem / an error case (#1065) — errorCenter.handlingOf. */
+export type HandlingStatus = 'new' | 'back' | 'looking' | 'handled' | 'ignored';
+export interface ProblemHandling {
+  status: HandlingStatus;
+  /** Hebrew, from the error registry: "לא טופל", "בטיפול", "טופל", "חזר אחרי טיפול", "לא מטפלים". */
+  name: string;
+  /** The decision's note, who and when (Admin → Errors); null when nobody decided yet. */
+  note: string | null;
+  by: string | null;
+  at: string | null;
+}
+
 export interface CustomerProblem {
   id: string;
   type: 'error' | 'no_reply' | 'slow_reply';
@@ -42,8 +60,12 @@ export interface CustomerProblem {
   replyMs: number | null;
   /** What happened, one plain sentence. */
   title: string;
-  /** Errors: which part failed and why, one plain line (#1001) — never empty on an error; null otherwise. */
+  /** Which part failed and why, one plain line (#1001) — a slow reply: when the answer started and ended; a "no reply": that nothing failed (#1065). */
   detail: string | null;
+  /** What this kind of problem is (#1065): an error's kind from the error registry (the error center's words), else the page's own. */
+  explanation: ProblemExplanation;
+  /** How far handling it got, as decided in Admin → Errors (#1065); null for "no reply" / "slow reply" — nobody tracks those. */
+  handling: ProblemHandling | null;
   /** The message it happened on (the turn's reply, or the unanswered customer message); null when unknown. */
   messageId?: number | null;
   action: ProblemAction;
@@ -58,6 +80,8 @@ export interface ManageAgentSummary {
   slug: string;
   name: string;
   archived: boolean;
+  /** In a test domain (#1064) — left out of the agents list. */
+  test: boolean;
   /** Customer conversations with customer activity in the range. */
   conversations: number;
   problems: number;
@@ -104,7 +128,7 @@ export interface ManageMe {
   /** An every-agent grant (the Lybi team): "כל הסוכנים" + every agent. */
   all: boolean;
   /** Every agent (all) or the person's own, by display name. */
-  agents: Array<{ slug: string; name: string; archived: boolean }>;
+  agents: Array<{ slug: string; name: string; archived: boolean; test?: boolean }>;
 }
 
 /** POST /api/manage/auth/google */
@@ -205,6 +229,32 @@ export interface ErrorCenterKind {
   alert: ErrorAlertSetting;
   /** The last `days` days, the whole environment; null when the count could not be read. */
   counts: { total: number; customer: number; builder: number; simulation: number; other: number; lastSeen: string | null } | null;
+}
+
+/** Where an error case happened (#1065): the conversation's source, or null = no conversation (the server). */
+export type ErrorCaseSource = 'customer' | 'builder' | 'simulation' | null;
+
+/** One case behind a kind's count (#1065) — GET /api/manage/error-center/kinds/:kind/cases. */
+export interface ErrorCase {
+  id: number;
+  at: string;
+  agentSlug: string | null;
+  agentName: string | null;
+  source: ErrorCaseSource;
+  /** In a customer conversation only. */
+  audience: 'real' | 'test' | null;
+  conversationId: number | null;
+  /** Which part failed and why — the same line as the problems page. */
+  detail: string;
+  handling: ProblemHandling;
+}
+
+export interface ErrorCasesResponse {
+  kind: { id: string; name: string; about: string; label: string };
+  days: number;
+  /** Every case in the period — `cases` holds the newest (at most 100). */
+  total: number;
+  cases: ErrorCase[];
 }
 
 export interface ErrorCenterResponse {

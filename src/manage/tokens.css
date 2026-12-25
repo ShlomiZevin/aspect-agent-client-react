@@ -45,6 +45,10 @@
   --m-green: #2f8f3f;
   --m-amber-bg: #fdf2d8;
   --m-amber-ink: #8a5800;
+  /* "בטיפול" — someone is on it (#1065) */
+  --m-blue-bg: #eaf2fd;
+  --m-blue-line: #c9dcf6;
+  --m-blue-ink: #1f5aa6;
   --m-grey-bg: #f0edf3;
   --m-grey-ink: #5e5568;
 

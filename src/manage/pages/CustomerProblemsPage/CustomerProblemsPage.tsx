@@ -1,5 +1,5 @@
 /**
- * "תקלות בשיחות עם לקוחות" — the management center's first page (task #985),
+ * "תקלות בשיחות" — the management center's first page (task #985; renamed #1064),
  * design round4/opt1 (compact, one desktop screen):
  *   header   the page title + scope · today / this week / a from–to period
  *            (#1001, in the address) · updated + refresh

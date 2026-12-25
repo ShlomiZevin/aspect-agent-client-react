@@ -1,14 +1,17 @@
 /**
  * Every customer problem in one compact table (task #985, design round4/opt1):
  * time · agent (all only) · what happened (+ which part and why — #1001 —
- * and the customer and their last message) · kind · what to do · "צפייה". The ones that need handling come
- * first, highlighted; then "לידיעה בלבד". Every sentence is the server's.
+ * and the customer and their last message) · what it means (its type +
+ * the kind's explanation, #1065) · handling status (#1065) · what to do ·
+ * "צפייה". The ones that need handling come first, highlighted; then
+ * "לידיעה בלבד". Every sentence is the server's.
  */
 
 import type { CustomerProblem, ProblemRange } from '../../../types/manage';
 import { IconCheckCircle } from '../../icons';
 import { COPY } from '../../copy';
 import { shortWhen } from '../../when';
+import { ExplainCell, HandlingChip } from './ProblemParts';
 import s from './CustomerProblemsPage.module.css';
 
 interface Props {
@@ -19,8 +22,6 @@ interface Props {
   onShowWeek: () => void;
   onOpen: (p: CustomerProblem) => void;
 }
-
-const KIND_CLASS: Record<string, string> = { error: s.kindError, no_reply: s.kindNoReply, slow_reply: s.kindSlow };
 
 function Row({ p, now, showAgent, onOpen }: { p: CustomerProblem; now: Date; showAgent: boolean; onOpen: (p: CustomerProblem) => void }) {
   const act = p.action.tone === 'act';
@@ -41,7 +42,8 @@ function Row({ p, now, showAgent, onOpen }: { p: CustomerProblem; now: Date; sho
           </span>
         )}
       </td>
-      <td className={s.cKind}><span className={`${s.kind} ${KIND_CLASS[p.type] || ''}`}>{COPY.kind[p.type] || p.type}</span></td>
+      <td className={s.cExplain}><ExplainCell p={p} /></td>
+      <td className={s.cHandling}><HandlingChip h={p.handling} now={now} /></td>
       <td className={s.cStatus}>
         <span className={`${s.status} ${act ? s.statusAct : s.statusOk}`} title={p.outcome}>{p.action.text}</span>
       </td>
@@ -55,7 +57,7 @@ function Row({ p, now, showAgent, onOpen }: { p: CustomerProblem; now: Date; sho
 export function ProblemsTable({ problems, now, showAgent, range, onShowWeek, onOpen }: Props) {
   const act = problems.filter(p => p.action.tone === 'act');
   const info = problems.filter(p => p.action.tone !== 'act');
-  const cols = showAgent ? 6 : 5;
+  const cols = showAgent ? 7 : 6;
 
   return (
     <section className={`${s.card} ${s.problemsCard}`}>
@@ -69,7 +71,8 @@ export function ProblemsTable({ problems, now, showAgent, range, onShowWeek, onO
               <th className={s.cTime}>{COPY.colTime}</th>
               {showAgent && <th className={s.cAgent}>{COPY.colAgent}</th>}
               <th className={s.cWhat}>{COPY.colWhat}</th>
-              <th className={s.cKind}>{COPY.colKind}</th>
+              <th className={s.cExplain}>{COPY.colExplain}</th>
+              <th className={s.cHandling}>{COPY.colHandling}</th>
               <th className={s.cStatus}>{COPY.colStatus}</th>
               <th className={s.cGo}><span className={s.srOnly}>{COPY.view}</span></th>
             </tr>

@@ -308,6 +308,18 @@
   padding: 2px 7px;
   border-radius: 999px;
 }
+.tileChips { display: inline-flex; align-items: center; gap: 4px; }
+.testChip {
+  flex: 0 0 auto;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: #64748b;
+  border: 1px dashed #94a3b8;
+}
 .tileDomain .kindChip { color: #6d28d9; background: #ede9fe; }
 .tileProject .kindChip { color: #b45309; background: #fef3c7; }
 .tileFolderGeneric .kindChip { color: #475569; background: #e2e8f0; }

@@ -12,7 +12,7 @@ import { clearToken, getToken } from '../manage/session';
 import type {
   CustomerProblemsResponse, ManageConversation, ManageErrorCode, ManageMe, ManageSignIn, ProblemPeriod,
   ManageUser, ManageUserDetail, ManageUsersResponse, ManageConversationsResponse,
-  FieldSetupChange, FieldSetupResponse, TeamResponse, ErrorCenterResponse, AlertMinSeverity,
+  FieldSetupChange, FieldSetupResponse, TeamResponse, ErrorCenterResponse, ErrorCasesResponse, AlertMinSeverity,
   RetentionKind, RetentionPeriod, RetentionStatus, ManageLiveDataResponse, ManageLiveRunStart,
   WhatsAppResponse, WhatsAppChangeResult, WhatsAppTeam, WhatsAppTemplateChoice,
 } from '../types/manage';
@@ -147,6 +147,10 @@ export const manageService = {
   /** One kind's alert setting — only what is sent changes. Answers with the whole overview. */
   setErrorAlert: (kind: string, body: { recipients?: string[]; minSeverity?: AlertMinSeverity }) =>
     request<ErrorCenterResponse>(`/error-center/kinds/${encodeURIComponent(kind)}`, { method: 'PUT', body: JSON.stringify(body) }),
+
+  /** The cases behind one kind's count (#1065): every time it happened in 30 days, newest first. */
+  getErrorCases: (kind: string) =>
+    request<ErrorCasesResponse>(`/error-center/kinds/${encodeURIComponent(kind)}/cases`),
 
   /** One kind back to the default setting. */
   resetErrorAlert: (kind: string) =>

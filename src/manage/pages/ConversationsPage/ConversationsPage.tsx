@@ -2,7 +2,8 @@
  * "שיחות" — every customer conversation of a period (#1001), newest first:
  * time · agent (all only) · what happened (the problem's sentence and
  * detail, or "no problems") with the customer and their last message ·
- * kind · status (תקין / הייתה תקלה / דורש טיפול) · "צפייה" (the conversation window).
+ * what it means + handling status (the lead problem's, #1065) ·
+ * status (תקין / הייתה תקלה / דורש טיפול) · "צפייה" (the conversation window).
  *
  * The period is the same toggle as the problems page, in the address. The
  * problems page's tiles open this page with `?filter=` (act · ok · problems ·
@@ -23,6 +24,7 @@ import { COPY } from '../../copy';
 import { agoText, dateLine, shortWhen } from '../../when';
 import { periodFromParams, periodKey, periodToParams } from '../../period';
 import { ConversationModal, type ConversationRef } from '../../components/ConversationModal/ConversationModal';
+import { ExplainCell, HandlingChip } from '../CustomerProblemsPage/ProblemParts';
 import { PeriodPicker } from '../../components/PeriodPicker/PeriodPicker';
 import p from '../CustomerProblemsPage/CustomerProblemsPage.module.css';
 import s from './ConversationsPage.module.css';
@@ -33,7 +35,6 @@ const FILTERS: ConversationFilter[] = ['all', 'act', 'ok', 'problems', 'slow', '
 const FILTER_NAME: Record<ConversationFilter, string> = {
   all: COPY.filterAll, act: COPY.kpiNeed, ok: COPY.kpiOk, problems: COPY.kpiProblems, slow: COPY.kpiSlow, test: COPY.kpiTest,
 };
-const KIND_CLASS: Record<string, string> = { error: p.kindError, no_reply: p.kindNoReply, slow_reply: p.kindSlow };
 
 type Loaded = { key: string; data?: ManageConversationsResponse; error?: unknown };
 type Open = { problem: CustomerProblem } | { conversation: ConversationRef };
@@ -84,7 +85,8 @@ function Row({ c, lead, more, now, showAgent, onOpen }: {
           {c.lastCustomerMessage && <span className={p.said} dir="auto">“{c.lastCustomerMessage}”</span>}
         </span>
       </td>
-      <td className={p.cKind}>{lead && <span className={`${p.kind} ${KIND_CLASS[lead.type] || ''}`}>{COPY.kind[lead.type] || lead.type}</span>}</td>
+      <td className={p.cExplain}>{lead && <ExplainCell p={lead} />}</td>
+      <td className={p.cHandling}>{lead && <HandlingChip h={lead.handling} now={now} />}</td>
       <td className={p.cStatus}><span className={`${p.status} ${state.cls}`} title={lead?.action.text}>{state.text}</span></td>
       <td className={p.cGo}><button type="button" className={p.view} onClick={onOpen}>{COPY.view}</button></td>
     </tr>
@@ -142,7 +144,7 @@ export function ConversationsPage({ scope, agentSlug, me }: ManagePageProps) {
 
   const scopeName = scope === 'all' ? COPY.allAgents : (me.agents.find(a => a.slug === agentSlug)?.name || agentSlug || '');
   const showAgent = scope === 'all';
-  const cols = showAgent ? 6 : 5;
+  const cols = showAgent ? 7 : 6;
 
   return (
     <div className={p.page}>
@@ -189,7 +191,8 @@ export function ConversationsPage({ scope, agentSlug, me }: ManagePageProps) {
                   <th className={p.cTime}>{COPY.colTime}</th>
                   {showAgent && <th className={p.cAgent}>{COPY.colAgent}</th>}
                   <th className={p.cWhat}>{COPY.colWhat}</th>
-                  <th className={p.cKind}>{COPY.colKind}</th>
+                  <th className={p.cExplain}>{COPY.colExplain}</th>
+                  <th className={p.cHandling}>{COPY.colHandling}</th>
                   <th className={p.cStatus}>{COPY.colConvStatus}</th>
                   <th className={p.cGo}><span className={p.srOnly}>{COPY.view}</span></th>
                 </tr>

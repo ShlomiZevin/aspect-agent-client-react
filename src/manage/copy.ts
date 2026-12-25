@@ -36,7 +36,8 @@ export const COPY = {
   menuLabel: 'תפריט',
 
   // The customer-problems page
-  problemsMenu: 'תקלות בשיחות עם לקוחות',
+  // #1064: was "תקלות בשיחות עם לקוחות" (the page title and the menu read this).
+  problemsMenu: 'תקלות בשיחות',
   today: 'היום',
   week: 'השבוע',
   // A custom period (#1001): the toggle's third option + its window.
@@ -69,6 +70,14 @@ export const COPY = {
   colWhat: 'מה קרה',
   colKind: 'סוג',
   colStatus: 'מה לעשות',
+  // Next to every problem (#1065): what it means + its handling status.
+  colExplain: 'מה זה אומר',
+  colHandling: 'סטטוס טיפול',
+  handlingNone: '—',
+  handlingNoneTitle: 'אין מעקב טיפול לסוג הזה',
+  handlingBy: (by: string) => `סומן על ידי ${by}`,
+  fExplain: 'מה זה אומר',
+  fHandling: 'סטטוס טיפול',
   kind: { error: 'תקלה', no_reply: 'אין תשובה', slow_reply: 'תשובה איטית' } as Record<string, string>,
   view: 'צפייה',
   testTag: 'בדיקה',
