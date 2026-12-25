@@ -5,6 +5,7 @@
  */
 
 import type { LiveRun, LiveSource } from '../builder/types';
+import type { UsageReport } from '../builder/state/builderApi';
 
 /** 'custom' = a from–to period of Israel days (#1001). */
 export type ProblemRange = 'today' | 'week' | 'custom';
@@ -549,4 +550,104 @@ export interface WhatsAppConfirmNeeded {
   warning: { he: string; en: string };
   current: WhatsAppAgentRef | null;
   next: WhatsAppAgentRef | null;
+}
+
+// ─── Model usage + billing (#1068 / #964) ───────────────────────────
+
+/** GET /api/manage/agents/:slug/model-usage — Admin's LLM Usage report (#953) on the page's period. */
+export type ManageModelUsageResponse = UsageReport & { scope: 'agent'; checkedAt: string };
+
+export interface ModelUsageTotals {
+  calls: number;
+  input: number;
+  output: number;
+  cost: number;
+  unpriced: number;
+  searches: number;
+  conversations: number;
+}
+
+/** GET /api/manage/model-usage — every agent (every-agent grant only). */
+export interface ManageModelUsageOverview {
+  scope: 'all';
+  checkedAt: string;
+  period: string;
+  timezone: string;
+  summary: ModelUsageTotals;
+  agents: (ModelUsageTotals & { slug: string; name: string })[];
+  /** Calls under any other name (Alfred, scripts, removed agents). */
+  other: (ModelUsageTotals & { names: string[] }) | null;
+}
+
+export type SpendStatus = 'ok' | 'not_configured' | 'refused' | 'error';
+
+export interface SpendModelRow {
+  model: string;
+  label: string;
+  /** null = the provider's bill did not come back. */
+  actual: number | null;
+  estimate: number;
+  gap: number | null;
+  gapPct: number | null;
+  providerInput: number;
+  providerOutput: number;
+  ourInput: number;
+  ourOutput: number;
+  calls: number;
+}
+
+export interface SpendKeyRow {
+  id: string | null;
+  name: string | null;
+  /** The key this environment's calls go out with. */
+  thisEnvironment: boolean;
+  /** null = the provider does not split cost by key (Anthropic). */
+  usd: number | null;
+  input: number;
+  output: number;
+  cachedInput: number;
+  requests: number | null;
+  /** This environment's key only: our side. */
+  ourInput?: number;
+  ourOutput?: number;
+  estimate?: number;
+  gap?: number | null;
+  gapPct?: number | null;
+}
+
+export interface SpendProvider {
+  provider: 'openai' | 'anthropic';
+  name: string;
+  status: SpendStatus;
+  error?: string;
+  /** The env variable of the Admin key. */
+  envName: string;
+  keySource: 'db' | 'env' | null;
+  actual: number | null;
+  estimate: number;
+  gap: number | null;
+  gapPct: number | null;
+  unpriced: number;
+  calls: number;
+  input: number;
+  output: number;
+  /** Calls through Google Vertex — billed by Google, not in the comparison. */
+  vertexEstimate: number;
+  vertexCalls: number;
+  byDay: { day: string; actual: number | null; estimate: number }[];
+  byModel: SpendModelRow[];
+  byKey: SpendKeyRow[];
+  projects: { id: string | null; name: string | null; usd: number }[];
+  keyCostKnown: boolean;
+}
+
+/** GET /api/manage/billing — UTC days, inclusive. */
+export interface ManageBillingResponse {
+  fromDay: string;
+  toDay: string;
+  timezone: 'UTC';
+  maxDays: number;
+  checkedAt: string;
+  totals: { actual: number | null; estimate: number; gap: number | null; gapPct: number | null; providersWithActual: number };
+  providers: SpendProvider[];
 }

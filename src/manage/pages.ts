@@ -25,7 +25,11 @@ import { LIVE_MENU_LABEL } from './pages/LiveDataPage/liveDataCopy';
 import { LIVE_DATA_PATH } from './pages/LiveDataPage/liveState';
 import { WhatsAppPage } from './pages/WhatsAppPage/WhatsAppPage';
 import { WA_MENU_LABEL } from './pages/WhatsAppPage/whatsAppCopy';
-import { IconAlert, IconBell, IconChat, IconFields, IconHourglass, IconLive, IconTeam, IconUsers, IconWhatsApp } from './icons';
+import { ModelUsagePage } from './pages/ModelUsagePage/ModelUsagePage';
+import { USAGE_MENU_LABEL } from './pages/ModelUsagePage/modelUsageCopy';
+import { BillingPage } from './pages/BillingPage/BillingPage';
+import { BILLING_MENU_LABEL } from './pages/BillingPage/billingCopy';
+import { IconAlert, IconBars, IconBell, IconReceipt, IconChat, IconFields, IconHourglass, IconLive, IconTeam, IconUsers, IconWhatsApp } from './icons';
 import { COPY } from './copy';
 import type { ManageMe } from '../types/manage';
 
@@ -56,6 +60,8 @@ export const MANAGE_PAGES: ManagePageDef[] = [
   { path: 'gate', label: GATE_MENU_LABEL, Icon: IconGate, Component: GatePage },
   { path: LIVE_DATA_PATH, label: LIVE_MENU_LABEL, Icon: IconLive, Component: LiveDataPage },
   { path: 'retention', label: RETENTION_MENU_LABEL, Icon: IconHourglass, Component: RetentionPage },
+  { path: 'model-usage', label: USAGE_MENU_LABEL, Icon: IconBars, Component: ModelUsagePage },
+  { path: 'billing', label: BILLING_MENU_LABEL, Icon: IconReceipt, Component: BillingPage, allOnly: true },
   { path: 'whatsapp', label: WA_MENU_LABEL, Icon: IconWhatsApp, Component: WhatsAppPage, allOnly: true },
   { path: 'team', label: TEAM_COPY.menu, Icon: IconTeam, Component: TeamPage, allOnly: true },
   { path: 'error-center', label: ERROR_CENTER_COPY.menu, Icon: IconBell, Component: ErrorCenterPage, allOnly: true },

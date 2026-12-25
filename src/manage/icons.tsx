@@ -129,3 +129,11 @@ export const IconPerson = (p: P) => (
 export const IconCalendar = (p: P) => (
   <Svg {...p}><rect x="4" y="5.5" width="16" height="14.5" rx="2" /><path d="M4 10h16" /><path d="M8.5 3.5v4M15.5 3.5v4" /></Svg>
 );
+/** Bars — "שימוש במודלים" (#1068). */
+export const IconBars = (p: P) => (
+  <Svg {...p}><path d="M4 20h16" /><path d="M7 16.5V11M12 16.5V6.5M17 16.5v-3.5" /></Svg>
+);
+/** A receipt — "חיוב בפועל" (#1068). */
+export const IconReceipt = (p: P) => (
+  <Svg {...p}><path d="M6 3.5h12v17l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6L6 20.5z" /><path d="M9.5 8.5h5M9.5 12h5M9.5 15.5h3" /></Svg>
+);

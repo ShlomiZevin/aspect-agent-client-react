@@ -15,13 +15,31 @@ import type {
   FieldSetupChange, FieldSetupResponse, TeamResponse, ErrorCenterResponse, AlertMinSeverity,
   RetentionKind, RetentionPeriod, RetentionStatus, ManageLiveDataResponse, ManageLiveRunStart,
   WhatsAppResponse, WhatsAppChangeResult, WhatsAppTeam, WhatsAppTemplateChoice,
+  ManageModelUsageResponse, ManageModelUsageOverview, ManageBillingResponse,
 } from '../types/manage';
+import type { UsageInteraction } from '../builder/state/builderApi';
 import type { LiveRun } from '../builder/types';
 
 /** ?range=today|week, or ?from=&to= (#1001). */
 const periodQuery = (p: ProblemPeriod) => (p.range === 'custom'
   ? `from=${encodeURIComponent(p.from)}&to=${encodeURIComponent(p.to)}`
   : `range=${p.range}`);
+
+/** The usage report's filters + view (#1068) — empty ones left out. */
+export interface ModelUsageQuery {
+  crew?: string;
+  addon?: string;
+  model?: string;
+  view?: 'runs' | 'conversations';
+  offset?: number;
+  limit?: number;
+}
+
+const usageQuery = (p: ProblemPeriod, q: ModelUsageQuery & { id?: string } = {}) => {
+  const sp = new URLSearchParams(periodQuery(p));
+  for (const [k, v] of Object.entries(q)) if (v != null && v !== '') sp.set(k, String(v));
+  return sp.toString();
+};
 
 const ROOT = () => `${import.meta.env.DEV && !import.meta.env.VITE_API_URL ? 'http://localhost:3000' : getBaseURL()}/api/manage`;
 
@@ -220,6 +238,21 @@ export const manageService = {
   disconnectWhatsAppNumber: (phoneNumberId: string, confirm = false) =>
     request<WhatsAppChangeResult>(`/whatsapp/numbers/${encodeURIComponent(phoneNumberId)}/disconnect`,
       { method: 'POST', body: JSON.stringify(confirm ? { confirm: true } : {}) }),
+
+  /** "שימוש במודלים" (#1068): one agent's model calls — Admin's LLM Usage report on this period. */
+  getAgentModelUsage: (agentSlug: string, period: ProblemPeriod, q: ModelUsageQuery = {}) =>
+    request<ManageModelUsageResponse>(`/agents/${encodeURIComponent(agentSlug)}/model-usage?${usageQuery(period, q)}`),
+
+  /** One conversation's calls (or 'unlinked'), split by interaction. */
+  getAgentModelUsageConversation: (agentSlug: string, period: ProblemPeriod, id: string, q: ModelUsageQuery = {}) =>
+    request<{ conversationId: string | null; interactions: UsageInteraction[] }>(
+      `/agents/${encodeURIComponent(agentSlug)}/model-usage/conversation?${usageQuery(period, { ...q, view: undefined, offset: undefined, limit: undefined, id })}`),
+
+  /** Every agent's calls, tokens and estimated cost (every-agent grant only). */
+  getAllModelUsage: (period: ProblemPeriod) => request<ManageModelUsageOverview>(`/model-usage?${periodQuery(period)}`),
+
+  /** "חיוב בפועל" (#1068 / #964): what OpenAI and Anthropic charged, next to our estimate (every-agent grant only). */
+  getBilling: (period: ProblemPeriod) => request<ManageBillingResponse>(`/billing?${periodQuery(period)}`),
 
   /** Delete the user and their conversations. */
   deleteUser: (agentSlug: string, userId: number) =>
