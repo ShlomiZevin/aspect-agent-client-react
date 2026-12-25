@@ -45,6 +45,7 @@ import {
   providerRefusalLine,
 } from '../../state/builderApi';
 import { formatDuration } from '../../formatDuration';
+import { agentViewAt, buildTurns, humanize, isBad, isPlainObject, lastRunTurn, short, type Turn as TurnOf } from '../../conversationTurns';
 import { ExportConversationModal } from '../ChatPanel/ExportConversationModal';
 import { AudiencePill } from '../AudiencePill/AudiencePill';
 import { ConversationTaskButton } from './ConversationTaskButton';
@@ -233,7 +234,7 @@ function ConversationList({ agentSlug, userId, backHref, params, update }: Props
                 </td>
                 <td className={s.userCell} title={c.ownerUserId || ''}>{c.simulatedBy || c.ownerName || c.ownerUserId || '—'}</td>
                 <td className={s.num}>{c.messageCount}</td>
-                <td className={s.nowrap} title={fmtDate(c.updatedAt)}>{ago(c.updatedAt)}</td>
+                <td className={s.nowrap} title={fmtDate(c.lastActivityAt ?? c.createdAt)}>{ago(c.lastActivityAt ?? c.createdAt)}</td>
                 <td className={s.rowActions}>
                   <Link to={builderHref(agentSlug, c.id)} className={s.builderLink} onClick={e => e.stopPropagation()}
                     title="Open this conversation in the Builder">Open in Builder ↗</Link>
@@ -261,64 +262,7 @@ function ConversationList({ agentSlug, userId, backHref, params, update }: Props
 
 // ─── 2. The conversation reader ────────────────────────────────────
 
-interface Turn {
-  /** 0 = the agent spoke before the user did (an opening / proactive message). */
-  n: number;
-  user: ConversationMessage | null;
-  replies: ConversationMessage[];
-  before: ConversationRunSummary[];
-  after: ConversationRunSummary[];
-  failed: number;
-  moved: string | null;
-  /** The crew that handled this turn (the one whose talker answered). */
-  crew: string | null;
-  ms: number;
-}
-
-const isAfter = (r: ConversationRunSummary) => r.lane === 'offline' || r.lane === 'background';
-const isBad = (r: ConversationRunSummary) => r.status === 'error' || !!r.error;
-
-function buildTurns(messages: ConversationMessage[], runs: ConversationRunSummary[]): Turn[] {
-  const turns: Turn[] = [];
-  let cur: Turn | null = null;
-  for (const m of messages) {
-    if (m.role === 'user') {
-      cur = { n: 0, user: m, replies: [], before: [], after: [], failed: 0, moved: null, crew: null, ms: 0 };
-      turns.push(cur);
-    } else if (m.role === 'assistant') {
-      if (!cur) { cur = { n: 0, user: null, replies: [], before: [], after: [], failed: 0, moved: null, crew: null, ms: 0 }; turns.push(cur); }
-      cur.replies.push(m);
-    }
-  }
-  // Number the user turns 1..N (an opening turn stays 0), as the server does.
-  let k = 0;
-  for (const t of turns) if (t.user) t.n = ++k;
-  const byTurn = new Map(turns.map(t => [t.n, t]));
-  const ends = new Map<number, number>();
-  for (const r of runs) {
-    const t = byTurn.get(r.turn ?? -1);
-    if (!t) continue;
-    (isAfter(r) ? t.after : t.before).push(r);
-    if (isBad(r)) t.failed += 1;
-    if (r.transitionTo) t.moved = r.transitionTo;
-    if (!isAfter(r) && r.durationMs != null) {
-      ends.set(t.n, Math.max(ends.get(t.n) ?? 0, new Date(r.startedAt).getTime() + r.durationMs));
-    }
-  }
-  let prev: Turn | null = null;
-  for (const t of turns) {
-    const first = t.before[0];
-    const end = ends.get(t.n);
-    t.ms = first && end ? end - new Date(first.startedAt).getTime() : 0;
-    // The crew the turn started in (its first crew step; else where the last turn left off)…
-    const own = t.before.find(r => r.crewName) ?? t.after.find(r => r.crewName);
-    t.crew = own?.crewName ?? prev?.moved ?? prev?.crew ?? null;
-    // …and, only when different, the crew it ended in.
-    if (t.moved === t.crew) t.moved = null;
-    prev = t;
-  }
-  return turns;
-}
+type Turn = TurnOf<ConversationMessage>;
 
 const LAYER_KEY = 'builder:readerLayers';
 function loadLayers(): { chain: boolean; view: boolean } {
@@ -998,25 +942,7 @@ function PickCard({ title, obj, primary }: { title: string; obj: Record<string, 
  */
 function AgentView({ overview, turn }: { overview: ConversationOverview; turn: number }) {
   const { fields, panels } = overview.profile;
-  const { known, newNow, thinking } = useMemo(() => {
-    const known = new Map<string, unknown>();
-    const newNow = new Set<string>();
-    const thinking = new Map<string, Map<string, unknown>>();
-    for (const r of overview.runs) {
-      if ((r.turn ?? 0) > turn) continue;
-      for (const w of r.writes) {
-        if (w.kind === 'thinking') {
-          const dom = w.domain || 'thinking';
-          if (!thinking.has(dom)) thinking.set(dom, new Map());
-          thinking.get(dom)!.set(w.field, w.value);
-        } else if (w.value !== null && w.value !== undefined && w.value !== '') {
-          known.set(w.field, w.value);
-          if (r.turn === turn) newNow.add(w.field);
-        }
-      }
-    }
-    return { known, newNow, thinking };
-  }, [overview.runs, turn]);
+  const { known, newNow, thinking } = useMemo(() => agentViewAt(overview.runs, turn), [overview.runs, turn]);
 
   const groups = useMemo(() => {
     const m = new Map<string, typeof fields>();
@@ -1031,7 +957,7 @@ function AgentView({ overview, turn }: { overview: ConversationOverview; turn: n
       .sort((a, b) => b.knownCount - a.knownCount);
   }, [fields, known]);
   const filled = fields.filter(f => known.has(f.name)).length;
-  const isLast = turn >= overview.runs.reduce((mx, r) => Math.max(mx, r.turn ?? 0), 0);
+  const isLast = turn >= lastRunTurn(overview.runs);
 
   return (
     <div className={s.view}>
@@ -1196,20 +1122,6 @@ function MessageBubble({ agentSlug, message }: { agentSlug: string; message: Con
 }
 
 // ─── Structured JSON: headings, key–value cards, tables ────────────
-
-function humanize(key: string): string {
-  const t = String(key).replace(/^_+/, '').replace(/[_-]+/g, ' ').trim();
-  return t ? t.charAt(0).toUpperCase() + t.slice(1) : key;
-}
-
-function short(v: unknown): string {
-  if (v === null || v === undefined) return '—';
-  if (typeof v === 'string') return v;
-  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
-  return JSON.stringify(v);
-}
-
-const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 function LongText({ text }: { text: string }) {
   const [open, setOpen] = useState(false);

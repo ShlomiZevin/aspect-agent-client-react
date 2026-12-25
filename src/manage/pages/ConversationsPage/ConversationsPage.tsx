@@ -1,112 +1,120 @@
 /**
- * "שיחות" — every customer conversation of a period (#1001), newest first:
- * time · agent (all only) · what happened (the problem's sentence and
- * detail, or "no problems") with the customer and their last message ·
- * kind · status (תקין / הייתה תקלה / דורש טיפול) · "צפייה" (the conversation window).
+ * "שיחות" (task #1066) — Admin's conversations screen, in the management
+ * center: every conversation of the period, then ONE conversation read
+ * turn by turn (ConversationReader).
  *
- * The period is the same toggle as the problems page, in the address. The
- * problems page's tiles open this page with `?filter=` (act · ok · problems ·
- * slow · test); the active filter shows on the card and clears in one click.
- * Same look as the problems page (its CSS module). Data:
- * GET /api/manage/…/conversations (customerProblems.listConversations).
+ * The list: conversation number · who · channel (WhatsApp, the site chat,
+ * voice, Builder, simulation — a mark and a filter with counts) · real /
+ * test · started · last activity · messages · status (customer
+ * conversations: תקין / הייתה תקלה / דורש טיפול) — newest activity first,
+ * 50 a page, search by number, name or phone. The period is the
+ * management center's toggle. The problems page's tiles open this page
+ * with `?filter=` (act · ok · problems · slow · test, #1001); the active
+ * filter shows on the card and clears in one click. Everything lives in
+ * the address, so "back" returns to the same list; `?c=<id>` (+ `&agent=`
+ * on "all") opens a conversation.
+ *
+ * Design: lybi-website/art-source/ui/manage-conversations-1066/ (c-list for
+ * the list, b-timeline for the conversation). Data: GET /api/manage/…/conversation-list
+ * (builder/services/manageConversations.js — Admin's engine, conversationReader.js).
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import type { CustomerProblem, ProblemPeriod } from '../../../types/manage';
 import type {
-  ConversationFilter, CustomerProblem, ManageConversationRow, ManageConversationsResponse, ProblemPeriod,
-} from '../../../types/manage';
+  ConversationChannel, ConversationTileFilter, ManageConversationListResponse, ManageConversationListRow,
+} from '../../../types/manageConversations';
 import { ManageApiError, manageService } from '../../../services/manageService';
 import type { ManagePageProps } from '../../pages';
 import { IconCheckCircle, IconClose, IconRefresh } from '../../icons';
 import { COPY } from '../../copy';
 import { agoText, dateLine, shortWhen } from '../../when';
 import { periodFromParams, periodKey, periodToParams } from '../../period';
-import { ConversationModal, type ConversationRef } from '../../components/ConversationModal/ConversationModal';
 import { PeriodPicker } from '../../components/PeriodPicker/PeriodPicker';
-import p from '../CustomerProblemsPage/CustomerProblemsPage.module.css';
+import { ChannelIcon, ChannelMark } from './ChannelMark';
+import { ConversationReader } from './ConversationReader';
+import { CHANNEL_NAME, CHANNEL_ORDER, CONV_COPY } from './conversationsCopy';
 import s from './ConversationsPage.module.css';
 
 const REFRESH_MS = 2 * 60 * 1000;
-const FILTERS: ConversationFilter[] = ['all', 'act', 'ok', 'problems', 'slow', 'test'];
-/** A filter's name = the tile it came from. */
-const FILTER_NAME: Record<ConversationFilter, string> = {
-  all: COPY.filterAll, act: COPY.kpiNeed, ok: COPY.kpiOk, problems: COPY.kpiProblems, slow: COPY.kpiSlow, test: COPY.kpiTest,
-};
-const KIND_CLASS: Record<string, string> = { error: p.kindError, no_reply: p.kindNoReply, slow_reply: p.kindSlow };
-
-type Loaded = { key: string; data?: ManageConversationsResponse; error?: unknown };
-type Open = { problem: CustomerProblem } | { conversation: ConversationRef };
-
-const filterOf = (sp: URLSearchParams): ConversationFilter => {
-  const f = sp.get('filter') as ConversationFilter | null;
-  return f && FILTERS.includes(f) ? f : 'all';
+const TILE_FILTERS: ConversationTileFilter[] = ['act', 'ok', 'problems', 'slow', 'test'];
+/** A tile filter's name = the tile it came from. */
+const FILTER_NAME: Record<ConversationTileFilter, string> = {
+  act: COPY.kpiNeed, ok: COPY.kpiOk, problems: COPY.kpiProblems, slow: COPY.kpiSlow, test: COPY.kpiTest,
 };
 
-/** The rows a filter keeps — the same rule as the tile's number (customerProblems.tally). */
-function keep(f: ConversationFilter, c: ManageConversationRow, probs: CustomerProblem[]): boolean {
-  switch (f) {
-    case 'act': return c.status === 'act';
-    case 'ok': return c.status !== 'act';
-    case 'problems': return c.problemIds.length > 0;
-    case 'slow': return probs.some(x => x.type === 'slow_reply');
-    case 'test': return c.audience === 'test' && c.problemIds.length > 0;
-    default: return true;
-  }
-}
+type Loaded = { key: string; data?: ManageConversationListResponse; error?: unknown };
 
-function Row({ c, lead, more, now, showAgent, onOpen }: {
-  c: ManageConversationRow; lead: CustomerProblem | null; more: number; now: Date; showAgent: boolean; onOpen: () => void;
-}) {
-  const customer = c.customerName || (c.conversationId ? COPY.customerNo(c.conversationId) : null);
-  const state = c.status === 'act'
-    ? { text: COPY.convAct, cls: p.statusAct }
-    : c.status === 'info' ? { text: COPY.convInfo, cls: s.statusInfo } : { text: COPY.convOk, cls: p.statusOk };
-  return (
-    <tr className={c.status === 'act' ? p.rowAct : undefined}>
-      <td className={p.cTime}>{shortWhen(c.at, now)}</td>
-      {showAgent && <td className={p.cAgent}><span className={p.clip} dir="auto" title={c.agentName}>{c.agentName}</span></td>}
-      <td className={p.cWhat}>
-        {lead ? (
-          <span className={p.what} title={lead.title}>
-            {lead.title}
-            {more > 0 && <span className={s.more}>{COPY.moreProblems(more)}</span>}
-          </span>
-        ) : (
-          <span className={`${p.what} ${s.whatOk}`}>{COPY.rowOk}</span>
-        )}
-        {lead?.detail && <span className={p.detail} title={lead.detail}>{lead.detail}</span>}
-        <span className={p.whatSub}>
-          {customer && <span className={p.customer}>{customer}</span>}
-          {c.audience === 'test' && <span className={p.testTag}>{COPY.testTag}</span>}
-          {c.audience === 'real' && <span className={s.realTag}>{COPY.realCustomer}</span>}
-          {c.conversationId && c.customerName && <span className={s.convNo}>{COPY.conversationNo(c.conversationId)}</span>}
-          {c.lastCustomerMessage && <span className={p.said} dir="auto">“{c.lastCustomerMessage}”</span>}
-        </span>
-      </td>
-      <td className={p.cKind}>{lead && <span className={`${p.kind} ${KIND_CLASS[lead.type] || ''}`}>{COPY.kind[lead.type] || lead.type}</span>}</td>
-      <td className={p.cStatus}><span className={`${p.status} ${state.cls}`} title={lead?.action.text}>{state.text}</span></td>
-      <td className={p.cGo}><button type="button" className={p.view} onClick={onOpen}>{COPY.view}</button></td>
-    </tr>
-  );
-}
+const tileOf = (sp: URLSearchParams): ConversationTileFilter | null => {
+  const f = sp.get('filter') as ConversationTileFilter | null;
+  return f && TILE_FILTERS.includes(f) ? f : null;
+};
+const channelOf = (sp: URLSearchParams): ConversationChannel | null => {
+  const c = sp.get('channel') as ConversationChannel | null;
+  return c && CHANNEL_ORDER.includes(c) ? c : null;
+};
 
-export function ConversationsPage({ scope, agentSlug, me }: ManagePageProps) {
+export function ConversationsPage(props: ManagePageProps) {
   const [params, setParams] = useSearchParams();
+  const update = useCallback((patch: Record<string, string | null>) => {
+    setParams(prev => {
+      const next = new URLSearchParams(prev);
+      for (const [k, v] of Object.entries(patch)) {
+        if (v === null || v === '') next.delete(k); else next.set(k, v);
+      }
+      return next;
+    });
+  }, [setParams]);
+
+  const openId = Number(params.get('c'));
+  const openAgent = props.scope === 'all' ? params.get('agent') : props.agentSlug;
+  if (Number.isInteger(openId) && openId > 0 && openAgent) {
+    const turn = params.get('turn');
+    return (
+      <ConversationReader
+        agentSlug={openAgent}
+        conversationId={openId}
+        canInvestigate={props.me.all}
+        turn={turn === null ? null : Number(turn)}
+        onTurn={t => update({ turn: String(t) })}
+        onBack={() => update({ c: null, agent: null, turn: null })}
+      />
+    );
+  }
+  return <ConversationList {...props} params={params} update={update} setParams={setParams} />;
+}
+
+function ConversationList({ scope, agentSlug, me, params, update, setParams }: ManagePageProps & {
+  params: URLSearchParams;
+  update: (patch: Record<string, string | null>) => void;
+  setParams: ReturnType<typeof useSearchParams>[1];
+}) {
   const period = periodFromParams(params);
-  const filter = filterOf(params);
+  const tile = tileOf(params);
+  const channel = channelOf(params);
+  const q = params.get('q') || '';
+  const page = Math.max(Number(params.get('page')) || 1, 1);
+
+  const [typed, setTyped] = useState(q);
   const [tick, setTick] = useState(0);
   const [now, setNow] = useState(() => new Date());
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [open, setOpen] = useState<Open | null>(null);
 
-  const key = `${scope}|${agentSlug}|${periodKey(period)}|${tick}`;
+  // Typing settles for a moment before it becomes the search.
+  useEffect(() => {
+    if (typed === q) return;
+    const t = setTimeout(() => update({ q: typed.trim() || null, page: null }), 350);
+    return () => clearTimeout(t);
+  }, [typed, q, update]);
 
+  const key = [scope, agentSlug, periodKey(period), tile, channel, q, page, tick].join('|');
   useEffect(() => {
     let alive = true;
+    const query = { period, q, channel, filter: tile, page };
     const load = scope === 'all'
-      ? manageService.getAllConversations(period)
-      : manageService.getAgentConversations(agentSlug || '', period);
+      ? manageService.getAllConversationList(query)
+      : manageService.getAgentConversationList(agentSlug || '', query);
     load
       .then(data => { if (alive) { setLoaded({ key, data }); setNow(new Date()); } })
       .catch(error => { if (alive) setLoaded({ key, error }); });
@@ -121,106 +129,161 @@ export function ConversationsPage({ scope, agentSlug, me }: ManagePageProps) {
   }, []);
 
   const current = loaded && loaded.key === key ? loaded : null;
-  // Keep showing the previous rows while a refresh / period switch loads.
+  // Keep showing the previous rows while the next ones load — nothing jumps.
   const data = current?.data || (loaded?.data && loaded.data.scope === scope ? loaded.data : undefined);
   const loading = !current;
   const error = current?.error;
 
-  const byId = useMemo(() => new Map((data?.problems || []).map(x => [x.id, x])), [data]);
-  const probsOf = (c: ManageConversationRow) => c.problemIds.map(id => byId.get(id)).filter((x): x is CustomerProblem => !!x);
-  const rows = (data?.conversations || []).filter(c => keep(filter, c, probsOf(c)));
-  const count = data ? (filter === 'all' ? data.conversationCounts.all : data.conversationCounts[filter]) : 0;
+  const problemOf = new Map((data?.problems || []).map(x => [x.id, x]));
+  const counts = data?.channelCounts;
+  const pages = Math.max(Math.ceil((data?.total ?? 0) / (data?.pageSize || 50)), 1);
+  const showAgent = scope === 'all';
 
-  const setPeriod = (x: ProblemPeriod) => setParams(periodToParams(x, params), { replace: true });
-  const clearFilter = () => { const sp = new URLSearchParams(params); sp.delete('filter'); setParams(sp, { replace: true }); };
-  const openRow = (c: ManageConversationRow) => {
-    const lead = c.problemIds.length ? byId.get(c.problemIds[0]) : undefined;
-    setOpen(lead ? { problem: lead } : {
-      conversation: { agentSlug: c.agentSlug, agentName: c.agentName, conversationId: c.conversationId, customerName: c.customerName, audience: c.audience },
-    });
+  const setPeriod = (x: ProblemPeriod) => {
+    const sp = periodToParams(x, params);
+    sp.delete('page');
+    setParams(sp, { replace: true });
   };
+  const open = (c: ManageConversationListRow) => update({ c: String(c.id), agent: scope === 'all' ? c.agentSlug : null, turn: null });
 
   const scopeName = scope === 'all' ? COPY.allAgents : (me.agents.find(a => a.slug === agentSlug)?.name || agentSlug || '');
-  const showAgent = scope === 'all';
-  const cols = showAgent ? 6 : 5;
+  const emptyText = q ? CONV_COPY.emptySearch : tile ? COPY.emptyFilter : period.range === 'today' ? CONV_COPY.emptyToday : CONV_COPY.empty;
 
   return (
-    <div className={p.page}>
-      <header className={p.head}>
-        <div className={p.titleBlock}>
-          <h1 className={p.title}>{COPY.conversationsTitle}</h1>
-          <span className={p.scopeName} dir="auto">{scopeName}</span>
+    <div className={s.page}>
+      <header className={s.head}>
+        <div className={s.titleBlock}>
+          <h1 className={s.title}>{COPY.conversationsTitle}</h1>
+          <span className={s.scopeName} dir="auto">{scopeName}</span>
         </div>
-        <div className={p.controls}>
+        <div className={s.controls}>
           <PeriodPicker period={period} onChange={setPeriod} now={now} />
-          <span className={p.date}>{dateLine(now)}</span>
-          <button type="button" className={p.refresh} onClick={() => setTick(n => n + 1)} title={COPY.refresh}>
-            <IconRefresh size={14} className={loading ? p.spin : undefined} />
+          <span className={s.date}>{dateLine(now)}</span>
+          <button type="button" className={s.refresh} onClick={() => setTick(n => n + 1)} title={COPY.refresh}>
+            <IconRefresh size={14} className={loading ? s.spin : undefined} />
             <span>{COPY.updated} {data ? agoText(data.checkedAt, now) : '…'}</span>
           </button>
         </div>
       </header>
 
+      <div className={s.filters}>
+        <input className={s.search} value={typed} onChange={e => setTyped(e.target.value)}
+          placeholder={CONV_COPY.searchPlaceholder} aria-label={CONV_COPY.searchLabel} dir="auto" />
+        <div className={s.segments} role="tablist" aria-label={CONV_COPY.channelFilterLabel}>
+          <button type="button" role="tab" aria-selected={!channel} className={`${s.segment} ${!channel ? s.segmentOn : ''}`}
+            onClick={() => update({ channel: null, page: null })}>
+            {CONV_COPY.allChannels} <span className={s.segCount}>{counts ? counts.all.toLocaleString('he-IL') : '·'}</span>
+          </button>
+          {CHANNEL_ORDER.map(k => (
+            <button key={k} type="button" role="tab" aria-selected={channel === k}
+              className={`${s.segment} ${channel === k ? s.segmentOn : ''}`} onClick={() => update({ channel: k, page: null })}>
+              <span className={s[`ch_${k}`]}><ChannelIcon channel={k} size={13} /></span>
+              {CHANNEL_NAME[k]} <span className={s.segCount}>{counts ? counts[k].toLocaleString('he-IL') : '·'}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
       {error && !data ? (
-        <div className={p.message}>
+        <div className={s.message}>
           {error instanceof ManageApiError && error.code === 'no_agent' ? COPY.noAgentAccess : COPY.loadFailed}
         </div>
       ) : !data ? (
-        <div className={p.message}>{COPY.loading}</div>
+        <div className={s.message}>{COPY.loading}</div>
       ) : (
-        <section className={`${p.card} ${s.card} ${loading ? p.stale : ''}`}>
-          <header className={p.cardHead}>
-            <h2 className={p.cardTitle}>{COPY.conversationsTitle} <span className={p.count}>({count.toLocaleString('he-IL')})</span></h2>
-            {filter !== 'all' && (
+        <section className={`${s.card} ${loading ? s.stale : ''}`}>
+          <header className={s.cardHead}>
+            <h2 className={s.cardTitle}>{COPY.conversationsTitle} <span className={s.count}>({data.total.toLocaleString('he-IL')})</span></h2>
+            {tile && (
               <span className={s.filter}>
                 <span className={s.filterLabel}>{COPY.filterLabel}:</span>
-                <span className={s.filterName}>{FILTER_NAME[filter]}</span>
-                <button type="button" className={s.filterClear} onClick={clearFilter} title={COPY.clearFilter} aria-label={COPY.clearFilter}>
+                <span className={s.filterName}>{FILTER_NAME[tile]}</span>
+                <button type="button" className={s.filterClear} onClick={() => update({ filter: null, page: null })}
+                  title={COPY.clearFilter} aria-label={COPY.clearFilter}>
                   <IconClose size={12} />
                 </button>
               </span>
             )}
-            {data.truncated && <span className={p.cardHint}>{COPY.conversationsTruncated(data.conversations.length)}</span>}
           </header>
-          <div className={p.tableWrap}>
-            <table className={`${p.table} ${showAgent ? p.withAgent : ''}`}>
+          <div className={s.tableWrap}>
+            <table className={`${s.table} ${showAgent ? s.withAgent : ''}`}>
               <thead>
                 <tr>
-                  <th className={p.cTime}>{COPY.colTime}</th>
-                  {showAgent && <th className={p.cAgent}>{COPY.colAgent}</th>}
-                  <th className={p.cWhat}>{COPY.colWhat}</th>
-                  <th className={p.cKind}>{COPY.colKind}</th>
-                  <th className={p.cStatus}>{COPY.colConvStatus}</th>
-                  <th className={p.cGo}><span className={p.srOnly}>{COPY.view}</span></th>
+                  <th className={s.cConv}>{CONV_COPY.colConversation}</th>
+                  {showAgent && <th className={s.cAgent}>{COPY.colAgent}</th>}
+                  <th className={s.cChannel}>{CONV_COPY.colChannel}</th>
+                  <th className={s.cTime}>{CONV_COPY.colStarted}</th>
+                  <th className={s.cTime}>{CONV_COPY.colLast}</th>
+                  <th className={s.cNum}>{CONV_COPY.colMessages}</th>
+                  <th className={s.cStatus}>{CONV_COPY.colStatus}</th>
+                  <th className={s.cGo}><span className={s.srOnly}>{CONV_COPY.open}</span></th>
                 </tr>
               </thead>
               <tbody>
-                {rows.length === 0 && (
-                  <tr className={p.emptyRow}>
-                    <td colSpan={cols}>
-                      <span className={p.empty}>
-                        <IconCheckCircle size={16} />
-                        {filter !== 'all' ? COPY.emptyFilter : period.range === 'today' ? COPY.emptyConversationsToday : COPY.emptyConversations}
-                      </span>
+                {data.conversations.length === 0 && (
+                  <tr className={s.emptyRow}>
+                    <td colSpan={showAgent ? 8 : 7}>
+                      <span className={s.empty}><IconCheckCircle size={16} />{emptyText}</span>
                     </td>
                   </tr>
                 )}
-                {rows.map(c => {
-                  const probs = probsOf(c);
-                  return (
-                    <Row key={c.id} c={c} lead={probs[0] || null} more={Math.max(probs.length - 1, 0)}
-                      now={now} showAgent={showAgent} onOpen={() => openRow(c)} />
-                  );
-                })}
+                {data.conversations.map(c => (
+                  <Row key={c.id} c={c} lead={c.problemIds.length ? problemOf.get(c.problemIds[0]) || null : null}
+                    now={now} showAgent={showAgent} onOpen={() => open(c)} />
+                ))}
               </tbody>
             </table>
           </div>
+          <footer className={s.pager}>
+            <span className={s.pagerText}>
+              {data.total > 0 ? CONV_COPY.showing((page - 1) * data.pageSize + 1, Math.min(page * data.pageSize, data.total), data.total) : ''}
+            </span>
+            <button type="button" className={s.pageBtn} disabled={page <= 1}
+              onClick={() => update({ page: page - 1 > 1 ? String(page - 1) : null })}>{CONV_COPY.prevPage}</button>
+            <span className={s.pageNum}>{page} / {pages}</span>
+            <button type="button" className={s.pageBtn} disabled={page >= pages}
+              onClick={() => update({ page: String(page + 1) })}>{CONV_COPY.nextPage}</button>
+          </footer>
         </section>
       )}
-
-      {open && ('problem' in open
-        ? <ConversationModal problem={open.problem} canInvestigate={me.all} now={now} onClose={() => setOpen(null)} />
-        : <ConversationModal conversation={open.conversation} canInvestigate={me.all} now={now} onClose={() => setOpen(null)} />)}
     </div>
+  );
+}
+
+/** Who the conversation was with — the customer, or who tested. */
+function whoOf(c: ManageConversationListRow): string {
+  if (c.channel === 'simulation' && c.simulatedBy) return CONV_COPY.simulatedBy(c.simulatedBy);
+  return c.ownerName || c.ownerPhone || (c.channel === 'builder' ? c.ownerUserId || '' : '') || COPY.customerNo(c.id);
+}
+
+function Row({ c, lead, now, showAgent, onOpen }: {
+  c: ManageConversationListRow; lead: CustomerProblem | null; now: Date; showAgent: boolean; onOpen: () => void;
+}) {
+  const state = c.status === 'act' ? { text: COPY.convAct, cls: s.statusAct }
+    : c.status === 'info' ? { text: COPY.convInfo, cls: s.statusInfo }
+      : c.status === 'ok' ? { text: COPY.convOk, cls: s.statusOk } : null;
+  return (
+    <tr className={`${s.row} ${c.status === 'act' ? s.rowAct : ''}`} onClick={onOpen} tabIndex={0}
+      onKeyDown={e => { if (e.key === 'Enter') onOpen(); }}>
+      <td className={s.cConv}>
+        <span className={s.who} dir="auto" title={whoOf(c)}>{whoOf(c)}</span>
+        <span className={s.sub}>
+          <span className={s.convNo}>{COPY.conversationNo(c.id)}</span>
+          {c.audience === 'real' ? <span className={s.realTag}>{COPY.realCustomer}</span> : <span className={s.testTag}>{COPY.testTag}</span>}
+          {c.name && <span className={s.convName} dir="auto" title={c.name}>{c.name}</span>}
+        </span>
+      </td>
+      {showAgent && <td className={s.cAgent}><span className={s.clip} dir="auto" title={c.agentName}>{c.agentName}</span></td>}
+      <td className={s.cChannel}><ChannelMark channel={c.channel} /></td>
+      <td className={s.cTime}>{shortWhen(c.createdAt, now)}</td>
+      <td className={s.cTime}>{shortWhen(c.lastActivityAt, now)}</td>
+      <td className={s.cNum}>{c.messageCount.toLocaleString('he-IL')}</td>
+      <td className={s.cStatus}>
+        {state
+          ? <span className={`${s.status} ${state.cls}`} title={lead ? `${lead.title} · ${lead.action.text}` : undefined}>{state.text}</span>
+          : <span className={s.muted} title={CONV_COPY.statusNoneTitle}>{CONV_COPY.statusNone}</span>}
+      </td>
+      <td className={s.cGo}><button type="button" className={s.view} onClick={e => { e.stopPropagation(); onOpen(); }}>{CONV_COPY.open}</button></td>
+    </tr>
   );
 }

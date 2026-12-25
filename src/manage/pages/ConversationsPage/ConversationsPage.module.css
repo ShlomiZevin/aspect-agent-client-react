@@ -1,52 +1,208 @@
-/* The conversations page (#1001) — the problems page's look
-   (CustomerProblemsPage.module.css) plus these few. Tokens: src/manage/tokens.css. */
+/* "שיחות" (task #1066) — the list. The management center's look (the
+   problems page's header, card and table), tokens: src/manage/tokens.css.
+   Design: art-source/ui/manage-conversations-1066/c-list. The page fills
+   the main area; the table scrolls inside its card. */
 
-/* As tall as its rows, then it scrolls inside (like the problems card). */
-.card {
-  flex: 0 1 auto;
+.page {
+  height: 100%;
   min-height: 0;
-  transition: opacity 0.15s;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px 18px;
+  box-sizing: border-box;
 }
 
-/* A clean conversation: the line is quiet. */
-.whatOk {
-  font-weight: 500;
-  color: var(--m-muted);
+/* ── Header ────────────────────────────────────────────────── */
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  flex-wrap: wrap;
 }
 
-/* "ועוד 2 תקלות" after the sentence. */
-.more {
-  margin-inline-start: 6px;
-  font-size: var(--m-fs-xs);
-  font-weight: 600;
-  color: var(--m-muted);
+.titleBlock {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
 }
 
-/* Real customer (test conversations use the problems page's dashed tag). */
-.realTag {
-  flex: 0 0 auto;
-  padding: 0 6px;
-  border-radius: 4px;
-  background: var(--m-lav-100);
-  font-size: var(--m-fs-xs);
+.title {
+  margin: 0;
+  font-size: var(--m-fs-title);
   font-weight: 700;
-  color: var(--m-lav-ink);
+  color: var(--m-text);
+  white-space: nowrap;
 }
 
-.convNo {
-  flex: 0 0 auto;
-  font-size: var(--m-fs-xs);
+.scopeName {
+  font-size: var(--m-fs);
+  color: var(--m-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scopeName::before {
+  content: '·';
+  margin-inline-end: 10px;
   color: var(--m-faint);
 }
 
-/* A problem, nothing to do. */
-.statusInfo {
-  background: var(--m-lav-100);
-  color: var(--m-lav-ink);
-  border: 1px solid var(--m-lav-200);
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
 }
 
-/* The active filter, in the card's header — clears in one click. */
+.date {
+  font-size: var(--m-fs-sm);
+  color: var(--m-muted);
+}
+
+.refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--m-muted);
+  font: inherit;
+  font-size: var(--m-fs-sm);
+  cursor: pointer;
+}
+
+.refresh:hover { color: var(--m-text); }
+
+.spin { animation: spin 0.9s linear infinite; }
+
+@keyframes spin { to { transform: rotate(-360deg); } }
+
+.message {
+  padding: 16px 18px;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius);
+  background: var(--m-card);
+  color: var(--m-muted);
+}
+
+/* ── Filters: search + channel ─────────────────────────────── */
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.search {
+  width: 260px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-card);
+  color: var(--m-text);
+  font: inherit;
+  box-sizing: border-box;
+}
+
+.search:focus {
+  outline: 2px solid var(--m-scope-ring);
+  outline-offset: 0;
+  border-color: var(--m-lav-ink);
+}
+
+.segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: 8px;
+  background: var(--m-card);
+}
+
+.segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--m-muted);
+  font: inherit;
+  font-size: var(--m-fs-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.segment:hover { background: var(--m-row-hover); color: var(--m-text); }
+
+.segmentOn,
+.segmentOn:hover {
+  background: var(--m-lav-100);
+  color: var(--m-lav-ink);
+}
+
+/* Fixed width, so a count changing never moves the next segment. */
+.segCount {
+  display: inline-block;
+  min-width: 2.2em;
+  font-weight: 400;
+  color: var(--m-faint);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+
+/* ── The card + table ──────────────────────────────────────── */
+
+.card {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--m-line);
+  border-radius: var(--m-radius);
+  background: var(--m-card);
+  box-shadow: var(--m-shadow);
+  overflow: hidden;
+  transition: opacity 0.15s;
+}
+
+.stale { opacity: 0.6; }
+
+.cardHead {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--m-line);
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--m-text);
+}
+
+.count {
+  font-weight: 400;
+  color: var(--m-faint);
+}
+
+/* The problems-page tile that opened the list — clears in one click. */
 .filter {
   display: inline-flex;
   align-items: center;
@@ -60,13 +216,8 @@
   color: var(--m-lav-ink);
 }
 
-.filterLabel {
-  color: var(--m-muted);
-}
-
-.filterName {
-  font-weight: 700;
-}
+.filterLabel { color: var(--m-muted); }
+.filterName { font-weight: 700; }
 
 .filterClear {
   display: inline-grid;
@@ -81,6 +232,230 @@
   cursor: pointer;
 }
 
-.filterClear:hover {
-  background: var(--m-lav-200);
+.filterClear:hover { background: var(--m-lav-200); }
+
+.tableWrap {
+  min-height: 0;
+  overflow: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 7px 10px;
+  background: #faf8fc;
+  border-bottom: 1px solid var(--m-line);
+  color: var(--m-muted);
+  font-size: var(--m-fs-xs);
+  font-weight: 700;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--m-line);
+  vertical-align: middle;
+}
+
+.table tbody tr:last-child td { border-bottom: 0; }
+
+.row { cursor: pointer; }
+.row:hover td { background: var(--m-row-hover); }
+.row:focus-visible { outline: 2px solid var(--m-lav-ink); outline-offset: -2px; }
+
+.rowAct td { background: var(--m-pink-row); }
+.rowAct td:first-child { box-shadow: inset -3px 0 0 var(--m-pink); }
+
+.cConv { width: auto; }
+.cAgent { width: 130px; }
+.cChannel { width: 118px; }
+.cTime { width: 104px; white-space: nowrap; color: var(--m-muted); font-size: var(--m-fs-sm); font-variant-numeric: tabular-nums; }
+.cNum { width: 64px; text-align: center !important; font-variant-numeric: tabular-nums; }
+.cStatus { width: 104px; }
+.cGo { width: 70px; text-align: end; }
+
+.who {
+  display: block;
+  font-weight: 600;
+  color: var(--m-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 1px;
+  font-size: var(--m-fs-xs);
+  color: var(--m-faint);
+}
+
+.convNo { flex: 0 0 auto; }
+
+.convName {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.realTag {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--m-lav-100);
+  font-weight: 700;
+  color: var(--m-lav-ink);
+}
+
+.testTag {
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border: 1px dashed var(--m-line-strong);
+  border-radius: 4px;
+  color: var(--m-muted);
+}
+
+.clip {
+  display: block;
+  font-size: var(--m-fs-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.muted { color: var(--m-faint); }
+
+/* The channel mark */
+.channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--m-fs-sm);
+  font-weight: 600;
+  color: var(--m-text);
+  white-space: nowrap;
+}
+
+.ch_whatsapp { color: #1a8f4c; }
+.ch_web { color: #2f6db5; }
+.ch_voice { color: #a05a12; }
+.ch_builder { color: var(--m-lav-ink); }
+.ch_simulation { color: var(--m-grey-ink); }
+
+.channel > span { color: var(--m-text); }
+
+.status {
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: var(--m-fs-xs);
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
+}
+
+.statusAct { background: var(--m-pink-bg); color: var(--m-pink-ink); border: 1px solid var(--m-pink-line); }
+.statusOk { background: var(--m-green-bg); color: var(--m-green-ink); border: 1px solid var(--m-green-line); }
+.statusInfo { background: var(--m-lav-100); color: var(--m-lav-ink); border: 1px solid var(--m-lav-200); }
+
+.view {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-card);
+  color: var(--m-plum);
+  font: inherit;
+  font-size: var(--m-fs-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.view:hover { background: var(--m-lav-100); border-color: var(--m-lav-200); }
+
+.emptyRow td { padding: 18px 14px; }
+.emptyRow:hover td { background: none; }
+
+.empty {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--m-muted);
+  font-weight: 600;
+}
+
+/* ── Pager ─────────────────────────────────────────────────── */
+
+.pager {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--m-line);
+  font-size: var(--m-fs-sm);
+}
+
+.pagerText {
+  flex: 1;
+  color: var(--m-muted);
+}
+
+.pageBtn {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-card);
+  color: var(--m-plum);
+  font: inherit;
+  font-size: var(--m-fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pageBtn:disabled { color: var(--m-faint); cursor: default; }
+.pageBtn:not(:disabled):hover { background: var(--m-lav-100); }
+
+.pageNum {
+  min-width: 52px;
+  text-align: center;
+  color: var(--m-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ── Phone: the page flows ─────────────────────────────────── */
+
+@media (max-width: 860px) {
+  .page { height: auto; padding: 12px 12px 20px; }
+  .date { display: none; }
+  .search { width: 100%; }
+  .card { flex: none; }
+  .tableWrap { overflow-x: auto; }
+  .table { min-width: 720px; }
 }
