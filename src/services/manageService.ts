@@ -19,6 +19,27 @@ import type {
 } from '../types/manage';
 import type { UsageInteraction } from '../builder/state/builderApi';
 import type { LiveRun } from '../builder/types';
+import type {
+  ConversationChannel, ConversationTileFilter, ManageConversationListResponse, ManageConversationReader, ManageRun,
+} from '../types/manageConversations';
+
+/** The conversations page's list query (#1066). */
+export interface ConversationListQuery {
+  period: ProblemPeriod;
+  q?: string;
+  channel?: ConversationChannel | null;
+  filter?: ConversationTileFilter | null;
+  page?: number;
+}
+
+const listQuery = (a: ConversationListQuery) => {
+  const p = new URLSearchParams(periodQuery(a.period));
+  if (a.q) p.set('q', a.q);
+  if (a.channel) p.set('channel', a.channel);
+  if (a.filter) p.set('filter', a.filter);
+  if (a.page && a.page > 1) p.set('page', String(a.page));
+  return p.toString();
+};
 
 /** ?range=today|week, or ?from=&to= (#1001). */
 const periodQuery = (p: ProblemPeriod) => (p.range === 'custom'
@@ -123,6 +144,22 @@ export const manageService = {
   /** One customer conversation's basic facts — the "צפייה" window. */
   getConversation: (agentSlug: string, conversationId: number) =>
     request<ManageConversation>(`/agents/${encodeURIComponent(agentSlug)}/conversations/${conversationId}`),
+
+  /** The conversations page (#1066): one agent's conversations — Admin's list, with each customer conversation's status. */
+  getAgentConversationList: (agentSlug: string, q: ConversationListQuery) =>
+    request<ManageConversationListResponse>(`/agents/${encodeURIComponent(agentSlug)}/conversation-list?${listQuery(q)}`),
+
+  /** Every agent's (every-agent grant only). */
+  getAllConversationList: (q: ConversationListQuery) =>
+    request<ManageConversationListResponse>(`/conversation-list?${listQuery(q)}`),
+
+  /** One conversation turn by turn — messages, steps, profile, problems. */
+  getConversationReader: (agentSlug: string, conversationId: number) =>
+    request<ManageConversationReader>(`/agents/${encodeURIComponent(agentSlug)}/conversations/${conversationId}/reader`),
+
+  /** One step (add-on run) in full. */
+  getConversationRun: (agentSlug: string, runId: string) =>
+    request<{ run: ManageRun }>(`/agents/${encodeURIComponent(agentSlug)}/runs/${encodeURIComponent(runId)}`).then(r => r.run),
 
   /** One agent's customer-chat users (real + test). */
   getAgentUsers: (agentSlug: string) =>
