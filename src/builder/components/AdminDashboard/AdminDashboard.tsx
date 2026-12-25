@@ -23,7 +23,7 @@
  *     /<agent>/builder/admin/load-tests      (task #902)
  *     /<agent>/builder/admin/errors          (task #903)
  *     /<agent>/builder/admin/usage          (task #953, UsageTab)
- *     /<agent>/builder/admin/billing
+ *     /<agent>/builder/admin/billing        → the management center's "חיוב בפועל" (#1068)
  *     /<agent>/builder/admin/settings
  */
 
@@ -32,9 +32,9 @@ import { NavLink, Navigate, Route, Routes, useLocation, useParams } from 'react-
 import { useBuilder } from '../../state/BuilderContext';
 import { countNewErrors, deleteAgentUser, ERRORS_CHANGED_EVENT } from '../../state/builderApi';
 import { getBaseURL } from '../../../services/api';
+import { scopePath } from '../../../manage/links';
 import { FeedbackPage } from '../../../components/dashboard/FeedbackPage';
 import { UsersPage } from '../../../components/dashboard/UsersPage';
-import { BillingPage } from '../../../components/dashboard/BillingPage';
 import { SettingsPage } from '../../../components/dashboard/SettingsPage';
 import { TestRunnerPage } from '../../../components/dashboard/TestRunnerPage';
 import { ConversationsTab } from './ConversationsTab';
@@ -242,7 +242,11 @@ export function AdminDashboard() {
           />
           <Route
             path="billing"
-            element={<BillingPage baseURL={baseURL} />}
+            /* Real spend moved to the management center (#1068): the
+               providers' own bills next to our estimate, for all of Lybi.
+               The old screen read the organization with the model key
+               and never worked; the Aspect dashboard keeps its own. */
+            element={<Navigate to={scopePath('all', 'billing')} replace />}
           />
           <Route
             path="test-runner"

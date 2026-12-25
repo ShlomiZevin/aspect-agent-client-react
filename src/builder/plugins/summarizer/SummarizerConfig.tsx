@@ -1,10 +1,17 @@
 /**
  * Summarizer — config screen.
  *
- *   1. Name — token name used in `{{summary:NAME}}` AND in
- *      `since_summarizer: NAME` history references. Free-form.
- *   2. Model — the LLM that produces the synthesis.
- *   3. Prompt — the synthesis instructions. Mention-aware.
+ *   1. Name — the card label (empty → the plugin name).
+ *   2. Domain — the slot it writes: `{{summary:DOMAIN}}` and the
+ *      `since_summarizer` history pointer. Same Name / Domain split as
+ *      the Thinker and the KB Retriever (task #1080); renaming it
+ *      cascades through `useSlotRenameCascade(agentId, 'summarizer')`.
+ *   3. Model — the LLM that produces the synthesis.
+ *   4. Prompt — the synthesis instructions. Mention-aware.
+ *
+ * A summarizer made before #1080 has no `domain`: its name is its slot
+ * (`summarySlot`). The Domain line shows that slot, and the first Name
+ * edit pins `domain` to it, so changing the label never moves the slot.
  *
  * The trigger (every_n_messages / on_transition) is configured in the
  * standard AddonContextSection — same place every other offline addon
@@ -15,7 +22,7 @@
  * sections.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { ModelPicker } from '../../components/ModelPicker/ModelPicker';
 import { MentionTextarea } from '../../components/MentionTextarea/MentionTextarea';
 import { useMentionOptions } from '../../components/MentionTextarea/useMentionOptions';
@@ -24,9 +31,10 @@ import { SnippetsUsedFooter } from '../../components/Snippets/SnippetsUsedFooter
 import { useSnippetCreator } from '../../components/Snippets/SnippetCreator';
 import { PromptPreviewToggle } from '../../components/PromptPreview/PromptPreviewToggle';
 import { PromptPreviewView } from '../../components/PromptPreview/PromptPreviewView';
-import { useBuilder } from '../../state/BuilderContext';
+import { useSlotRenameCascade } from '../../state/useSlotRenameCascade';
 import type { PluginConfigProps } from '../../registry/plugins';
 import type { SummarizerConfig } from '../../types';
+import { summarySlot } from './summarySlot';
 import styles from './SummarizerConfig.module.css';
 
 export function SummarizerConfigComponent({
@@ -42,50 +50,41 @@ export function SummarizerConfigComponent({
     onCreateSnippet: () => openCreateSnippet(agentId),
   });
   const [expanded, setExpanded] = useState(false);
+  // Renaming the Domain rewrites {{summary:OLD}} and every
+  // since_summarizer pointer once, on blur.
+  const domainRename = useSlotRenameCascade(agentId, 'summarizer');
+  const slot = summarySlot(config);
+  const hasDomain = !!(config.domain ?? '').trim();
 
-  // Token-rename cascade for the summarizer's name. The input fires
-  // `patch({ name })` on every keystroke (so intermediate state can
-  // be inspected by the rest of the UI), but we only cascade
-  // `{{summary:OLD}}` → `{{summary:NEW}}` once the user commits a
-  // stable name — on blur OR when the component unmounts. Cascading
-  // per-keystroke would either rewrite tokens through every
-  // intermediate value (correct but noisy) or be skipped during
-  // empty-intermediate windows (broken). Blur-commit avoids both.
-  const { applyTokenRenameCascade } = useBuilder();
-  const lastCommittedNameRef = useRef<string>(config.name ?? '');
-
-  const commitNameRename = () => {
-    const prev = lastCommittedNameRef.current;
-    const curr = (config.name ?? '').trim();
-    if (!prev || !curr || prev === curr) {
-      lastCommittedNameRef.current = curr;
-      return;
-    }
-    applyTokenRenameCascade(agentId, 'summarizer', prev, curr);
-    lastCommittedNameRef.current = curr;
-  };
-
-  // Catch the case where the user closes the addon modal without
-  // blurring (escape, click-outside) — cascade on unmount so the
-  // last committed name still gets its tokens rewritten.
-  useEffect(() => {
-    return () => { commitNameRename(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // The label is free. On a summarizer without a domain (made before
+  // #1080) the name is still the slot, so the first label edit pins the
+  // domain to the current slot — tokens keep pointing at the same place.
+  const setName = (name: string) =>
+    patch(hasDomain ? { name } : { name, domain: slot });
 
   return (
     <div className={styles.wrap}>
-      <InlineField
-        label="Name"
-        hint='The token name used in {{summary:NAME}} and in the "since this summarizer" history mode. Unique per agent.'
-      >
+      <InlineField label="Name" hint="Shown on the chain card. Leave empty to use the plugin name.">
         <input
           className={styles.input}
           type="text"
           value={config.name ?? ''}
-          onChange={e => patch({ name: e.target.value })}
-          onBlur={commitNameRename}
-          placeholder="main"
+          onChange={e => setName(e.target.value)}
+          placeholder="e.g. Conversation recap (optional)"
+        />
+      </InlineField>
+
+      <InlineField
+        label="Domain"
+        hint={`The brain slot this summarizer writes. Read it downstream with {{summary:${slot}}}, or as the "since this summarizer" history mode.`}
+      >
+        <input
+          className={styles.input}
+          type="text"
+          value={config.domain ?? slot}
+          onChange={e => patch({ domain: e.target.value })}
+          {...domainRename}
+          placeholder={summarySlot({ name: config.name })}
           spellCheck={false}
         />
       </InlineField>
@@ -109,7 +108,7 @@ export function SummarizerConfigComponent({
           memory with <code>@</code>, parameters with <code>#</code>,
           persona with <code>^</code>. The LLM should return
           <code>{' { "text": "<synthesis>" } '}</code> — the engine
-          writes <code>text</code> to <code>brain.summary[{config.name || 'main'}]</code>
+          writes <code>text</code> to <code>brain.summary[{slot}]</code>
           and records the message-id watermark for the
           <code>{' since_summarizer '}</code> mode.
         </p>

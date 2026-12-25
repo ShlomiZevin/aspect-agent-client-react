@@ -5,6 +5,7 @@
  */
 
 import type { LiveRun, LiveSource } from '../builder/types';
+import type { UsageReport } from '../builder/state/builderApi';
 
 /** 'custom' = a from–to period of Israel days (#1001). */
 export type ProblemRange = 'today' | 'week' | 'custom';
@@ -337,7 +338,14 @@ export interface TeamResponse {
 }
 
 /**
- * One person of an agent's customer chat (tasks #999, #982) — mirrors
+ * Which people a user is (#1067) — read from what is known, never marked:
+ * real = came to the agent by themselves · demo = added by us (Admin / Add
+ * user), e.g. for a bank · internal = us and simulations.
+ */
+export type ManageUserKind = 'real' | 'demo' | 'internal';
+
+/**
+ * One person of an agent (tasks #999, #982, #1067) — mirrors
  * builder/services/manageUsers.js. On "all" a person on two agents is two rows.
  */
 export interface ManageUser {
@@ -346,8 +354,9 @@ export interface ManageUser {
   phone: string | null;
   email: string | null;
   externalId: string | null;
-  /** 'real' = marked "Real customer" (#968); everyone else is a test user. */
-  audience: 'real' | 'test';
+  kind: ManageUserKind;
+  /** Added by Add user: signs in at the agent's /<slug>/go with this name and phone — their personal link. */
+  signsInAtGo: boolean;
   /** Suspended right now — by hand, or by the auto-suspend time passing (#1002). */
   suspended: boolean;
   suspendedAt: string | null;
@@ -357,7 +366,7 @@ export interface ManageUser {
   autoSuspended: boolean;
   agentSlug: string;
   agentName: string;
-  /** Customer-chat conversations on this agent. */
+  /** Customer-chat (and simulated) conversations on this agent. */
   conversations: number;
   createdAt: string | null;
   lastActiveAt: string | null;
@@ -371,8 +380,8 @@ export interface ManageUsersResponse {
   agentSlug: string | null;
   filter?: string | null;
   users: ManageUser[];
-  real: number;
-  test: number;
+  /** Each kind's full number (a kind lists its `limit` most recently active). */
+  counts: Record<ManageUserKind, number>;
   truncated: boolean;
   limit: number;
   checkedAt: string;
@@ -384,6 +393,8 @@ export interface ManageUserConversation {
   startedAt: string | null;
   lastActivityAt: string | null;
   audience: 'real' | 'test';
+  /** A simulation (a simulated person's conversation), not the customer chat. */
+  simulation: boolean;
   phase: string | null;
   messageCount: number;
 }
@@ -599,4 +610,104 @@ export interface WhatsAppConfirmNeeded {
   warning: { he: string; en: string };
   current: WhatsAppAgentRef | null;
   next: WhatsAppAgentRef | null;
+}
+
+// ─── Model usage + billing (#1068 / #964) ───────────────────────────
+
+/** GET /api/manage/agents/:slug/model-usage — Admin's LLM Usage report (#953) on the page's period. */
+export type ManageModelUsageResponse = UsageReport & { scope: 'agent'; checkedAt: string };
+
+export interface ModelUsageTotals {
+  calls: number;
+  input: number;
+  output: number;
+  cost: number;
+  unpriced: number;
+  searches: number;
+  conversations: number;
+}
+
+/** GET /api/manage/model-usage — every agent (every-agent grant only). */
+export interface ManageModelUsageOverview {
+  scope: 'all';
+  checkedAt: string;
+  period: string;
+  timezone: string;
+  summary: ModelUsageTotals;
+  agents: (ModelUsageTotals & { slug: string; name: string })[];
+  /** Calls under any other name (Alfred, scripts, removed agents). */
+  other: (ModelUsageTotals & { names: string[] }) | null;
+}
+
+export type SpendStatus = 'ok' | 'not_configured' | 'refused' | 'error';
+
+export interface SpendModelRow {
+  model: string;
+  label: string;
+  /** null = the provider's bill did not come back. */
+  actual: number | null;
+  estimate: number;
+  gap: number | null;
+  gapPct: number | null;
+  providerInput: number;
+  providerOutput: number;
+  ourInput: number;
+  ourOutput: number;
+  calls: number;
+}
+
+export interface SpendKeyRow {
+  id: string | null;
+  name: string | null;
+  /** The key this environment's calls go out with. */
+  thisEnvironment: boolean;
+  /** null = the provider does not split cost by key (Anthropic). */
+  usd: number | null;
+  input: number;
+  output: number;
+  cachedInput: number;
+  requests: number | null;
+  /** This environment's key only: our side. */
+  ourInput?: number;
+  ourOutput?: number;
+  estimate?: number;
+  gap?: number | null;
+  gapPct?: number | null;
+}
+
+export interface SpendProvider {
+  provider: 'openai' | 'anthropic';
+  name: string;
+  status: SpendStatus;
+  error?: string;
+  /** The env variable of the Admin key. */
+  envName: string;
+  keySource: 'db' | 'env' | null;
+  actual: number | null;
+  estimate: number;
+  gap: number | null;
+  gapPct: number | null;
+  unpriced: number;
+  calls: number;
+  input: number;
+  output: number;
+  /** Calls through Google Vertex — billed by Google, not in the comparison. */
+  vertexEstimate: number;
+  vertexCalls: number;
+  byDay: { day: string; actual: number | null; estimate: number }[];
+  byModel: SpendModelRow[];
+  byKey: SpendKeyRow[];
+  projects: { id: string | null; name: string | null; usd: number }[];
+  keyCostKnown: boolean;
+}
+
+/** GET /api/manage/billing — UTC days, inclusive. */
+export interface ManageBillingResponse {
+  fromDay: string;
+  toDay: string;
+  timezone: 'UTC';
+  maxDays: number;
+  checkedAt: string;
+  totals: { actual: number | null; estimate: number; gap: number | null; gapPct: number | null; providersWithActual: number };
+  providers: SpendProvider[];
 }

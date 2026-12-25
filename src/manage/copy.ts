@@ -141,13 +141,18 @@ export const COPY = {
   noConversation: 'לתקלה הזו אין שיחה.',
   noMessages: 'אין הודעות להצגה.',
 
-  // The users page (#999, #982, #991)
+  // The users page (#999, #982, #991) — three kinds, never marked by hand (#1067)
   usersMenu: 'משתמשי קצה',
-  realTitle: 'לקוחות אמיתיים',
-  testTitle: 'משתמשי בדיקה',
-  testHint: 'צוות, בדיקות וסקריפטים',
-  showTest: 'הצגה',
-  hideTest: 'הסתרה',
+  kindTitle: { real: 'משתמשים אמיתיים', demo: 'משתמשי דמו', internal: 'אנחנו וסימולציות' },
+  kindHint: { real: 'הגיעו לסוכן בעצמם', demo: 'פתחנו עבור לקוחות פוטנציאליים, למשל בנקים', internal: 'הצוות שלנו וסימולציות' },
+  kindTip: {
+    real: 'מי שהתחיל שיחה עם הסוכן בעצמו: בצ׳אט הפתוח, בוואטסאפ או בדף קולי. מזוהה לבד, בלי סימון.',
+    demo: 'מי שנפתח דרך ״הוספת משתמש״ כאן או ב־Admin.',
+    internal: 'סימולציות, הדפדפנים שלנו (כולל מי שבדק גם ב־Builder), והטלפונים והמיילים של הצוות.',
+  },
+  kindOne: { real: 'משתמש אמיתי', demo: 'משתמש דמו', internal: 'אנחנו או סימולציה' },
+  kindEmpty: { real: 'אין עדיין משתמשים אמיתיים.', demo: 'אין משתמשי דמו.', internal: 'אין כאן משתמשים.' },
+  fUserKind: 'סוג משתמש',
   colUser: 'משתמש',
   colPhone: 'טלפון',
   colCreated: 'נוצר',
@@ -159,23 +164,14 @@ export const COPY = {
   sharedTitle: 'המשתמש משויך גם לסוכנים אחרים, ולכן אפשר לשנות אותו רק ב־Admin',
   actSuspend: 'השעיה',
   actReactivate: 'החזרה',
-  actMakeReal: 'לקוח אמיתי',
-  actMakeTest: 'לבדיקות',
   actDelete: 'מחיקה',
-  emptyReal: 'אין עדיין לקוחות אמיתיים.',
-  emptyTest: 'אין משתמשי בדיקה.',
   usersTruncated: (n: number) => `מוצגים ${n} המשתמשים שהיו פעילים לאחרונה`,
-  testUser: 'משתמש בדיקה',
 
   // Confirming an action
   confirmSuspendTitle: (name: string) => `להשעות את ${name}?`,
   confirmSuspendBody: 'לא יהיה אפשר לשוחח עם הסוכן עד שיחזירו את המשתמש. שום דבר לא נמחק.',
   confirmReactivateTitle: (name: string) => `להחזיר את ${name}?`,
   confirmReactivateBody: 'אפשר יהיה לשוחח עם הסוכן שוב.',
-  confirmRealTitle: (name: string) => `לסמן את ${name} כלקוח אמיתי?`,
-  confirmRealBody: 'מעכשיו השיחות החדשות ייחשבו שיחות של לקוח אמיתי, והודעות אוטומטיות יוכלו להגיע אליהן. שיחות קיימות נשארות כמו שהן.',
-  confirmTestTitle: (name: string) => `להעביר את ${name} למשתמשי בדיקה?`,
-  confirmTestBody: 'מעכשיו השיחות החדשות ייחשבו שיחות בדיקה, והודעות אוטומטיות לא יגיעו אליהן. שיחות קיימות נשארות כמו שהן.',
   confirmDeleteTitle: (name: string) => `למחוק את ${name}?`,
   confirmDeleteBody: (n: number) => (n > 1
     ? `המשתמש ו־${n} השיחות יימחקו לצמיתות. אי אפשר לבטל את זה.`
@@ -208,6 +204,14 @@ export const COPY = {
   confirmAutoOffTitle: (name: string) => `לכבות את ההשעיה האוטומטית של ${name}?`,
   confirmAutoOffBody: (when: string) => `ההשעיה מתוכננת ל־${when}. אחרי הכיבוי אפשר יהיה להמשיך לשוחח עם הסוכן.`,
   autoOffTooLate: 'ההשעיה האוטומטית כבר נכנסה לתוקף. אפשר להחזיר את המשתמש בכפתור ״החזרה״.',
+  // The personal link (#1067): the agent's /go page + the name and phone the user was added with
+  addedTitle: 'המשתמש נוסף',
+  fLink: 'קישור אישי',
+  linkTitle: 'הקישור לצ׳אט עם הסוכן. נכנסים בו עם השם והטלפון של המשתמש',
+  signInWith: 'כניסה עם',
+  copyLink: 'העתקת הקישור',
+  linkCopied: 'הועתק',
+  done: 'סיום',
 
   // The user window
   userNo: (id: number) => `משתמש ⁨#${id}⁩`,

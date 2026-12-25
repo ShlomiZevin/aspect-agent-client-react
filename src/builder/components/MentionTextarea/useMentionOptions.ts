@@ -21,6 +21,7 @@ import { useBuilder } from '../../state/BuilderContext';
 import { getPlugin } from '../../registry/plugins';
 import { SYSTEM_FIELDS } from '../../registry/systemFields';
 import { useLiveSources } from '../../state/useLiveSources';
+import { summarySlot } from '../../plugins/summarizer/summarySlot';
 import type { AgentDoc, FieldDef, ID } from '../../types';
 import type { MentionOption, MentionOptions } from './MentionTextarea';
 
@@ -37,7 +38,7 @@ const THINKING_WRITER_PLUGIN_IDS = new Set<string>([
 ]);
 
 /** Plugin id of the Summarizer addon. Used to harvest declared
- *  `{{summary:NAME}}` tokens from the agent's addons. Centralised so
+ *  `{{summary:DOMAIN}}` tokens from the agent's addons. Centralised so
  *  the rename — should it ever happen — is a one-line edit. */
 const SUMMARIZER_PLUGIN_ID = 'summarizer';
 
@@ -91,10 +92,10 @@ function findFieldDefById(agent: AgentDoc, fieldId: ID | undefined): FieldDef | 
 }
 
 /**
- * Collect declared summarizer names across the agent — cortex first,
- * then every crew. Free-form names are unique per agent (validator
- * concern); we dedupe here so a hand-edit can't surface duplicates in
- * the picker.
+ * Collect the summarizer slots across the agent — cortex first, then
+ * every crew. A slot is the summarizer's Domain (its name on one made
+ * before #1080 — `summarySlot`); deduped so two summarizers on one
+ * slot show once.
  *
  * The crewName is the crew the summarizer lives in (or `null` for
  * agent cortex), surfaced so the picker can show "main (Agent)" vs.
@@ -113,9 +114,9 @@ function collectSummarizers(
   const harvest = (addons: AgentDoc['cortex'], scopeLabel: string) => {
     for (const a of addons ?? []) {
       if (a?.pluginId !== SUMMARIZER_PLUGIN_ID) continue;
-      const cfg = a.config as { name?: string } | undefined;
-      const n = (cfg?.name || '').trim();
-      if (!n || seen.has(n)) continue;
+      // The slot — its Domain (its name on a summarizer made before #1080).
+      const n = summarySlot(a.config as Parameters<typeof summarySlot>[0]);
+      if (seen.has(n)) continue;
       seen.add(n);
       out.push({ name: n, scope: scopeLabel });
     }
@@ -580,7 +581,7 @@ export function useMentionOptions(
         label:     s.name,
         insertion: `{{summary:${s.name}}}`,
         group:     'Summarizers',
-        description: `Current text of the "${s.name}" summarizer (written by an offline-lane Summarizer in ${s.scope}).`,
+        description: `Current text of the "${s.name}" summary domain (written by an offline-lane Summarizer in ${s.scope}).`,
       });
     }
 

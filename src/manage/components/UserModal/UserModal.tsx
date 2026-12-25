@@ -1,7 +1,8 @@
 /**
- * The user window (Users page, #999): one person of the customer chat —
- * phone, email, created, last active, real or test, suspended — and their
- * conversations with this agent. "צפייה" on a conversation opens the
+ * The user window (Users page, #999, #1067): one person of the agent —
+ * phone, email, created, last active, which kind (real / demo / us and
+ * simulations), suspended, the personal link of someone added by Add user —
+ * and their conversations with this agent. "צפייה" on a conversation opens the
  * conversation window (ConversationModal); closing it comes back here.
  * GET /api/manage/agents/:slug/users/:id. Same frame as the conversation window.
  */
@@ -12,6 +13,7 @@ import { manageService } from '../../../services/manageService';
 import { IconClose } from '../../icons';
 import { COPY } from '../../copy';
 import { shortWhen } from '../../when';
+import { PersonalLink } from '../PersonalLink/PersonalLink';
 import s from '../ConversationModal/ConversationModal.module.css';
 import u from './UserModal.module.css';
 
@@ -56,8 +58,8 @@ export function UserModal({ user, now, onOpenConversation, onClose }: Props) {
             <div className={s.headMeta}>
               <span>{COPY.userNo(p.id)}</span>
               <span dir="auto">{p.agentName}</span>
-              <span className={p.audience === 'real' ? s.tagReal : s.tagTest}>
-                {p.audience === 'real' ? COPY.realCustomer : COPY.testUser}
+              <span className={p.kind === 'internal' ? s.tagTest : s.tagReal} title={COPY.kindTip[p.kind]}>
+                {COPY.kindOne[p.kind]}
               </span>
               {p.suspended && <span className={u.tagSuspended}>{COPY.suspendedTag}</span>}
             </div>
@@ -74,8 +76,15 @@ export function UserModal({ user, now, onOpenConversation, onClose }: Props) {
             <div><dt>{COPY.fConversations}</dt><dd>{p.conversations.toLocaleString('he-IL')}</dd></div>
             <div><dt>{COPY.fCreated}</dt><dd>{shortWhen(p.createdAt, now)}</dd></div>
             <div><dt>{COPY.fLast}</dt><dd>{shortWhen(p.lastActiveAt, now)}</dd></div>
-            <div><dt>{COPY.fKind}</dt><dd>{p.audience === 'real' ? COPY.realCustomer : COPY.testUser}</dd></div>
+            <div><dt>{COPY.fUserKind}</dt><dd title={COPY.kindTip[p.kind]}>{COPY.kindOne[p.kind]}</dd></div>
           </dl>
+
+          {p.signsInAtGo && (
+            <section>
+              <h3 className={s.messagesTitle}>{COPY.fLink}</h3>
+              <PersonalLink agentSlug={p.agentSlug} name={p.name} phone={p.phone} />
+            </section>
+          )}
 
           <section>
             <h3 className={s.messagesTitle}>{COPY.userConversations}</h3>

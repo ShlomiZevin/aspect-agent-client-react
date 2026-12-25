@@ -1,5 +1,5 @@
-/* "משתמשים" (#999, #982, #991) — the problems page's header and cards
-   (CustomerProblemsPage.module.css) + this table. Tokens: src/manage/tokens.css.
+/* "משתמשים" (#999, #982, #991, #1067) — the problems page's header, tiles and
+   cards (CustomerProblemsPage.module.css) + the three kinds + this table. Tokens: src/manage/tokens.css.
    The page flows and the main area scrolls; every column has a fixed width
    except the user's name, which clips — nothing sits on top of another
    column. On a phone the rows become small cards. */
@@ -23,66 +23,56 @@ section.card {
   max-height: none;
 }
 
-/* ── The test part: folded by default ─────────────────────────── */
+/* ── The three kinds (#1067): tiles that pick the table ────────
+   Design: lybi-website/art-source/ui/manage-users-1067/a-three-kinds-sunburst.jpg.
+   The chosen tile is lavender with a plum edge; nothing resizes when it moves. */
 
-header.foldHead {
-  padding: 0;
-}
-
-header.foldHeadClosed {
-  border-bottom: 0;
-}
-
-.fold {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-  min-width: 0;
-  padding: 10px 14px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
 }
 
-.fold:hover {
-  background: var(--m-row-hover);
+.kind {
+  gap: 3px;
+  padding: 11px 14px 10px;
 }
 
-.foldTitle {
-  display: inline-flex;
-  align-items: center;
+.kindOn,
+.kindOn:hover {
+  border-color: var(--m-lav-ink);
+  background-color: var(--m-lav-100);
+  box-shadow: inset 0 0 0 1px var(--m-lav-ink);
+}
+
+.kindTop {
+  display: flex;
+  align-items: baseline;
   gap: 8px;
   min-width: 0;
-  color: var(--m-muted);
 }
 
-.foldClosed {
-  transform: rotate(90deg);
-  transition: transform 0.15s;
+.kindTitle {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--m-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.foldOpen {
-  transition: transform 0.15s;
+.kindCount {
+  font-size: var(--m-fs);
+  color: var(--m-faint);
+  font-variant-numeric: tabular-nums;
 }
 
-.foldAction {
-  flex: 0 0 auto;
-  color: var(--m-lav-ink);
-  font-size: var(--m-fs-sm);
-  font-weight: 600;
-}
-
-.testCard {
-  background: #fdfcfe;
-}
+.kindOn .kindTitle { color: var(--m-plum); }
+.kindOn .kindCount { color: var(--m-lav-ink); }
 
 .note {
   margin: 0;
+  min-height: 1.45em;
   font-size: var(--m-fs-xs);
   color: var(--m-faint);
 }
@@ -142,7 +132,7 @@ header.foldHeadClosed {
 .cAgent { width: 128px; }
 .cNum { width: 58px; text-align: center !important; font-variant-numeric: tabular-nums; }
 .cWhen { width: 112px; white-space: nowrap; text-overflow: ellipsis; color: var(--m-muted); font-size: var(--m-fs-sm); font-variant-numeric: tabular-nums; }
-.cActions { width: 222px; }
+.cActions { width: 140px; }
 
 /* Line 2 under the name: suspended / shared tags, then the email or id. */
 .userLine {
@@ -320,7 +310,7 @@ header.foldHeadClosed {
   .cPhone { width: 106px; }
   .cAgent { width: 104px; }
   .cWhen { width: 100px; }
-  .cActions { width: 212px; }
+  .cActions { width: 132px; }
 }
 
 /* ── Phone: rows become small cards ───────────────────────────── */
@@ -329,6 +319,11 @@ header.foldHeadClosed {
   .page {
     padding: 12px 12px 20px;
     gap: 12px;
+  }
+
+  .kinds {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
   }
 
   .table thead {

@@ -15,13 +15,52 @@ import type {
   FieldSetupChange, FieldSetupResponse, TeamResponse, ErrorCenterResponse, ErrorCasesResponse, AlertMinSeverity,
   RetentionKind, RetentionPeriod, RetentionStatus, ManageLiveDataResponse, ManageLiveRunStart,
   WhatsAppResponse, WhatsAppChangeResult, WhatsAppTeam, WhatsAppTemplateChoice,
+  ManageModelUsageResponse, ManageModelUsageOverview, ManageBillingResponse,
 } from '../types/manage';
+import type { UsageInteraction } from '../builder/state/builderApi';
 import type { LiveRun } from '../builder/types';
+import type {
+  ConversationChannel, ConversationTileFilter, ManageConversationListResponse, ManageConversationReader, ManageRun,
+} from '../types/manageConversations';
+
+/** The conversations page's list query (#1066). */
+export interface ConversationListQuery {
+  period: ProblemPeriod;
+  q?: string;
+  channel?: ConversationChannel | null;
+  filter?: ConversationTileFilter | null;
+  page?: number;
+}
+
+const listQuery = (a: ConversationListQuery) => {
+  const p = new URLSearchParams(periodQuery(a.period));
+  if (a.q) p.set('q', a.q);
+  if (a.channel) p.set('channel', a.channel);
+  if (a.filter) p.set('filter', a.filter);
+  if (a.page && a.page > 1) p.set('page', String(a.page));
+  return p.toString();
+};
 
 /** ?range=today|week, or ?from=&to= (#1001). */
 const periodQuery = (p: ProblemPeriod) => (p.range === 'custom'
   ? `from=${encodeURIComponent(p.from)}&to=${encodeURIComponent(p.to)}`
   : `range=${p.range}`);
+
+/** The usage report's filters + view (#1068) — empty ones left out. */
+export interface ModelUsageQuery {
+  crew?: string;
+  addon?: string;
+  model?: string;
+  view?: 'runs' | 'conversations';
+  offset?: number;
+  limit?: number;
+}
+
+const usageQuery = (p: ProblemPeriod, q: ModelUsageQuery & { id?: string } = {}) => {
+  const sp = new URLSearchParams(periodQuery(p));
+  for (const [k, v] of Object.entries(q)) if (v != null && v !== '') sp.set(k, String(v));
+  return sp.toString();
+};
 
 const ROOT = () => `${import.meta.env.DEV && !import.meta.env.VITE_API_URL ? 'http://localhost:3000' : getBaseURL()}/api/manage`;
 
@@ -106,6 +145,22 @@ export const manageService = {
   getConversation: (agentSlug: string, conversationId: number) =>
     request<ManageConversation>(`/agents/${encodeURIComponent(agentSlug)}/conversations/${conversationId}`),
 
+  /** The conversations page (#1066): one agent's conversations — Admin's list, with each customer conversation's status. */
+  getAgentConversationList: (agentSlug: string, q: ConversationListQuery) =>
+    request<ManageConversationListResponse>(`/agents/${encodeURIComponent(agentSlug)}/conversation-list?${listQuery(q)}`),
+
+  /** Every agent's (every-agent grant only). */
+  getAllConversationList: (q: ConversationListQuery) =>
+    request<ManageConversationListResponse>(`/conversation-list?${listQuery(q)}`),
+
+  /** One conversation turn by turn — messages, steps, profile, problems. */
+  getConversationReader: (agentSlug: string, conversationId: number) =>
+    request<ManageConversationReader>(`/agents/${encodeURIComponent(agentSlug)}/conversations/${conversationId}/reader`),
+
+  /** One step (add-on run) in full. */
+  getConversationRun: (agentSlug: string, runId: string) =>
+    request<{ run: ManageRun }>(`/agents/${encodeURIComponent(agentSlug)}/runs/${encodeURIComponent(runId)}`).then(r => r.run),
+
   /** One agent's customer-chat users (real + test). */
   getAgentUsers: (agentSlug: string) =>
     request<ManageUsersResponse>(`/agents/${encodeURIComponent(agentSlug)}/users`),
@@ -120,10 +175,6 @@ export const manageService = {
   /** Suspend (true) / reactivate (false) — the same operation as Admin → Users. */
   setUserSuspended: (agentSlug: string, userId: number, suspended: boolean) =>
     request<{ user: ManageUser }>(`/agents/${encodeURIComponent(agentSlug)}/users/${userId}/suspend`, { method: 'POST', body: JSON.stringify({ suspended }) }),
-
-  /** Real customer (true) / test user (false) — #968. */
-  setUserRealCustomer: (agentSlug: string, userId: number, real: boolean) =>
-    request<{ user: ManageUser }>(`/agents/${encodeURIComponent(agentSlug)}/users/${userId}/real-customer`, { method: 'POST', body: JSON.stringify({ real }) }),
 
   /** Add a user for one agent (#1002) — the same operation as Admin → Users → Add user. */
   createUser: (agentSlug: string, body: { name: string; phone: string; autoSuspendHours: 24 | 48 | null }) =>
@@ -224,6 +275,21 @@ export const manageService = {
   disconnectWhatsAppNumber: (phoneNumberId: string, confirm = false) =>
     request<WhatsAppChangeResult>(`/whatsapp/numbers/${encodeURIComponent(phoneNumberId)}/disconnect`,
       { method: 'POST', body: JSON.stringify(confirm ? { confirm: true } : {}) }),
+
+  /** "שימוש במודלים" (#1068): one agent's model calls — Admin's LLM Usage report on this period. */
+  getAgentModelUsage: (agentSlug: string, period: ProblemPeriod, q: ModelUsageQuery = {}) =>
+    request<ManageModelUsageResponse>(`/agents/${encodeURIComponent(agentSlug)}/model-usage?${usageQuery(period, q)}`),
+
+  /** One conversation's calls (or 'unlinked'), split by interaction. */
+  getAgentModelUsageConversation: (agentSlug: string, period: ProblemPeriod, id: string, q: ModelUsageQuery = {}) =>
+    request<{ conversationId: string | null; interactions: UsageInteraction[] }>(
+      `/agents/${encodeURIComponent(agentSlug)}/model-usage/conversation?${usageQuery(period, { ...q, view: undefined, offset: undefined, limit: undefined, id })}`),
+
+  /** Every agent's calls, tokens and estimated cost (every-agent grant only). */
+  getAllModelUsage: (period: ProblemPeriod) => request<ManageModelUsageOverview>(`/model-usage?${periodQuery(period)}`),
+
+  /** "חיוב בפועל" (#1068 / #964): what OpenAI and Anthropic charged, next to our estimate (every-agent grant only). */
+  getBilling: (period: ProblemPeriod) => request<ManageBillingResponse>(`/billing?${periodQuery(period)}`),
 
   /** Delete the user and their conversations. */
   deleteUser: (agentSlug: string, userId: number) =>

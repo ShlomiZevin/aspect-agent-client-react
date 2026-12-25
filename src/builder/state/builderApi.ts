@@ -800,6 +800,10 @@ export interface ConversationPageItem {
   audience: ConversationAudience;
   createdAt: string;
   updatedAt: string;
+  /** The last message (the list sorts and filters by it, #1066). */
+  lastActivityAt: string | null;
+  /** Where it happened: whatsapp · web · voice · builder · simulation (#1066). */
+  channel: 'whatsapp' | 'web' | 'voice' | 'builder' | 'simulation' | null;
   messageCount: number;
   userId: number | null;
   ownerUserId: string | null;

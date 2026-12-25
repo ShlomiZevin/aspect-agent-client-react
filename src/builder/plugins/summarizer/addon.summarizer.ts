@@ -2,7 +2,7 @@
  * Summarizer plugin — descriptor + registration.
  *
  * Offline-lane addon. Distils chat history into a compact checkpoint
- * under `brain.summary[NAME]`. Pairs naturally with the
+ * under `brain.summary[DOMAIN]` (`summarySlot`). Pairs naturally with the
  * `since_summarizer` history mode — a downstream Thinker / Talker can
  * read just the messages added since this checkpoint last fired.
  *
