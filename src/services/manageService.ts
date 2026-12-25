@@ -121,10 +121,6 @@ export const manageService = {
   setUserSuspended: (agentSlug: string, userId: number, suspended: boolean) =>
     request<{ user: ManageUser }>(`/agents/${encodeURIComponent(agentSlug)}/users/${userId}/suspend`, { method: 'POST', body: JSON.stringify({ suspended }) }),
 
-  /** Real customer (true) / test user (false) — #968. */
-  setUserRealCustomer: (agentSlug: string, userId: number, real: boolean) =>
-    request<{ user: ManageUser }>(`/agents/${encodeURIComponent(agentSlug)}/users/${userId}/real-customer`, { method: 'POST', body: JSON.stringify({ real }) }),
-
   /** Add a user for one agent (#1002) — the same operation as Admin → Users → Add user. */
   createUser: (agentSlug: string, body: { name: string; phone: string; autoSuspendHours: 24 | 48 | null }) =>
     request<{ user: ManageUser }>(`/agents/${encodeURIComponent(agentSlug)}/users`, { method: 'POST', body: JSON.stringify(body) }),

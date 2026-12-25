@@ -129,3 +129,7 @@ export const IconPerson = (p: P) => (
 export const IconCalendar = (p: P) => (
   <Svg {...p}><rect x="4" y="5.5" width="16" height="14.5" rx="2" /><path d="M4 10h16" /><path d="M8.5 3.5v4M15.5 3.5v4" /></Svg>
 );
+/** Two sheets — copying a user's personal link (#1067). */
+export const IconCopy = (p: P) => (
+  <Svg {...p}><rect x="8.5" y="8.5" width="11" height="11" rx="2" /><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" /></Svg>
+);

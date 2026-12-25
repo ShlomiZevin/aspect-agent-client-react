@@ -1,25 +1,30 @@
 /**
- * "משתמשים" — the management center's second page (tasks #999, #982, #991).
- * User management only: the people of the agent's customer chat, in two
- * parts — real customers, and test users (the team, scripts) folded below.
+ * "משתמשים" — the management center's second page (tasks #999, #982, #991, #1067).
+ * User management only: the people of the agent, in three kinds the page
+ * switches between (Noa's #1055) — real users (came by themselves), demo
+ * users (we added them, e.g. for a bank) and us and simulations. Nobody
+ * marks a kind: the server reads it from what is known (manageUsers.js).
  * Every column fits on screen (no column hides under the actions).
+ *   kinds    three tiles: name, count, one line — the chosen one is the table
  *   row      user (name, email / id) · phone · agent (all only) ·
  *            conversations · created · last active · actions
- *   actions  suspend / reactivate · real customer ↔ test · delete — each
- *            confirmed in ConfirmModal; the same operations as Admin → Users
+ *   actions  suspend / reactivate · delete — each confirmed in ConfirmModal;
+ *            the same operations as Admin → Users
  *   click    the user window (UserModal) → a conversation (ConversationModal)
- *   add      "הוספת משתמש" (AddUserModal) — name, phone, auto-suspend (#1002)
+ *   add      "הוספת משתמש" (AddUserModal) — agent, name, phone, auto-suspend
+ *            (#1002), then the user's personal link (#1067)
  *   ⏱ pill   time left to the user's auto-suspend; click → turn it off (ConfirmModal)
  * Data: GET /api/manage/agents/:slug/users · /api/manage/users
- * (builder/services/manageUsers.js). Look: the problems page (its header and
- * card styles are shared) + UsersPage.module.css.
+ * (builder/services/manageUsers.js). Look: the problems page (its header,
+ * tiles and card styles are shared) + UsersPage.module.css.
+ * Design: lybi-website/art-source/ui/manage-users-1067/a-three-kinds-sunburst.jpg.
  */
 
 import { useEffect, useState, type MouseEvent } from 'react';
-import type { ManageUser, ManageUserConversation, ManageUsersResponse } from '../../../types/manage';
+import type { ManageUser, ManageUserConversation, ManageUserKind, ManageUsersResponse } from '../../../types/manage';
 import { ManageApiError, manageService } from '../../../services/manageService';
 import type { ManagePageProps } from '../../pages';
-import { IconChevronDown, IconClock, IconPause, IconPlay, IconRefresh, IconTrash } from '../../icons';
+import { IconClock, IconPause, IconPlay, IconRefresh, IconTrash } from '../../icons';
 import { COPY } from '../../copy';
 import { agoText, shortWhen } from '../../when';
 import { ConversationModal } from '../../components/ConversationModal/ConversationModal';
@@ -30,8 +35,9 @@ import p from '../CustomerProblemsPage/CustomerProblemsPage.module.css';
 import s from './UsersPage.module.css';
 
 type Loaded = { key: string; data?: ManageUsersResponse; error?: unknown };
-type Action = 'suspend' | 'reactivate' | 'real' | 'test' | 'delete' | 'autoOff';
+type Action = 'suspend' | 'reactivate' | 'delete' | 'autoOff';
 
+const KINDS: ManageUserKind[] = ['real', 'demo', 'internal'];
 const rowKey = (u: ManageUser) => `${u.id}:${u.agentSlug}`;
 const nameOf = (u: ManageUser) => u.name || u.phone || COPY.userNo(u.id);
 
@@ -95,9 +101,6 @@ function UserRow({ u, now, showAgent, onOpen, onAction }: {
             {u.suspended ? <IconPlay size={13} /> : <IconPause size={13} />}
             {u.suspended ? COPY.actReactivate : COPY.actSuspend}
           </button>
-          <button type="button" className={s.act} disabled={locked} onClick={act(u.audience === 'real' ? 'test' : 'real')}>
-            {u.audience === 'real' ? COPY.actMakeTest : COPY.actMakeReal}
-          </button>
           <button type="button" className={`${s.act} ${s.actDelete}`} disabled={locked} onClick={act('delete')}
             title={locked ? COPY.sharedTitle : COPY.actDelete} aria-label={COPY.actDelete}>
             <IconTrash size={14} />
@@ -143,7 +146,7 @@ export function UsersPage({ scope, agentSlug, me }: ManagePageProps) {
   const [now, setNow] = useState(() => new Date());
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [users, setUsers] = useState<ManageUser[] | null>(null);
-  const [showTest, setShowTest] = useState(false);
+  const [kind, setKind] = useState<ManageUserKind>('real');
   const [openUser, setOpenUser] = useState<ManageUser | null>(null);
   const [openConv, setOpenConv] = useState<ManageUserConversation | null>(null);
   const [confirm, setConfirm] = useState<{ user: ManageUser; action: Action } | null>(null);
@@ -177,11 +180,15 @@ export function UsersPage({ scope, agentSlug, me }: ManagePageProps) {
   const scopeName = scope === 'all' ? COPY.allAgents : (me.agents.find(a => a.slug === agentSlug)?.name || agentSlug || '');
   const rowsNow = clock > now ? clock : now;
   const list = (users || []).map(u => liveUser(u, rowsNow.getTime()));
-  const real = list.filter(u => u.audience === 'real');
-  const test = list.filter(u => u.audience === 'test');
+  const shown = list.filter(u => u.kind === kind);
   const showAgent = scope === 'all';
+  // Each kind's full number (the server's), moved by the adds / deletes made on this page since.
+  const countOf = (k: ManageUserKind) => (data
+    ? Math.max(0, data.counts[k] + list.filter(u => u.kind === k).length - data.users.filter(u => u.kind === k).length)
+    : 0);
+  const cut = !!data && data.truncated && countOf(kind) > shown.length;
 
-  /** The server's answer replaces the row (or removes it) — a real/test change moves it between the parts. */
+  /** The server's answer replaces the row (or removes it). */
   const runAction = async (u: ManageUser, a: Action) => {
     if (a === 'delete') {
       await manageService.deleteUser(u.agentSlug, u.id);
@@ -189,9 +196,7 @@ export function UsersPage({ scope, agentSlug, me }: ManagePageProps) {
     } else {
       const r = a === 'autoOff'
         ? await manageService.clearAutoSuspend(u.agentSlug, u.id)
-        : a === 'suspend' || a === 'reactivate'
-          ? await manageService.setUserSuspended(u.agentSlug, u.id, a === 'suspend')
-          : await manageService.setUserRealCustomer(u.agentSlug, u.id, a === 'real');
+        : await manageService.setUserSuspended(u.agentSlug, u.id, a === 'suspend');
       setUsers(prev => (prev || []).map(x => (rowKey(x) === rowKey(u) && r.user ? r.user : x)));
     }
     setConfirm(null);
@@ -202,8 +207,6 @@ export function UsersPage({ scope, agentSlug, me }: ManagePageProps) {
     switch (a) {
       case 'suspend': return { title: COPY.confirmSuspendTitle(n), body: COPY.confirmSuspendBody, label: COPY.actSuspend };
       case 'reactivate': return { title: COPY.confirmReactivateTitle(n), body: COPY.confirmReactivateBody, label: COPY.actReactivate };
-      case 'real': return { title: COPY.confirmRealTitle(n), body: COPY.confirmRealBody, label: COPY.actMakeReal };
-      case 'test': return { title: COPY.confirmTestTitle(n), body: COPY.confirmTestBody, label: COPY.actMakeTest };
       case 'autoOff': return {
         title: COPY.confirmAutoOffTitle(n),
         body: COPY.confirmAutoOffBody(u.autoSuspendAt ? shortWhen(u.autoSuspendAt, rowsNow) : '—'),
@@ -237,32 +240,29 @@ export function UsersPage({ scope, agentSlug, me }: ManagePageProps) {
         <div className={p.message}>{COPY.loading}</div>
       ) : (
         <div className={`${s.sections} ${loading ? p.stale : ''}`}>
+          <div className={s.kinds} role="group" aria-label={COPY.usersMenu}>
+            {KINDS.map(k => (
+              <button key={k} type="button" aria-pressed={kind === k} title={COPY.kindTip[k]} onClick={() => setKind(k)}
+                className={`${p.tile} ${p.tileBtn} ${s.kind} ${kind === k ? s.kindOn : ''}`}>
+                <span className={s.kindTop}>
+                  <span className={s.kindTitle}>{COPY.kindTitle[k]}</span>
+                  <span className={s.kindCount}>{countOf(k).toLocaleString('he-IL')}</span>
+                </span>
+                <span className={p.tileUnit}>{COPY.kindHint[k]}</span>
+              </button>
+            ))}
+          </div>
+
           <section className={`${p.card} ${s.card}`}>
             <header className={p.cardHead}>
-              <h2 className={p.cardTitle}>{COPY.realTitle} <span className={p.count}>({real.length})</span></h2>
+              <h2 className={p.cardTitle}>{COPY.kindTitle[kind]} <span className={p.count}>({countOf(kind).toLocaleString('he-IL')})</span></h2>
             </header>
-            <UsersTable users={real} now={rowsNow} showAgent={showAgent} empty={COPY.emptyReal}
+            <UsersTable users={shown} now={rowsNow} showAgent={showAgent} empty={COPY.kindEmpty[kind]}
               onOpen={setOpenUser} onAction={(user, action) => setConfirm({ user, action })} />
           </section>
 
-          <section className={`${p.card} ${s.card} ${s.testCard}`}>
-            <header className={`${p.cardHead} ${s.foldHead} ${showTest ? '' : s.foldHeadClosed}`}>
-              <button type="button" className={s.fold} aria-expanded={showTest} onClick={() => setShowTest(v => !v)}>
-                <span className={s.foldTitle}>
-                  <IconChevronDown size={15} className={showTest ? s.foldOpen : s.foldClosed} />
-                  <span className={p.cardTitle}>{COPY.testTitle} <span className={p.count}>({test.length})</span></span>
-                  <span className={p.cardHint}>{COPY.testHint}</span>
-                </span>
-                <span className={s.foldAction}>{showTest ? COPY.hideTest : COPY.showTest}</span>
-              </button>
-            </header>
-            {showTest && (
-              <UsersTable users={test} now={rowsNow} showAgent={showAgent} empty={COPY.emptyTest}
-                onOpen={setOpenUser} onAction={(user, action) => setConfirm({ user, action })} />
-            )}
-          </section>
-
-          {data.truncated && <p className={s.note}>{COPY.usersTruncated(data.limit)}</p>}
+          {/* Reserved line: switching kinds never moves the page. */}
+          <p className={s.note}>{cut ? COPY.usersTruncated(data.limit) : ' '}</p>
         </div>
       )}
 
@@ -285,10 +285,11 @@ export function UsersPage({ scope, agentSlug, me }: ManagePageProps) {
           agentSlug={scope === 'all' ? null : (agentSlug || null)}
           me={me}
           onAdded={user => {
-            // A new user is a test user (until marked real): open that part so the row is in view.
-            setUsers(prev => [user, ...(prev || []).filter(x => rowKey(x) !== rowKey(user))]);
-            if (user.audience === 'test') setShowTest(true);
-            setAdding(false);
+            // Its row joins this page (when it is this page's agent), and its kind is shown.
+            if (scope === 'all' || user.agentSlug.toLowerCase() === String(agentSlug || '').toLowerCase()) {
+              setUsers(prev => [user, ...(prev || []).filter(x => rowKey(x) !== rowKey(user))]);
+              setKind(user.kind);
+            }
           }}
           onClose={() => setAdding(false)}
         />
