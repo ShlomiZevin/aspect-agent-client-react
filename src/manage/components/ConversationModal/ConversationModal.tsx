@@ -16,6 +16,7 @@ import { IconClose, IconExternal } from '../../icons';
 import { COPY } from '../../copy';
 import { shortWhen } from '../../when';
 import { builderConversationHref } from '../../links';
+import { HandlingChip } from '../../pages/CustomerProblemsPage/ProblemParts';
 import s from './ConversationModal.module.css';
 
 /** Which conversation to show, and what is known before it loads. */
@@ -128,10 +129,12 @@ export function ConversationModal({ problem: p, conversation, canInvestigate, no
             <section className={`${s.problem} ${act ? s.problemAct : ''}`}>
               <div className={s.problemTitle}>{p.title}</div>
               {p.detail && <div className={s.problemDetail}><span>{COPY.fDetail}:</span> {p.detail}</div>}
+              {p.explanation && <div className={s.problemDetail}><span>{COPY.fExplain}:</span> {p.explanation.name} — {p.explanation.about}</div>}
               <div className={s.problemChips}>
                 <span className={`${s.chip} ${act ? s.chipAct : s.chipOk}`}>{p.action.text}</span>
                 <span className={s.outcome}>{p.outcome}</span>
               </div>
+              <div className={s.problemWhen}>{COPY.fHandling}: <HandlingChip h={p.handling} now={now} /></div>
               <div className={s.problemWhen}>{COPY.fWhen}: {shortWhen(p.at, now)}</div>
             </section>
           )}

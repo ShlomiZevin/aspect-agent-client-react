@@ -34,7 +34,8 @@ interface Props {
 }
 
 export function AddUserModal({ agentSlug, me, onAdded, onClose }: Props) {
-  const agents = me.agents.filter(a => !a.archived);
+  // Test agents (#1064) are not offered — unless the page is that agent's own.
+  const agents = me.agents.filter(a => !a.archived && (!a.test || a.slug === agentSlug));
   const [agent, setAgent] = useState(() => (agentSlug && agents.some(a => a.slug === agentSlug) ? agentSlug : agents[0]?.slug || ''));
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');

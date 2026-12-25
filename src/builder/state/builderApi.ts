@@ -276,6 +276,9 @@ export interface WorkspaceItem {
   /** 'domain' (top, holds projects) · 'project' (holds agents) ·
    *  'folder' (generic, free-form below a project). */
   kind: WorkspaceKind;
+  /** Domains only: a test domain. Its agents (and the agents in its
+   *  projects) stay out of the management center's agent lists (#1064). */
+  forTests?: boolean;
   createdAt: string;
 }
 
@@ -302,6 +305,14 @@ export async function renameWorkspace(args: { id: string; name: string }): Promi
   await http(`/api/builder/workspaces/${args.id}`, {
     method: 'PATCH',
     body: JSON.stringify({ name: args.name }),
+  });
+}
+
+/** Mark a domain as a test domain, or back to a real one (domains only). */
+export async function setWorkspaceForTests(args: { id: string; forTests: boolean }): Promise<void> {
+  await http(`/api/builder/workspaces/${args.id}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ forTests: args.forTests }),
   });
 }
 

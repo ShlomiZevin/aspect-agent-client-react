@@ -310,6 +310,8 @@
 
 .chipAct { background: var(--m-pink-bg); color: var(--m-pink-ink); border: 1px solid var(--m-pink-line); }
 .chipOk { background: var(--m-green-bg); color: var(--m-green-ink); border: 1px solid var(--m-green-line); }
+/* What to do + its handling status, side by side (#1065). */
+.problemChips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 /* ── The picked turn: steps ────────────────────────────────── */
 

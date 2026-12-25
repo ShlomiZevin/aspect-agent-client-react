@@ -25,10 +25,10 @@ import type { ManageMe } from '../types/manage';
 import styles from './components/ManageShell/ManageShell.module.css';
 import './tokens.css';
 
-/** Where a person lands: "all" for the Lybi team, else their first live agent. */
+/** Where a person lands: "all" for the Lybi team, else their first live agent (a real one first, #1064). */
 function defaultScope(me: ManageMe): string | null {
   if (me.all) return 'all';
-  const live = me.agents.find(a => !a.archived) || me.agents[0];
+  const live = me.agents.find(a => !a.archived && !a.test) || me.agents.find(a => !a.archived) || me.agents[0];
   return live ? live.slug : null;
 }
 

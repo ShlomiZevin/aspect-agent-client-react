@@ -78,7 +78,6 @@
 .count {
   display: flex;
   flex-direction: column;
-  cursor: help;
 }
 
 .countNum {
@@ -163,6 +162,91 @@
 
 .resetBtn {
   margin-inline-end: auto;
+}
+
+/* ── A kind opens its cases (#1065) ───────────────────────────── */
+
+.kindOpen,
+.countOpen {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.kindOpen {
+  font-weight: 700;
+}
+
+.kindOpen:hover,
+.countOpen:hover .countNum {
+  color: var(--m-lav-ink);
+  text-decoration: underline;
+}
+
+/* The cases window: wide, fixed height (ConversationModal's dialogTall). */
+.casesDialog {
+  max-width: 1040px;
+}
+
+.casesAbout {
+  min-width: 0;
+  max-width: 520px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.casesBody {
+  padding: 0;
+  gap: 0;
+}
+
+.casesBody > p {
+  padding: 14px 16px;
+}
+
+.casesTable td {
+  vertical-align: middle;
+}
+
+.kcWhen { width: 104px; white-space: nowrap; color: var(--m-muted); font-size: var(--m-fs-sm); font-variant-numeric: tabular-nums; }
+.kcAgent { width: 150px; }
+.kcWhere { width: 104px; }
+.kcHandling { width: 116px; }
+.kcGo { width: 96px; text-align: end !important; }
+
+.src {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: var(--m-fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.srcReal { background: var(--m-lav-100); color: var(--m-lav-ink); }
+.srcTest { border: 1px dashed var(--m-line-strong); color: var(--m-muted); }
+.srcBuilder { background: var(--m-grey-bg); color: var(--m-grey-ink); }
+.srcNone { color: var(--m-faint); }
+
+.casesLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 24px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.casesNote {
+  margin-inline-end: auto;
+  font-size: var(--m-fs-sm);
+  color: var(--m-faint);
 }
 
 /* ── Phone ────────────────────────────────────────────────────── */

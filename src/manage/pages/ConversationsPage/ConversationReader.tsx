@@ -35,6 +35,7 @@ import { IconChevronDown, IconClock, IconExternal } from '../../icons';
 import { COPY } from '../../copy';
 import { shortWhen } from '../../when';
 import { builderConversationHref } from '../../links';
+import { HandlingChip } from '../CustomerProblemsPage/ProblemParts';
 import { ChannelMark } from './ChannelMark';
 import { CONV_COPY, STEP_TYPE, summaryLine } from './conversationsCopy';
 import s from './ConversationReader.module.css';
@@ -222,7 +223,10 @@ function TurnBlock({ t, on, now, marks, onPick, setRef }: {
   );
 }
 
-/** A problem of the management center, under the message it happened on (the problems page's words). */
+/**
+ * A problem of the management center, under the message it happened on (the
+ * problems page's words) — with what it means and its handling status (#1065).
+ */
 function ProblemMark({ x }: { x: Problem }) {
   const act = x.action.tone === 'act';
   return (
@@ -232,7 +236,11 @@ function ProblemMark({ x }: { x: Problem }) {
         <span className={s.problemTitle}>{x.title}</span>
       </span>
       {x.detail && <span className={s.problemDetail}>{x.detail}</span>}
-      <span className={`${s.chip} ${act ? s.chipAct : s.chipOk}`}>{x.action.text}</span>
+      {x.explanation && <span className={s.problemDetail}>{COPY.fExplain}: {x.explanation.name} — {x.explanation.about}</span>}
+      <span className={s.problemChips}>
+        <span className={`${s.chip} ${act ? s.chipAct : s.chipOk}`}>{x.action.text}</span>
+        {x.handling && <HandlingChip h={x.handling} now={new Date()} />}
+      </span>
     </div>
   );
 }

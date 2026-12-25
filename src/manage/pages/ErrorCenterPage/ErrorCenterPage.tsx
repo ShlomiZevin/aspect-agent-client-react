@@ -11,6 +11,7 @@
  *   מייל         who gets the email and from which severity, or "בלי מייל";
  *                "ברירת מחדל" until someone changes it
  *   עריכה        AlertSettingModal
+ * A click on the kind or its count opens the cases behind it (#1065, KindCasesModal).
  * Every write answers with the whole overview.
  * Data: GET/PUT/DELETE /api/manage/error-center (builder/services/errorCenterOverview.js).
  * Look: the users / team pages' table + ErrorCenterPage.module.css.
@@ -23,6 +24,7 @@ import { IconRefresh } from '../../icons';
 import { COPY } from '../../copy';
 import { agoText } from '../../when';
 import { AlertSettingModal } from './AlertSettingModal';
+import { KindCasesModal } from './KindCasesModal';
 import { SeverityChip } from './SeverityChip';
 import { ERROR_CENTER_COPY as C } from './errorCenterCopy';
 import p from '../CustomerProblemsPage/CustomerProblemsPage.module.css';
@@ -49,13 +51,15 @@ function EmailCell({ k, data }: { k: ErrorCenterKind; data: ErrorCenterResponse 
   );
 }
 
-function KindRow({ k, data, now, onEdit }: { k: ErrorCenterKind; data: ErrorCenterResponse; now: Date; onEdit: (k: ErrorCenterKind) => void }) {
+function KindRow({ k, data, now, onEdit, onCases }: {
+  k: ErrorCenterKind; data: ErrorCenterResponse; now: Date; onEdit: (k: ErrorCenterKind) => void; onCases: (k: ErrorCenterKind) => void;
+}) {
   const tests = k.severityInTests;
   const c = k.counts;
   return (
     <tr className={e.row}>
       <td className={e.cKind}>
-        <span className={e.kindName} title={`${k.label} · ${k.id}`}>{k.name}</span>
+        <button type="button" className={`${e.kindName} ${e.kindOpen}`} title={C.casesOpenTitle} onClick={() => onCases(k)}>{k.name}</button>
         <span className={e.kindAbout} title={k.about}>{k.about}</span>
       </td>
       <td className={e.cSeverity} data-label={C.colSeverity}>
@@ -74,10 +78,10 @@ function KindRow({ k, data, now, onEdit }: { k: ErrorCenterKind; data: ErrorCent
         {!c ? C.countUnknown
           : !c.total ? <span className={e.muted}>{C.countNone}</span>
             : (
-              <span className={e.count} title={C.countTitle(c)}>
+              <button type="button" className={`${e.count} ${e.countOpen}`} title={`${C.countTitle(c)}\n${C.casesOpenTitle}`} onClick={() => onCases(k)}>
                 <span className={e.countNum}>{c.total}</span>
                 {c.lastSeen && <span className={e.muted}>{C.lastSeen(agoText(c.lastSeen, now))}</span>}
-              </span>
+              </button>
             )}
       </td>
       <td className={e.cEmail} data-label={C.colEmail}>
@@ -98,6 +102,7 @@ export function ErrorCenterPage() {
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [editing, setEditing] = useState<ErrorCenterKind | null>(null);
+  const [cases, setCases] = useState<ErrorCenterKind | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -148,13 +153,15 @@ export function ErrorCenterPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.kinds.map(k => <KindRow key={k.id} k={k} data={data} now={now} onEdit={setEditing} />)}
+                  {data.kinds.map(k => <KindRow key={k.id} k={k} data={data} now={now} onEdit={setEditing} onCases={setCases} />)}
                 </tbody>
               </table>
             </div>
           </section>
         </div>
       )}
+
+      {cases && data && <KindCasesModal kind={cases} data={data} now={now} onClose={() => setCases(null)} />}
 
       {editing && data && (
         <AlertSettingModal

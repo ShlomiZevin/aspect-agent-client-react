@@ -29,6 +29,7 @@ import {
   renameWorkspace,
   setAgentArchived,
   setAgentDelisted,
+  setWorkspaceForTests,
   type ProjectListItem,
   type WorkspaceItem,
   type WorkspaceKind,
@@ -269,6 +270,21 @@ function HomeContent() {
   const foldersIn = (folderId: string | null) => workspaces.filter(w => (w.parentId ?? null) === folderId);
   const folderHasContents = (id: string) => agentsIn(id).length > 0 || foldersIn(id).length > 0;
 
+  // ── Test domain (#1064): its agents stay out of the management center ─
+  const doToggleTestDomain = async (ws: WorkspaceItem) => {
+    const on = !ws.forTests;
+    const ok = await confirm({
+      title: on ? `Mark “${ws.name}” as a test domain?` : `Make “${ws.name}” a real domain again?`,
+      message: on
+        ? 'Its agents keep working, but the management center stops listing them.'
+        : 'Its agents show up in the management center again.',
+      confirmLabel: on ? 'Mark as test' : 'Make real',
+    });
+    if (!ok) return;
+    try { await setWorkspaceForTests({ id: ws.id, forTests: on }); await reload(); }
+    catch (err) { setError(cleanErr(err)); }
+  };
+
   // ── Folder delete: empty → instant; non-empty → choice modal ───
   const doDeleteWorkspace = async (ws: WorkspaceItem) => {
     if (!folderHasContents(ws.id)) {
@@ -371,7 +387,12 @@ function HomeContent() {
         <div className={styles.tileFolderInner}>
           <span className={styles.tileTopRow}>
             <span className={styles.tileIcon} aria-hidden>{KIND_ICON[ws.kind]}</span>
-            <span className={styles.kindChip}>{KIND_LABEL[ws.kind]}</span>
+            <span className={styles.tileChips}>
+              {ws.kind === 'domain' && ws.forTests && (
+                <span className={styles.testChip} title="Test domain — its agents are left out of the management center">Tests</span>
+              )}
+              <span className={styles.kindChip}>{KIND_LABEL[ws.kind]}</span>
+            </span>
           </span>
           <span className={styles.tileName}>{ws.name}</span>
           <span className={styles.tileFolderCount}>{parts.join(' · ')}</span>
@@ -388,6 +409,12 @@ function HomeContent() {
                   onClick={() => { close(); setWsMoveTarget(ws); }}>
                   <span className={styles.menuIcon}>📁</span> Move to…
                 </button>
+                {ws.kind === 'domain' && (
+                  <button type="button" className={styles.menuItem}
+                    onClick={() => { close(); doToggleTestDomain(ws); }}>
+                    <span className={styles.menuIcon}>🧪</span> {ws.forTests ? 'Not a test domain' : 'Test domain'}
+                  </button>
+                )}
                 <div className={styles.menuDivider} />
                 <button type="button" className={`${styles.menuItem} ${styles.menuItemDanger}`}
                   onClick={() => { close(); doDeleteWorkspace(ws); }}>

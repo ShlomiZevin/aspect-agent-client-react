@@ -11,9 +11,10 @@ import { scopePath } from '../../links';
 import s from './CustomerProblemsPage.module.css';
 
 export function AgentsTable({ agents, periodText }: { agents: ManageAgentSummary[]; periodText: string }) {
-  // Live agents, plus an archived one only if it still had activity; busiest first.
+  // Live agents, plus an archived one only if it still had activity; never a
+  // test agent (#1064 — one in a Builder test domain); busiest first.
   const rows = agents
-    .filter(a => !a.archived || a.conversations > 0 || a.problems > 0)
+    .filter(a => !a.test && (!a.archived || a.conversations > 0 || a.problems > 0))
     .sort((x, y) => y.needsAction - x.needsAction || y.conversations - x.conversations || x.name.localeCompare(y.name));
 
   return (

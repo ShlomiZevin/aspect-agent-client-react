@@ -1,4 +1,4 @@
-/* "תקלות בשיחות עם לקוחות" (task #985) — design round4/opt1: compact, one
+/* "תקלות בשיחות" (task #985) — design round4/opt1: compact, one
    desktop screen. Tokens: src/manage/tokens.css. On desktop the page fills
    the main area and the tables scroll inside their cards; on a phone it
    flows and the table rows become small cards. */
@@ -291,8 +291,10 @@
 .cTime { width: 84px; white-space: nowrap; color: var(--m-muted); font-size: var(--m-fs-sm); font-variant-numeric: tabular-nums; }
 .cAgent { width: 124px; }
 .cWhat { width: auto; }
-.cKind { width: 100px; }
-.cStatus { width: 204px; }
+/* What it means (#1065) shares the free width with "what happened". */
+.cExplain { width: auto; }
+.cHandling { width: 108px; }
+.cStatus { width: 156px; }
 .cGo { width: 66px; text-align: end; }
 
 .clip {
@@ -431,6 +433,65 @@
 .statusAct { background: var(--m-pink-bg); color: var(--m-pink-ink); border: 1px solid var(--m-pink-line); }
 .statusOk { background: var(--m-green-bg); color: var(--m-green-ink); border: 1px solid var(--m-green-line); }
 
+/* "מה זה אומר" (#1065): the type chip + the kind's name, then one or two lines on what it means. */
+.explainHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.explainHead .kind {
+  flex: 0 0 auto;
+}
+
+.explainName {
+  min-width: 0;
+  font-size: var(--m-fs-sm);
+  font-weight: 600;
+  color: var(--m-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.explainAbout {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: var(--m-fs-sm);
+  color: var(--m-muted);
+}
+
+/* "סטטוס טיפול" (#1065) — as decided in Admin → Errors. */
+.hand {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: var(--m-fs-xs);
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
+}
+
+.hand svg { flex: 0 0 auto; }
+.handNew { background: var(--m-lav-100); color: var(--m-lav-ink); border-color: var(--m-lav-200); }
+.handBack { background: var(--m-pink-bg); color: var(--m-pink-ink); border-color: var(--m-pink-line); }
+.handLooking { background: var(--m-blue-bg); color: var(--m-blue-ink); border-color: var(--m-blue-line); }
+.handDone { background: var(--m-green-bg); color: var(--m-green-ink); border-color: var(--m-green-line); }
+.handIgnored { background: var(--m-grey-bg); color: var(--m-grey-ink); }
+.handNone { color: var(--m-faint); }
+
 .view {
   height: 26px;
   padding: 0 10px;
@@ -484,8 +545,9 @@
     grid-template-columns: minmax(0, 1fr) 270px;
   }
 
-  .cStatus { width: 196px; }
-  .cAgent { width: 112px; }
+  .cStatus { width: 150px; }
+  .cAgent { width: 104px; }
+  .cHandling { width: 100px; }
 }
 
 @media (max-width: 1100px) {
@@ -547,8 +609,9 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas:
-      'time agent kind'
+      'time agent hand'
       'what what what'
+      'explain explain explain'
       'status status go';
     gap: 4px 8px;
     padding: 10px 12px;
@@ -591,7 +654,8 @@
   .cTime { grid-area: time; }
   .cAgent { grid-area: agent; }
   .cWhat { grid-area: what; }
-  .cKind { grid-area: kind; text-align: end; }
+  .cExplain { grid-area: explain; }
+  .cHandling { grid-area: hand; text-align: end; }
   .cStatus { grid-area: status; align-self: center; }
   .cGo { grid-area: go; }
 

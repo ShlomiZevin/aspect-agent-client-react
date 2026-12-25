@@ -33,8 +33,8 @@ interface Props {
 /** The scope control: a dropdown, or just the agent's name when there is nothing to choose. */
 function ScopeControl({ me, current, currentPage, compact }: { me: ManageMe; current: string; currentPage: string; compact?: boolean }) {
   const navigate = useNavigate();
-  // Archived agents stay out of the list unless one is open.
-  const agents = me.agents.filter(a => !a.archived || a.slug === current);
+  // Archived and test agents (#1064 — in a Builder test domain) stay out of the list unless one is open.
+  const agents = me.agents.filter(a => (!a.archived && !a.test) || a.slug === current);
   const options = [
     ...(me.all ? [{ value: 'all', label: COPY.allAgents }] : []),
     ...agents.map(a => ({ value: a.slug, label: a.name })),
