@@ -92,6 +92,8 @@ export function bodyOfAgent(agent: AgentBody): AgentBody {
     ...(agent.modelRoute === 'vertex' ? { modelRoute: 'vertex' as const } : {}),
     // Data protection (#986): absent = off.
     ...(agent.dataProtection ? { dataProtection: agent.dataProtection } : {}),
+    // Voice in the chats (#1072): absent = off.
+    ...(agent.voice ? { voice: agent.voice } : {}),
   };
 }
 
@@ -172,7 +174,7 @@ export function canonicalCrewBody(body: CrewBody): CrewBody {
 const AGENT_BODY_KEYS = [
   'name', 'slug', 'spec', 'persona', 'defaultCrewId', 'fields', 'domains', 'tags',
   'parameters', 'enums', 'cortex', 'snippets', 'personas', 'liveBrain', 'profiler',
-  'triggers', 'crewTree', 'modelRoute', 'dataProtection',
+  'triggers', 'crewTree', 'modelRoute', 'dataProtection', 'voice',
 ] as const satisfies readonly (keyof AgentBody)[];
 const CREW_BODY_KEYS = [
   'name', 'description', 'spec', 'persona', 'addons', 'fields', 'dataProtection',

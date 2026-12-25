@@ -7,6 +7,8 @@
  * decoupled and shippable on its own.
  */
 
+import type { RecorderProblem } from '../voice/useVoiceRecorder';
+
 export type Lang = 'he' | 'en';
 
 export interface Dict {
@@ -124,6 +126,17 @@ export interface Dict {
   protectMistake: string;
   /** After the tap. */
   protectThanks: string;
+  // Voice in the chat (task #1072) — record a message, listen to an answer.
+  voiceListen: string;
+  voiceStop: string;
+  voiceLoading: string;
+  voiceRetry: string;
+  voiceRecord: string;
+  voiceStopSend: string;
+  voiceCancel: string;
+  voiceSending: string;
+  /** Why a recording was not sent — shown as a short toast. */
+  voiceProblem: Record<RecorderProblem, string>;
 }
 
 export const I18N: Record<Lang, Dict> = {
@@ -224,6 +237,23 @@ export const I18N: Record<Lang, Dict> = {
     protectEdit: 'לערוך את ההודעה',
     protectMistake: 'נחסם בטעות',
     protectThanks: 'תודה, נבדוק את זה',
+    voiceListen: 'האזנה לתשובה',
+    voiceStop: 'עצירה',
+    voiceLoading: 'מכין…',
+    voiceRetry: 'לנסות שוב',
+    voiceRecord: 'הקלטת הודעה',
+    voiceStopSend: 'סיום ושליחה',
+    voiceCancel: 'ביטול ההקלטה',
+    voiceSending: 'ממיר את ההקלטה לטקסט…',
+    voiceProblem: {
+      denied: 'אין גישה למיקרופון. צריך לאשר אותה בדפדפן.',
+      unsupported: 'הדפדפן הזה לא מאפשר הקלטה.',
+      empty: 'לא נשמע דיבור בהקלטה.',
+      too_long: 'ההקלטה ארוכה מדי.',
+      limit: 'יותר מדי בקשות כרגע. אפשר לנסות שוב בעוד רגע.',
+      off: 'ההקלטה כבויה בסוכן הזה.',
+      failed: 'ההקלטה לא עברה. אפשר לנסות שוב.',
+    },
   },
   en: {
     brain: 'Live Brain',
@@ -322,6 +352,23 @@ export const I18N: Record<Lang, Dict> = {
     protectEdit: 'Edit the message',
     protectMistake: 'Blocked by mistake',
     protectThanks: 'Thanks, we\'ll look into it',
+    voiceListen: 'Listen',
+    voiceStop: 'Stop',
+    voiceLoading: 'Preparing…',
+    voiceRetry: 'Try again',
+    voiceRecord: 'Record a message',
+    voiceStopSend: 'Stop and send',
+    voiceCancel: 'Cancel the recording',
+    voiceSending: 'Writing out your recording…',
+    voiceProblem: {
+      denied: 'No access to the microphone. Allow it in the browser.',
+      unsupported: "This browser can't record.",
+      empty: 'No speech was heard in the recording.',
+      too_long: 'The recording is too long.',
+      limit: 'Too many requests right now. Try again in a moment.',
+      off: 'Recording is off for this agent.',
+      failed: "The recording didn't go through. Try again.",
+    },
   },
 };
 

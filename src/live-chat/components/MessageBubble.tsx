@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { MarkdownBody } from '../../builder/components/ChatPanel/MarkdownBody';
 import type { LiveTurn } from '../useLiveChat';
 import type { Dict } from '../i18n';
@@ -28,6 +28,9 @@ interface Props {
   onReport: (messageText: string) => void;
   onDelete: () => void;
   onDeleteFromHere: () => void;
+  /** 'Listen to the answer' (#1072) — given once the answer is saved and
+   *  the agent has read-aloud on. */
+  listen?: ReactNode;
 }
 
 /**
@@ -38,7 +41,7 @@ interface Props {
  * on the inner content so a Hebrew message right-aligns and an English one
  * left-aligns regardless of UI language.
  */
-export function MessageBubble({ turn, t, debug, botLabel, crewNames, defaultCrewName, onExpandThink, onReport, onDelete, onDeleteFromHere }: Props) {
+export function MessageBubble({ turn, t, debug, botLabel, crewNames, defaultCrewName, onExpandThink, onReport, onDelete, onDeleteFromHere, listen }: Props) {
   const [thinkOpen, setThinkOpen] = useState(false);
   const canDelete = turn.userMessageId !== null || turn.assistantMessageId !== null;
   const thinking = turn.assistantText === '' && turn.thinkingLabel !== null;
@@ -88,6 +91,8 @@ export function MessageBubble({ turn, t, debug, botLabel, crewNames, defaultCrew
             ) : (
               <div className="bubble"><div className="bubble-md" dir="auto"><MarkdownBody text={turn.assistantText} /></div></div>
             )}
+
+            {!thinking && listen && <div className="msg-listen">{listen}</div>}
 
             {debug && !thinking && (
               <>

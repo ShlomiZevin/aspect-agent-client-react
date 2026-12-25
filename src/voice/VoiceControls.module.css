@@ -1,0 +1,74 @@
+/* Voice controls (board #1072) — fixed sizes in every state: nothing moves.
+ * Every button also carries .ctl, so these rules outrank a host page's plain
+ * button reset (the live chat's `.lybi-chat button`). */
+
+.ctl.listen {
+  display: inline-flex; align-items: center; gap: 7px;
+  min-width: 124px; height: 28px; padding: 0; padding-inline: 5px 12px;
+  border-radius: 100px; cursor: pointer;
+  font: inherit; font-size: 12.5px; font-weight: 600; line-height: 1;
+  color: var(--voice-accent, #6d28d9);
+  background: var(--voice-soft, #f3edff);
+  border: 1px solid var(--voice-border, #e2d6fb);
+  transition: background .15s, border-color .15s, color .15s;
+}
+.ctl.listen:hover { border-color: var(--voice-accent, #6d28d9); }
+.ctl.listen:focus-visible { outline: 2px solid var(--voice-accent, #6d28d9); outline-offset: 2px; }
+.ctl.listenOn { color: #fff; background: var(--voice-accent, #6d28d9); border-color: var(--voice-accent, #6d28d9); }
+.ctl.listenFailed { color: #b42318; border-color: #f3c4bf; background: #fff5f4; }
+
+.icon {
+  flex: none; width: 20px; height: 20px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; background: var(--voice-accent, #6d28d9);
+}
+.listenOn .icon { color: var(--voice-accent, #6d28d9); background: #fff; }
+.listenFailed .icon { background: #b42318; }
+.label { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.spinner {
+  width: 11px; height: 11px; border-radius: 50%;
+  border: 2px solid currentColor; border-top-color: transparent;
+  animation: voiceSpin .8s linear infinite; display: inline-block;
+}
+.icon .spinner { color: #fff; }
+.listenOn .icon .spinner { color: var(--voice-accent, #6d28d9); }
+@keyframes voiceSpin { to { transform: rotate(360deg); } }
+
+/* The microphone: always 112 × 36, whatever it shows (the recording state is the widest). */
+.mic {
+  flex: none; width: 112px; height: 36px;
+  display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px;
+}
+.ctl.micBtn, .micSending {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--voice-accent, #6d28d9); background: var(--voice-soft, #f3edff);
+  border: 1px solid var(--voice-border, #e2d6fb); cursor: pointer; padding: 0;
+  transition: border-color .15s, transform .1s;
+}
+.ctl.micBtn:hover:not(:disabled) { border-color: var(--voice-accent, #6d28d9); transform: translateY(-1px); }
+.ctl.micBtn:disabled { opacity: .45; cursor: default; }
+.micSending { cursor: default; }
+
+.ctl.micLive {
+  height: 36px; padding: 0 11px; border-radius: 100px; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+  color: #fff; background: var(--voice-accent, #6d28d9);
+  font: inherit; font-size: 12.5px; font-weight: 700;
+}
+/* The paper plane points the way the text runs. */
+:global([dir="rtl"]) .micLive svg { transform: scaleX(-1); }
+.time { font-variant-numeric: tabular-nums; min-width: 28px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #ff5a5f; animation: voicePulse 1.2s ease-in-out infinite; }
+@keyframes voicePulse { 50% { opacity: .35; } }
+.ctl.micCancel {
+  width: 24px; height: 24px; border-radius: 50%; padding: 0; cursor: pointer;
+  border: 1px solid var(--voice-border, #e2d6fb); background: transparent;
+  color: var(--voice-muted, #6b7280); font-size: 15px; line-height: 1;
+}
+.ctl.micCancel:hover { color: #b42318; border-color: #f3c4bf; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dot, .spinner { animation: none; }
+}

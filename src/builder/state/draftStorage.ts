@@ -10,6 +10,7 @@
  */
 
 import type { ProjectDoc } from '../types';
+import { deleteDraft, rememberedFolder } from './folderDrafts';
 
 const PREFIX = 'builder:draft:';
 
@@ -312,4 +313,18 @@ export function clearDraft(agentSlug: string): void {
   } catch {
     /* noop */
   }
+}
+
+/**
+ * Throw away this browser's copies of the agent — the localStorage draft AND
+ * the connected folder's file — so the next load is the server's agent and
+ * nothing else. The folder copy must go too: the mount effect would read it
+ * back in. Used by Reset and by the idle lock (#1091).
+ */
+export async function discardLocalCopies(agentSlug: string): Promise<void> {
+  clearDraft(agentSlug);
+  try {
+    const folder = await rememberedFolder();
+    if (folder) await deleteDraft(folder, agentSlug);
+  } catch { /* folder gone or permission withdrawn */ }
 }

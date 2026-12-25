@@ -1,0 +1,29 @@
+/* Voice (#1072) — layout only; the controls are the Web search / Data protection modal's. */
+
+.parts { display: flex; flex-direction: column; gap: 2px; padding-left: 4px; }
+.dim { opacity: .5; }
+
+.voiceLine { display: grid; grid-template-columns: 1fr 140px; gap: 10px; }
+.lang { min-width: 0; }
+
+.sayHead { display: flex; align-items: center; justify-content: space-between; min-height: 24px; }
+.sayRow { display: grid; grid-template-columns: 1fr 18px 1fr 26px; align-items: center; gap: 6px; }
+.arrow { text-align: center; color: var(--text-muted, #9ca3af); }
+.remove {
+  width: 26px; height: 26px; border-radius: 6px; padding: 0; cursor: pointer;
+  border: 1px solid var(--border-color, #e5e7eb); background: transparent;
+  color: var(--text-muted, #6b7280); font-size: 15px; line-height: 1;
+}
+.remove:hover { color: #b42318; border-color: #f3c4bf; }
+.add {
+  align-self: flex-start; padding: 5px 10px; border-radius: 6px; cursor: pointer;
+  border: 1px dashed var(--border-color, #d1d5db); background: transparent;
+  font: inherit; font-size: 12.5px; color: var(--primary-color, #6366f1);
+}
+.add:disabled { opacity: .5; cursor: default; }
+
+.tryRow {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px;
+  /* The shared Listen pill (src/voice/) in the Builder's indigo. */
+  --voice-accent: var(--primary-color, #6366f1); --voice-soft: #eef2ff; --voice-border: #c7d2fe;
+}

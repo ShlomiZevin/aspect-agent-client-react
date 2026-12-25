@@ -35,10 +35,10 @@ import type {
   ProjectDoc,
   TalkerConfig,
 } from '../types';
-import { clearDraft, isUnsent, loadDraft, markUnsent, saveDraft, normalizeMainStepFlags } from './draftStorage';
+import { discardLocalCopies, isUnsent, loadDraft, markUnsent, saveDraft, normalizeMainStepFlags } from './draftStorage';
 import { hasHeldWrites, subscribeAccess } from '../../access/store';
 import {
-  deleteDraft, draftModifiedAt, isSupported as folderSupported, readDraft,
+  draftModifiedAt, isSupported as folderSupported, readDraft,
   rememberedFolder, writeDraft,
 } from './folderDrafts';
 import { talkerPlugin, TALKER_PLUGIN_ID } from '../plugins/talker/addon.talker';
@@ -496,7 +496,7 @@ interface BuilderState {
   // Agent-level
   updateAgent: (
     agentId: ID,
-    patch: Partial<Pick<AgentDoc, 'name' | 'spec' | 'persona' | 'personas' | 'defaultCrewId' | 'fields' | 'domains' | 'tags' | 'parameters' | 'enums' | 'snippets' | 'liveBrain' | 'profiler' | 'triggers' | 'modelRoute' | 'dataProtection'>>,
+    patch: Partial<Pick<AgentDoc, 'name' | 'spec' | 'persona' | 'personas' | 'defaultCrewId' | 'fields' | 'domains' | 'tags' | 'parameters' | 'enums' | 'snippets' | 'liveBrain' | 'profiler' | 'triggers' | 'modelRoute' | 'dataProtection' | 'voice'>>,
   ) => void;
   /**
    * Rename a declared domain. Cascades through `agent.domains`,
@@ -1399,7 +1399,7 @@ export function BuilderProvider({ agentSlug, ownerUserId, initialDoc, children }
 
   // ── Agent ──
   const updateAgent = useCallback(
-    (agentId: ID, patch: Partial<Pick<AgentDoc, 'name' | 'spec' | 'persona' | 'personas' | 'defaultCrewId' | 'fields' | 'domains' | 'tags' | 'parameters' | 'enums' | 'snippets' | 'liveBrain' | 'profiler' | 'triggers' | 'modelRoute' | 'dataProtection'>>) => {
+    (agentId: ID, patch: Partial<Pick<AgentDoc, 'name' | 'spec' | 'persona' | 'personas' | 'defaultCrewId' | 'fields' | 'domains' | 'tags' | 'parameters' | 'enums' | 'snippets' | 'liveBrain' | 'profiler' | 'triggers' | 'modelRoute' | 'dataProtection' | 'voice'>>) => {
       setDoc(d => ({
         ...d,
         agents: d.agents.map(a => (a.id === agentId ? { ...a, ...patch } : a)),
@@ -2932,14 +2932,10 @@ export function BuilderProvider({ agentSlug, ownerUserId, initialDoc, children }
     // see "dirty" right after Reset. Reload sidesteps all of them —
     // every cache, every ref, every effect starts from scratch and
     // BuilderApp's initial fetchProject is the single source of truth.
-    clearDraft(agentSlug);
-    // The folder copy has to go too, and BEFORE the reload: the mount
-    // effect would otherwise read it back in and resurrect exactly the
-    // work Reset was asked to destroy.
-    try {
-      const folder = await rememberedFolder();
-      if (folder) await deleteDraft(folder, agentSlug);
-    } catch { /* folder gone or permission withdrawn */ }
+    // The folder copy goes too, and BEFORE the reload: the mount effect
+    // would otherwise read it back in and resurrect exactly the work
+    // Reset was asked to destroy.
+    await discardLocalCopies(agentSlug);
     if (typeof window !== 'undefined') {
       window.location.reload();
     }

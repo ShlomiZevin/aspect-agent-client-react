@@ -245,9 +245,26 @@ async function customerFetch(auth: CustomerAuth, url: string, init?: RequestInit
   return res;
 }
 
+// ── A page that may refuse its own changes ─────────────────────────
+
+/**
+ * A page can stop its own changes before they leave: the Builder's idle lock
+ * (#1091) refuses every write from an agent screen that sat unused for an
+ * hour, so a stale screen can never save over newer settings. The gate
+ * answers with the error to throw, or null to let the call go. Reads are
+ * never asked.
+ */
+export type WriteGate = (url: string) => Error | null;
+let writeGate: WriteGate | null = null;
+export function setWriteGate(gate: WriteGate | null): void { writeGate = gate; }
+
 // ── The call ───────────────────────────────────────────────────────
 
 export async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
+  if (writeGate && !READS.includes(methodOf(init))) {
+    const refused = writeGate(url);
+    if (refused) throw refused;
+  }
   if (customer) return customerFetch(customer, url, init);
 
   const elsewhere = !onStaffPage();

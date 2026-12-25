@@ -33,6 +33,11 @@
   width: min(360px, 92vw);
 }
 
+/* Wider card for a longer message (the idle lock, #1091). */
+.gateCardWide {
+  width: min(460px, 92vw);
+}
+
 /* Compact "loading" variant — narrower & a touch more vertical
  * breathing room around the spinner. */
 .gateCardLoading {

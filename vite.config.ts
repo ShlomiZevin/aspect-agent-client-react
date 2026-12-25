@@ -78,6 +78,9 @@ export default defineConfig({
       // (builder/protection/detectors.mjs) — the browser runs the exact
       // rules the server gate runs, so the two sides can never disagree.
       '@protection': path.resolve(__dirname, '../aspect-agent-server/builder/protection'),
+      // Same trick (board #1072): an agent's voice setting — defaults, checks and
+      // the stored form are builder/voice/voiceSettings.mjs, read by both sides.
+      '@voice': path.resolve(__dirname, '../aspect-agent-server/builder/voice'),
       // Same trick again, for prose rather than code: the agent-building
       // instructions the "Work with your AI" wizard hands out are the
       // SAME file a developer reads in the server repo. Imported with

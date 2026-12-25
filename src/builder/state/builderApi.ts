@@ -432,6 +432,9 @@ export interface ChatInfo {
     agentBody: Pick<AgentBody, 'dataProtection' | 'defaultCrewId'>;
     crewBodies: Record<string, Pick<CrewBody, 'dataProtection'>>;
   };
+  /** Voice in the chat (#1072): which of the two buttons the page shows.
+   *  Absent on an older server = both off. */
+  voice?: { record: boolean; readAloud: boolean };
 }
 
 /**
