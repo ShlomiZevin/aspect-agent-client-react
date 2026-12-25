@@ -1,0 +1,102 @@
+/* A user's personal link (#1067) — the lavender box of the add-user concept
+   (lybi-website/art-source/ui/manage-users-1067/b-add-user-link-flare.jpg).
+   Tokens: src/manage/tokens.css. */
+
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--m-lav-200);
+  border-radius: var(--m-radius);
+  background: var(--m-lav-100);
+}
+
+/* Before the user exists: the same box, faded — its space is kept, so adding never resizes the window. */
+.boxOff {
+  background: var(--m-bg);
+  border-color: var(--m-line);
+  opacity: 0.55;
+}
+
+.copy:disabled {
+  cursor: default;
+}
+
+.copy:disabled:hover {
+  background: var(--m-plum);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.link {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--m-line-strong);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-card);
+  color: var(--m-text);
+  font: inherit;
+  font-size: var(--m-fs-sm);
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.link:focus {
+  outline: none;
+  border-color: var(--m-lav-ink);
+  box-shadow: 0 0 0 2px var(--m-lav-200);
+}
+
+.copy {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--m-radius-sm);
+  background: var(--m-plum);
+  color: #fff;
+  font: inherit;
+  font-size: var(--m-fs-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.copy:hover {
+  background: var(--m-plum-hover);
+}
+
+/* Both words share one cell: the wider one sets the size. */
+.words {
+  display: inline-grid;
+}
+
+.words > span {
+  grid-area: 1 / 1;
+  text-align: center;
+}
+
+.hidden {
+  visibility: hidden;
+}
+
+.signIn {
+  margin: 0;
+  font-size: var(--m-fs-sm);
+  color: var(--m-muted);
+}
+
+.strong {
+  color: var(--m-text);
+  font-weight: 600;
+}

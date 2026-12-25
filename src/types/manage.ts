@@ -288,7 +288,14 @@ export interface TeamResponse {
 }
 
 /**
- * One person of an agent's customer chat (tasks #999, #982) — mirrors
+ * Which people a user is (#1067) — read from what is known, never marked:
+ * real = came to the agent by themselves · demo = added by us (Admin / Add
+ * user), e.g. for a bank · internal = us and simulations.
+ */
+export type ManageUserKind = 'real' | 'demo' | 'internal';
+
+/**
+ * One person of an agent (tasks #999, #982, #1067) — mirrors
  * builder/services/manageUsers.js. On "all" a person on two agents is two rows.
  */
 export interface ManageUser {
@@ -297,8 +304,9 @@ export interface ManageUser {
   phone: string | null;
   email: string | null;
   externalId: string | null;
-  /** 'real' = marked "Real customer" (#968); everyone else is a test user. */
-  audience: 'real' | 'test';
+  kind: ManageUserKind;
+  /** Added by Add user: signs in at the agent's /<slug>/go with this name and phone — their personal link. */
+  signsInAtGo: boolean;
   /** Suspended right now — by hand, or by the auto-suspend time passing (#1002). */
   suspended: boolean;
   suspendedAt: string | null;
@@ -308,7 +316,7 @@ export interface ManageUser {
   autoSuspended: boolean;
   agentSlug: string;
   agentName: string;
-  /** Customer-chat conversations on this agent. */
+  /** Customer-chat (and simulated) conversations on this agent. */
   conversations: number;
   createdAt: string | null;
   lastActiveAt: string | null;
@@ -322,8 +330,8 @@ export interface ManageUsersResponse {
   agentSlug: string | null;
   filter?: string | null;
   users: ManageUser[];
-  real: number;
-  test: number;
+  /** Each kind's full number (a kind lists its `limit` most recently active). */
+  counts: Record<ManageUserKind, number>;
   truncated: boolean;
   limit: number;
   checkedAt: string;
@@ -335,6 +343,8 @@ export interface ManageUserConversation {
   startedAt: string | null;
   lastActivityAt: string | null;
   audience: 'real' | 'test';
+  /** A simulation (a simulated person's conversation), not the customer chat. */
+  simulation: boolean;
   phase: string | null;
   messageCount: number;
 }
