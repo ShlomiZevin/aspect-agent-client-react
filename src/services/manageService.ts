@@ -14,13 +14,14 @@ import type {
   ManageUser, ManageUserDetail, ManageUsersResponse, ManageConversationsResponse,
   FieldSetupChange, FieldSetupResponse, TeamResponse, ErrorCenterResponse, ErrorCasesResponse, AlertMinSeverity,
   RetentionKind, RetentionPeriod, RetentionStatus, ManageLiveDataResponse, ManageLiveRunStart,
-  WhatsAppResponse, WhatsAppChangeResult, WhatsAppTeam, WhatsAppTemplateChoice,
+  WhatsAppResponse, WhatsAppChangeResult, WhatsAppTeam, WhatsAppTemplateChoice, WhatsAppPhoneResult,
   ManageModelUsageResponse, ManageModelUsageOverview, ManageBillingResponse,
 } from '../types/manage';
 import type { UsageInteraction } from '../builder/state/builderApi';
 import type { LiveRun } from '../builder/types';
 import type {
   ConversationChannel, ConversationTileFilter, ManageConversationListResponse, ManageConversationReader, ManageRun,
+  WhatsAppSendOptions, WhatsAppSendResult,
 } from '../types/manageConversations';
 
 /** The conversations page's list query (#1066). */
@@ -270,6 +271,25 @@ export const manageService = {
   setWhatsAppTemplates: (phoneNumberId: string, templates: { name: string; language: string }[]) =>
     request<WhatsAppTemplateChoice>(`/whatsapp/numbers/${encodeURIComponent(phoneNumberId)}/templates`,
       { method: 'PUT', body: JSON.stringify({ templates }) }),
+
+  /** A customer's phone → an agent on a number, or move it to another (#1092). One agent per phone per number. */
+  setWhatsAppPhone: (phoneNumberId: string, phone: string, agentId: string) =>
+    request<WhatsAppPhoneResult>(`/whatsapp/numbers/${encodeURIComponent(phoneNumberId)}/phones`,
+      { method: 'PUT', body: JSON.stringify({ phone, agentId }) }),
+
+  /** Remove a phone's match: it goes to the number's own agent again. */
+  removeWhatsAppPhone: (phoneNumberId: string, phone: string) =>
+    request<{ removed: boolean; phoneNumberId: string; phone: string }>(
+      `/whatsapp/numbers/${encodeURIComponent(phoneNumberId)}/phones/${encodeURIComponent(phone)}`, { method: 'DELETE' }),
+
+  /** A WhatsApp conversation: the number's approved templates, and whether one can go now (#1101, every-agent grant only). */
+  getConversationTemplates: (agentSlug: string, conversationId: number) =>
+    request<WhatsAppSendOptions>(`/agents/${encodeURIComponent(agentSlug)}/conversations/${conversationId}/whatsapp-templates`),
+
+  /** Send one on its own to the conversation's phone; it becomes the agent's message in the conversation. */
+  sendConversationTemplate: (agentSlug: string, conversationId: number, t: { name: string; language: string }, values: Record<string, string>) =>
+    request<WhatsAppSendResult>(`/agents/${encodeURIComponent(agentSlug)}/conversations/${conversationId}/whatsapp-templates`,
+      { method: 'POST', body: JSON.stringify({ name: t.name, language: t.language, values }) }),
 
   /** Back to the default reply (no agent). Same 409 as connect. */
   disconnectWhatsAppNumber: (phoneNumberId: string, confirm = false) =>

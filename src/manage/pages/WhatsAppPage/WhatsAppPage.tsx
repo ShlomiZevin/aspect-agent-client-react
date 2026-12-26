@@ -16,6 +16,9 @@
  *   templates  per number, the templates sent when the customer hasn't
  *              written for over a day (#1094) — Meta's status on each; the
  *              window TemplatesModal ticks them.
+ *   phones     per number, customers' phones answered by another agent
+ *              (#1092): every other phone goes to the number's agent. Add /
+ *              change in PhoneMatchModal, remove after ConfirmModal.
  *   history    the latest changes, newest first.
  * Nothing resizes: the notice line is reserved; a running change disables
  * its card in place. Numbers are Meta's: nothing here adds or removes one.
@@ -23,14 +26,17 @@
  */
 
 import { useEffect, useMemo, useState } from 'react';
-import type { WhatsAppChange, WhatsAppConfirmNeeded, WhatsAppNumber, WhatsAppResponse } from '../../../types/manage';
+import type { WhatsAppChange, WhatsAppConfirmNeeded, WhatsAppNumber, WhatsAppPhoneMatch, WhatsAppResponse } from '../../../types/manage';
 import { ManageApiError, manageService } from '../../../services/manageService';
 import type { ManagePageProps } from '../../pages';
-import { IconAgent, IconAlert, IconAutoReply, IconClock, IconPerson, IconPlug, IconRefresh, IconSwap, IconTeam, IconWhatsApp } from '../../icons';
+import {
+  IconAgent, IconAlert, IconAutoReply, IconClock, IconPerson, IconPlug, IconPlus, IconRefresh, IconSwap, IconTeam, IconTrash, IconWhatsApp,
+} from '../../icons';
 import { COPY } from '../../copy';
 import { agoText, shortWhen } from '../../when';
-import { PickAgentModal, SwitchConfirmModal, TeamPhonesModal, TemplatesModal } from './WhatsAppModals';
-import { WA, numberName, qualityPill, statusPill, teamPhone, templatePill, waErrorText, waLoadText } from './whatsAppCopy';
+import { ConfirmModal } from '../../components/ConfirmModal/ConfirmModal';
+import { PhoneMatchModal, PickAgentModal, SwitchConfirmModal, TeamPhonesModal, TemplatesModal } from './WhatsAppModals';
+import { WA, customerPhone, numberName, qualityPill, statusPill, teamPhone, templatePill, waErrorText, waLoadText } from './whatsAppCopy';
 import p from '../CustomerProblemsPage/CustomerProblemsPage.module.css';
 import u from '../UsersPage/UsersPage.module.css';
 import w from './WhatsAppPage.module.css';
@@ -92,6 +98,62 @@ function NumberRow({ n, busy, now, onPick }: { n: WhatsAppNumber; busy: boolean;
   );
 }
 
+// ─── Customers' phones with their own agent (#1092) ───────────────
+
+/**
+ * One number's matched phones — design a1-phones-sunburst: "every other
+ * phone ← the number's agent", then a row per phone ← its agent, each with
+ * change / remove. Adding and changing open PhoneMatchModal; removing asks
+ * in ConfirmModal.
+ */
+function PhonesCard({ n, list, titled, now, onAdd, onChange, onRemove }: {
+  n: WhatsAppNumber; list: WhatsAppPhoneMatch[]; titled: boolean; now: Date;
+  onAdd: () => void; onChange: (x: WhatsAppPhoneMatch) => void; onRemove: (x: WhatsAppPhoneMatch) => void;
+}) {
+  const numberAgent = n.agent && !n.agent.archived ? n.agent.name : null;
+  return (
+    <section className={`${p.card} ${u.card}`}>
+      <header className={p.cardHead}>
+        <h2 className={p.cardTitle} title={WA.phonesTip}>
+          <IconPerson size={14} /> {WA.phonesTitle} <span className={p.count}>({list.length})</span>
+          {titled && <span className={w.phonesNumber} dir="auto">· {numberName(n.name, n.displayPhone, n.phoneNumberId)}</span>}
+        </h2>
+        <button type="button" className={p.refresh} onClick={onAdd}><IconPlus size={14} />{WA.phonesAdd}</button>
+      </header>
+      <p className={w.phonesOthers}>
+        <span>{WA.phonesOthers}</span>
+        <span className={w.arrow} aria-hidden>←</span>
+        <span className={`${w.phoneAgent} ${numberAgent ? '' : w.phoneAgentOff}`} dir="auto">
+          {numberAgent ? <IconAgent size={14} /> : <IconAutoReply size={14} />}{numberAgent || WA.autoReply}
+        </span>
+      </p>
+      {list.length === 0 ? (
+        <p className={w.noChanges}>{WA.phonesNone}</p>
+      ) : (
+        <ul className={w.phoneList}>
+          {list.map(x => (
+            <li key={x.phone} className={w.phoneRow} title={x.updatedAt ? WA.phoneChangedTip(shortWhen(x.updatedAt, now), x.updatedBy) : undefined}>
+              <span className={w.phoneWho}>
+                <span className={w.phoneDigits}>{customerPhone(x.phone)}</span>
+                {x.contactName && <span className={w.phoneContact} dir="auto">{x.contactName}</span>}
+              </span>
+              <span className={w.arrow} aria-hidden>←</span>
+              <span className={`${w.phoneAgent} ${x.agent.archived ? w.phoneAgentOff : ''}`} dir="auto" title={x.agent.archived ? WA.phoneArchivedTip : undefined}>
+                <IconAgent size={14} />{x.agent.name}
+                {x.agent.archived && <span className={`${w.pill} ${w.toneWarn}`}>{WA.archived}</span>}
+              </span>
+              <span className={w.phoneActions}>
+                <button type="button" className={w.iconBtn} onClick={() => onChange(x)} title={WA.phoneChange} aria-label={WA.phoneChange}><IconSwap size={14} /></button>
+                <button type="button" className={`${w.iconBtn} ${w.iconBtnDanger}`} onClick={() => onRemove(x)} title={WA.phoneRemove} aria-label={WA.phoneRemove}><IconTrash size={14} /></button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 // ─── History ───────────────────────────────────────────────────────
 
 function kindOf(c: WhatsAppChange): { text: string; cls: string } {
@@ -144,6 +206,8 @@ export function WhatsAppPage(_props: ManagePageProps) {
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [editingTeam, setEditingTeam] = useState(false);
   const [editingAway, setEditingAway] = useState<WhatsAppNumber | null>(null);
+  const [editingPhone, setEditingPhone] = useState<{ number: WhatsAppNumber; match: WhatsAppPhoneMatch | null } | null>(null);
+  const [removingPhone, setRemovingPhone] = useState<{ number: WhatsAppNumber; match: WhatsAppPhoneMatch } | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -224,6 +288,27 @@ export function WhatsAppPage(_props: ManagePageProps) {
     }
   };
 
+  /** A customer's phone → an agent on a number (#1092): the server normalizes the phone and refuses one that can't be. */
+  const savePhone = async (n: WhatsAppNumber, phone: string, agentId: string): Promise<string | null> => {
+    try {
+      const r = await manageService.setWhatsAppPhone(n.phoneNumberId, phone, agentId);
+      setEditingPhone(null);
+      if (r.changed) setNotice({ text: WA.phoneSaved(customerPhone(r.phone), r.to.name) });
+      reload();
+      return null;
+    } catch (err) {
+      if (err instanceof ManageApiError && err.code === 'too_many') return WA.phoneTooMany;
+      return waErrorText(err);
+    }
+  };
+
+  const removePhone = async (n: WhatsAppNumber, x: WhatsAppPhoneMatch) => {
+    await manageService.removeWhatsAppPhone(n.phoneNumberId, x.phone);
+    setRemovingPhone(null);
+    setNotice({ text: WA.phoneRemoved(customerPhone(x.phone)) });
+    reload();
+  };
+
   const confirmed = async ({ number, agentId }: Confirm) => {
     setBusy(number.phoneNumberId);
     try {
@@ -275,6 +360,13 @@ export function WhatsAppPage(_props: ManagePageProps) {
                 ))}
               </ul>
             )}
+
+            {data.numbers.map(n => (
+              <PhonesCard key={n.phoneNumberId} n={n} list={data.phones?.[n.phoneNumberId] || []} titled={data.numbers.length > 1} now={now}
+                onAdd={() => { setNotice(null); setEditingPhone({ number: n, match: null }); }}
+                onChange={x => { setNotice(null); setEditingPhone({ number: n, match: x }); }}
+                onRemove={x => { setNotice(null); setRemovingPhone({ number: n, match: x }); }} />
+            ))}
 
             <section className={`${p.card} ${u.card}`}>
               <header className={p.cardHead}>
@@ -365,6 +457,28 @@ export function WhatsAppPage(_props: ManagePageProps) {
           picked={data.templates.choices[editingAway.phoneNumberId]?.templates || []}
           onSave={templates => saveAway(editingAway, templates)}
           onClose={() => setEditingAway(null)}
+        />
+      )}
+      {editingPhone && data && (
+        <PhoneMatchModal
+          number={editingPhone.number}
+          phone={editingPhone.match?.phone ?? null}
+          current={editingPhone.match?.agent.id ?? null}
+          agents={data.agents}
+          onSave={(phone, agentId) => savePhone(editingPhone.number, phone, agentId)}
+          onClose={() => setEditingPhone(null)}
+        />
+      )}
+      {removingPhone && (
+        <ConfirmModal
+          title={WA.phoneRemoveTitle}
+          body={WA.phoneRemoveBody(customerPhone(removingPhone.match.phone),
+            removingPhone.number.agent && !removingPhone.number.agent.archived ? removingPhone.number.agent.name : null)}
+          confirmLabel={WA.phoneRemoveYes}
+          danger
+          onConfirm={() => removePhone(removingPhone.number, removingPhone.match)}
+          onClose={() => setRemovingPhone(null)}
+          failText={waErrorText}
         />
       )}
       {confirm && (

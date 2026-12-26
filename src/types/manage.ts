@@ -186,7 +186,12 @@ export type ManageErrorCode =
   // WhatsApp team phones (#1077) — whatsappWebhook/team.js TeamError codes.
   | 'bad_phone' | 'phones_required' | 'too_many'
   // WhatsApp templates outside the 24 hours (#1094) — whatsappWebhook/templates.js TemplatesError codes.
-  | 'templates_required' | 'template_not_found' | 'template_ambiguous' | 'template_needs_params';
+  | 'templates_required' | 'template_not_found' | 'template_ambiguous' | 'template_needs_params'
+  // A customer's phone matched to an agent on a number (#1092) — whatsappWebhook/phones.js.
+  | 'whatsapp_phones_missing'
+  // A template sent from a conversation (#1101) — whatsappWebhook/sendTemplate.js SendError codes.
+  | 'not_found' | 'not_whatsapp' | 'phone_elsewhere' | 'newer_conversation' | 'template_required' | 'template_not_approved'
+  | 'template_not_fillable' | 'template_value_missing' | 'template_value_bad' | 'meta_refused' | 'meta_failed' | 'sent_not_recorded';
 
 // ─── The error center (#1046) — builder/services/errorCenterOverview.js ──
 
@@ -556,6 +561,28 @@ export interface WhatsAppResponse {
   team: WhatsAppTeam | null;
   /** The WABA's templates + each number's picks for a customer silent over a day (#1094). null = could not be read. */
   templates: WhatsAppTemplates | null;
+  /** Customers' phones matched to another agent, by phoneNumberId (#1092). A number with no entry has none. */
+  phones: Record<string, WhatsAppPhoneMatch[]>;
+}
+
+/** A customer's phone answered by its own agent on a number (#1092) — whatsappWebhook/phones.js. */
+export interface WhatsAppPhoneMatch {
+  /** Digits with the country code (972501234567). */
+  phone: string;
+  agent: WhatsAppAgentRef & { archived: boolean };
+  /** The name we know for the person (their WhatsApp name), if they ever wrote. */
+  contactName: string | null;
+  updatedBy: string | null;
+  updatedAt: string | null;
+}
+
+/** PUT /api/manage/whatsapp/numbers/:id/phones { phone, agentId } */
+export interface WhatsAppPhoneResult {
+  changed: boolean;
+  number: { phoneNumberId: string; displayPhone: string | null; name: string | null };
+  phone: string;
+  from: WhatsAppAgentRef | null;
+  to: WhatsAppAgentRef;
 }
 
 /** One message template in the WhatsApp account, live from Meta (#1094). */
