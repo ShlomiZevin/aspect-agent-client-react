@@ -67,6 +67,70 @@ export interface ReaderMessage {
   /** The person's message received → this reply saved (builder/runtime/replyTiming.js); null on older replies. */
   replyMs: number | null;
   firstTextMs: number | null;
+  /**
+   * On a WhatsApp conversation only (#1100): where the message got to —
+   * null when nothing of it went out to WhatsApp (the customer's messages).
+   */
+  whatsapp?: WhatsAppDelivery | null;
+}
+
+/** whatsappWebhook/delivery.js — joined by wamid to Meta's statuses. */
+export interface WhatsAppDelivery {
+  state: 'sent' | 'delivered' | 'read' | 'failed';
+  /** When it reached that state (Meta's time). */
+  at: string | null;
+  /** Failed: Meta's reason (English, as Meta wrote it) or why it never went out. */
+  reason: string | null;
+  /** Failed before reaching Meta (no WhatsApp message id). */
+  notSent?: boolean;
+  /** Sent in several parts (WhatsApp's length limit): as far as the least advanced one. */
+  parts: number;
+  /** It went as a template (a trigger outside the 24 hours, or one sent from here). */
+  template: { name: string; language: string } | null;
+}
+
+/** GET /api/manage/agents/:slug/conversations/:id/whatsapp-templates (#1101) — whatsappWebhook/sendTemplate.js */
+export interface WhatsAppSendOptions {
+  conversationId: number;
+  phone: string;
+  phoneNumberId: string;
+  displayPhone: string | null;
+  numberName: string | null;
+  /** A template can't go to this conversation now: the phone answers elsewhere, or the person has a newer conversation. */
+  blocked: { code: 'phone_elsewhere' | 'newer_conversation'; message: string; agent?: { id: string; slug: string | null; name: string } | null; conversationId?: number } | null;
+  /** The account's APPROVED templates that can be filled here. */
+  templates: WhatsAppSendTemplate[];
+  /** Approved, but with a media header or a special button — not sendable from here. */
+  notFillable: { name: string; language: string }[];
+  metaError: string | null;
+  metaErrorCode: string | null;
+}
+
+export interface WhatsAppSendTemplate {
+  name: string;
+  language: string;
+  category: string | null;
+  header: string | null;
+  text: string | null;
+  variables: WhatsAppTemplateVariable[];
+  parameterFormat: 'NAMED' | 'POSITIONAL';
+}
+
+/** One blank of a template: `key` is what the values are sent under. */
+export interface WhatsAppTemplateVariable {
+  key: string;
+  where: 'header' | 'body' | 'button';
+  name: string;
+  buttonIndex?: number;
+  example: string | null;
+}
+
+/** POST …/whatsapp-templates { name, language, values } */
+export interface WhatsAppSendResult {
+  messageId: number;
+  wamid: string;
+  text: string;
+  template: { name: string; language: string };
 }
 
 /** GET /api/manage/agents/:slug/conversations/:id/reader */

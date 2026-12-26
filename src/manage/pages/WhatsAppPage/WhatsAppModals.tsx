@@ -9,6 +9,8 @@
  *                       server's own warning in "מה יקרה עכשיו".
  *   TemplatesModal      the templates a number sends when the customer hasn't
  *                       written for over a day (#1094).
+ *   PhoneMatchModal     a customer's phone → the agent that answers it on a
+ *                       number (#1092); removing one asks in ConfirmModal.
  * All keep a reserved error line: a refusal never resizes the window.
  */
 
@@ -154,6 +156,79 @@ export function SwitchConfirmModal({ kind, number, currentAgent, warning, onConf
             {busy ? COPY.working : disconnect ? WA.yesDisconnect : WA.yesSwitch}
           </button>
           <button ref={keepBtn} type="button" className={`${m.closeBtn} ${w.confirmBtn}`} onClick={onClose} disabled={busy}>{WA.keep}</button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A customer's phone → the agent that answers it on a number (#1092) — design
+ * a2-phones-modal-flare: the phone, then which agent (the picker's radio
+ * list). A phone already matched keeps its phone and changes only its agent.
+ */
+export function PhoneMatchModal({ number, phone, current, agents, onSave, onClose }: {
+  number: WhatsAppNumber;
+  /** The phone's digits when changing an existing match; null = a new one. */
+  phone: string | null;
+  /** The agent it goes to today (a match being changed). */
+  current: string | null;
+  agents: { id: string; name: string }[];
+  /** An error to show, or null when saved (the page closes the window). */
+  onSave: (phone: string, agentId: string) => Promise<string | null>;
+  onClose: () => void;
+}) {
+  const [text, setText] = useState(phone ? `+${phone}` : '');
+  const [value, setValue] = useState<string | null>(current);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  useEscape(onClose, busy);
+  useEffect(() => { if (!phone) input.current?.focus(); }, [phone]);
+
+  const submit = async () => {
+    if (!value) return;
+    if (!/^\+?[\d\s().-]{8,22}$/.test(text.trim())) { setError(WA.phoneBad); return; }
+    setBusy(true);
+    setError(null);
+    const problem = await onSave(text.trim(), value);
+    if (problem) { setError(problem); setBusy(false); }
+  };
+
+  return (
+    <div className={m.backdrop} data-manage-root dir="rtl" lang="he" onMouseDown={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+      <div className={`${m.dialog} ${w.pickDialog}`} role="dialog" aria-modal="true" aria-labelledby="wa-phone-title">
+        <header className={m.head}>
+          <div className={m.headText}>
+            <h2 id="wa-phone-title" className={m.title} title={WA.phonesTip}>{phone ? WA.phoneEditTitle : WA.phoneAddTitle}</h2>
+            <div className={m.headMeta}><span>{numberName(number.name, number.displayPhone, number.phoneNumberId)}</span></div>
+          </div>
+          <button type="button" className={m.close} onClick={onClose} disabled={busy} aria-label={COPY.close}><IconClose size={16} /></button>
+        </header>
+        <div className={`${m.body} ${w.pickBody}`}>
+          <label className={w.teamField}>
+            <span className={w.teamLabel}>{WA.phoneField}</span>
+            <input ref={input} className={w.phoneInput} dir="ltr" type="tel" spellCheck={false} value={text} readOnly={!!phone}
+              placeholder={WA.teamPlaceholder} disabled={busy} onChange={e => { setText(e.target.value); setError(null); }}
+              onKeyDown={e => { if (e.key === 'Enter') void submit(); }} />
+          </label>
+          <fieldset className={`${f.group} ${w.pickGroup}`}>
+            <legend className={w.teamLabel}>{WA.phoneAgentLegend}</legend>
+            {agents.map(a => (
+              <label key={a.id} className={`${f.option} ${w.option}`}>
+                <input type="radio" name="wa-phone-agent" checked={value === a.id} disabled={busy} onChange={() => { setValue(a.id); setError(null); }} />
+                <span className={`${f.optionLabel} ${w.optionName}`} dir="auto" title={a.name}>{a.name}</span>
+                <span className={w.optionTag}>{a.id === current ? WA.nowTag : a.id === number.agent?.id ? WA.numberAgentTag : ''}</span>
+              </label>
+            ))}
+          </fieldset>
+          <p className={w.phoneNext}><IconInfo size={14} />{WA.phoneNext}</p>
+          <p className={c.error} role="status">{error || ' '}</p>
+        </div>
+        <footer className={m.foot}>
+          <button type="button" className={m.closeBtn} onClick={onClose} disabled={busy}>{COPY.cancel}</button>
+          <button type="button" className={c.confirm} onClick={() => void submit()}
+            disabled={busy || !value || !text.trim() || (!!phone && value === current)}>{busy ? COPY.working : WA.save}</button>
         </footer>
       </div>
     </div>

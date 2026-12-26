@@ -139,7 +139,40 @@ export const WA = {
   awaySaved: 'התבניות נשמרו',
   awayMetaError: 'לא ניתן לקרוא את התבניות מ-Meta כרגע',
   awayRefused: 'אחת התבניות לא זמינה לבחירה. אפשר לרענן ולנסות שוב.',
+
+  // A customer's phone answered by its own agent on a number (#1092)
+  phonesTitle: 'ניתוב לפי מספר הלקוח',
+  phonesTip: 'מספר לקוח שמותאם לסוכן נענה בסוכן הזה. כל מספר אחר נענה בסוכן של המספר. כשמספר עובר לסוכן אחר, ההודעה הבאה ממנו פותחת שיחה עם הסוכן החדש.',
+  phonesOthers: 'כל מספר אחר',
+  phonesAdd: 'הוספת התאמה',
+  phonesNone: 'אין התאמות',
+  phoneChange: 'החלפת סוכן',
+  phoneRemove: 'הסרת ההתאמה',
+  phoneArchivedTip: 'הסוכן בארכיון, ולכן הסוכן של המספר עונה',
+  phoneChangedTip: (when: string, by: string | null) => `עודכן ${when}${by ? ` · ${by}` : ''}`,
+  phoneAddTitle: 'התאמת מספר לסוכן',
+  phoneEditTitle: 'איזה סוכן עונה למספר?',
+  phoneField: 'מספר טלפון',
+  phoneAgentLegend: 'איזה סוכן עונה?',
+  numberAgentTag: 'הסוכן של המספר',
+  phoneNext: 'ההודעה הבאה מהמספר תפתח שיחה עם הסוכן שנבחר',
+  phoneBad: 'זה לא נראה כמו מספר טלפון',
+  phoneTooMany: 'אפשר עד 500 התאמות במספר',
+  phoneSaved: (phone: string, agent: string) => `${phone} נענה עכשיו בסוכן ${agent}`,
+  phoneRemoveTitle: 'להסיר את ההתאמה?',
+  phoneRemoveBody: (phone: string, agent: string | null) => (agent
+    ? `${phone} יחזור לסוכן של המספר, ${agent}. ההודעה הבאה ממנו תפתח שיחה איתו.`
+    : `${phone} יחזור למענה האוטומטי של המספר.`),
+  phoneRemoveYes: 'כן, להסיר',
+  phoneRemoved: (phone: string) => `ההתאמה של ${phone} הוסרה`,
+  phonesNotReady: 'ניתוב לפי מספר הלקוח עוד לא פעיל בסביבה הזו',
 };
+
+/** "972501234567" → "+972 50-123-4567" for an Israeli mobile, else "+<digits>" (left to right in a Hebrew line). */
+export function customerPhone(digits: string): string {
+  const il = /^972(5\d)(\d{3})(\d{4})$/.exec(digits);
+  return ltr(il ? `+972 ${il[1]}-${il[2]}-${il[3]}` : `+${digits}`);
+}
 
 /** Meta's template status → a small pill. */
 const TEMPLATE_STATUS: Record<string, { text: string; tone: Tone }> = {
@@ -176,6 +209,8 @@ export function waErrorText(err: unknown): string {
     case 'agent_not_found': return 'הסוכן לא נמצא.';
     case 'agent_archived': return 'הסוכן בארכיון ולא יכול לענות בוואטסאפ.';
     case 'whatsapp_numbers_missing': return WA.notReady;
+    case 'whatsapp_phones_missing': return WA.phonesNotReady;
+    case 'bad_phone': return WA.phoneBad;
     case 'whatsapp_not_configured': return WA.notConfigured;
     case 'template_not_found':
     case 'template_ambiguous':

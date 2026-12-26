@@ -806,3 +806,174 @@
     grid-row: 2;
   }
 }
+
+/* ─── Customers' phones with their own agent (#1092) ───────────── */
+
+.phonesNumber {
+  margin-inline-start: 4px;
+  font-weight: 400;
+  color: var(--m-muted);
+}
+
+.phonesOthers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--m-line);
+  font-size: var(--m-fs-sm);
+  color: var(--m-muted);
+}
+
+.phoneAgent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px 10px;
+  border: 1px solid var(--m-lav-200);
+  border-radius: 999px;
+  background: var(--m-lav-100);
+  font-size: var(--m-fs-sm);
+  font-weight: 600;
+  color: var(--m-lav-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.phoneAgentOff {
+  border-color: var(--m-line-strong);
+  background: var(--m-grey-bg);
+  color: var(--m-grey-ink);
+}
+
+.phoneList {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 14px 6px;
+  list-style: none;
+}
+
+.phoneRow {
+  display: grid;
+  grid-template-columns: minmax(0, 240px) auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: 1px solid var(--m-line);
+}
+
+.phoneRow:first-child {
+  border-top: 0;
+}
+
+.phoneRow .phoneAgent {
+  justify-self: start;
+}
+
+.phoneWho {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.phoneDigits {
+  font-size: var(--m-fs-sm);
+  font-weight: 600;
+  color: var(--m-text);
+  white-space: nowrap;
+}
+
+.phoneContact {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--m-fs-xs);
+  color: var(--m-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.phoneActions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.iconBtn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  background: var(--m-card);
+  color: var(--m-lav-ink);
+  cursor: pointer;
+}
+
+.iconBtn:hover {
+  background: var(--m-lav-100);
+}
+
+.iconBtnDanger {
+  color: var(--m-pink-ink);
+}
+
+.iconBtnDanger:hover {
+  background: var(--m-pink-bg);
+}
+
+.phoneInput {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  font: inherit;
+  font-size: var(--m-fs);
+  text-align: left;
+  background: var(--m-card);
+  color: var(--m-text);
+}
+
+.phoneInput:read-only {
+  background: var(--m-grey-bg);
+  color: var(--m-muted);
+}
+
+.phoneNext {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--m-lav-100);
+  font-size: var(--m-fs-xs);
+  color: var(--m-lav-ink);
+}
+
+@media (max-width: 640px) {
+  .phoneRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .phoneRow > .arrow {
+    display: none;
+  }
+
+  .phoneRow .phoneAgent {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .phoneActions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+}

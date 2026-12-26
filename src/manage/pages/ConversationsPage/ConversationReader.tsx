@@ -10,7 +10,10 @@
  *            waited — the reply's replyTiming; older replies show the
  *            steps' own time), the phase, failed steps, a phase change,
  *            and any problem of the management center under the message
- *            it happened on. A turn is picked by clicking it.
+ *            it happened on. A turn is picked by clicking it. On WhatsApp
+ *            each agent message says where it got to (sent / delivered /
+ *            read / failed, #1100), and the Lybi team can send an approved
+ *            template from here ("שליחת תבנית", SendTemplateModal, #1101).
  *   left     the picked turn: what the agent did (every step in order,
  *            parallel ones grouped, what each concluded, its time, failed /
  *            skipped; a step opens to its result, what it saved, its input
@@ -29,15 +32,16 @@ import type { ConversationRunSummary, PersistedAddonRun } from '../../../builder
 import {
   agentViewAt, buildTurns, humanize, isBad, isPlainObject, lastRunTurn, short, type Turn as TurnOf,
 } from '../../../builder/conversationTurns';
-import type { ManageConversationReader, ReaderMessage } from '../../../types/manageConversations';
+import type { ManageConversationReader, ReaderMessage, WhatsAppDelivery } from '../../../types/manageConversations';
 import { manageService } from '../../../services/manageService';
-import { IconChevronDown, IconClock, IconExternal } from '../../icons';
+import { IconAlert, IconChecks, IconChevronDown, IconClock, IconExternal, IconSend } from '../../icons';
 import { COPY } from '../../copy';
 import { shortWhen } from '../../when';
 import { builderConversationHref } from '../../links';
 import { HandlingChip } from '../CustomerProblemsPage/ProblemParts';
 import { ChannelMark } from './ChannelMark';
-import { CONV_COPY, STEP_TYPE, summaryLine } from './conversationsCopy';
+import { CONV_COPY, STEP_TYPE, WA_CONV, summaryLine } from './conversationsCopy';
+import { SendTemplateModal } from './SendTemplateModal';
 import s from './ConversationReader.module.css';
 
 type Turn = TurnOf<ReaderMessage>;
@@ -69,15 +73,17 @@ const turnLabel = (n: number) => (n === 0 ? CONV_COPY.opening : CONV_COPY.turnNo
 
 export function ConversationReader({ agentSlug, conversationId, canInvestigate, turn, onTurn, onBack }: Props) {
   const [loaded, setLoaded] = useState<{ id: number; data?: ManageConversationReader; error?: unknown } | null>(null);
-  const [now] = useState(() => new Date());
+  const [now, setNow] = useState(() => new Date());
+  const [tick, setTick] = useState(0);
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     let alive = true;
     manageService.getConversationReader(agentSlug, conversationId)
-      .then(data => { if (alive) setLoaded({ id: conversationId, data }); })
+      .then(data => { if (alive) { setLoaded({ id: conversationId, data }); setNow(new Date()); } })
       .catch(error => { if (alive) setLoaded({ id: conversationId, error }); });
     return () => { alive = false; };
-  }, [agentSlug, conversationId]);
+  }, [agentSlug, conversationId, tick]);
 
   const data = loaded?.id === conversationId ? loaded.data : undefined;
   const failed = loaded?.id === conversationId && !!loaded.error;
@@ -119,6 +125,11 @@ export function ConversationReader({ agentSlug, conversationId, canInvestigate, 
             {c && <ChannelMark channel={c.channel} />}
             {c && (c.audience === 'real' ? <span className={s.realTag}>{COPY.realCustomer}</span> : <span className={s.testTag}>{COPY.testConversation}</span>)}
             <span className={s.spacer} />
+            {canInvestigate && c?.channel === 'whatsapp' && (
+              <button type="button" className={s.sendBtn} onClick={() => setSending(true)} title={WA_CONV.sendBtnTip}>
+                <IconSend size={14} />{WA_CONV.sendBtn}
+              </button>
+            )}
             {canInvestigate && (
               <a className={s.builderBtn} href={builderConversationHref(agentSlug, conversationId)} target="_blank" rel="noopener noreferrer"
                 title={CONV_COPY.openInBuilderTitle}>
@@ -165,6 +176,10 @@ export function ConversationReader({ agentSlug, conversationId, canInvestigate, 
             {selected && <AgentView data={data} turn={selected.n} />}
           </div>
         </div>
+      )}
+      {sending && (
+        <SendTemplateModal agentSlug={agentSlug} conversationId={conversationId}
+          onSent={() => { setSending(false); setTick(x => x + 1); }} onClose={() => setSending(false)} />
       )}
     </div>
   );
@@ -213,13 +228,38 @@ function TurnBlock({ t, on, now, marks, onPick, setRef }: {
       {t.replies.map(m => (
         <div key={m.id}>
           <div className={s.msgAgent}>
-            <span className={s.msgWho}>{CONV_COPY.agentRole} · {shortWhen(m.createdAt, now)}</span>
+            <span className={s.msgWho}>
+              {m.whatsapp && <DeliveryMark d={m.whatsapp} now={now} />}
+              {CONV_COPY.agentRole} · {shortWhen(m.createdAt, now)}
+            </span>
             <p className={s.msgText} dir="auto">{m.content}</p>
           </div>
           {(marks.get(m.id) || []).map(x => <ProblemMark key={x.id} x={x} />)}
         </div>
       ))}
     </article>
+  );
+}
+
+/**
+ * Where a WhatsApp message got to (#1100) — design b-delivery-flare: a small
+ * mark before the agent's "who · when" line; the hover says when, and for a
+ * failed one Meta's reason (or why it never went out).
+ */
+function DeliveryMark({ d, now }: { d: WhatsAppDelivery; now: Date }) {
+  const word = d.notSent ? WA_CONV.notSent : WA_CONV.state[d.state];
+  const tip = [
+    `${d.notSent ? WA_CONV.notSentTip : WA_CONV.stateTip[d.state]}${d.at ? ` · ${shortWhen(d.at, now)}` : ''}`,
+    d.reason,
+    d.template ? WA_CONV.asTemplate(d.template.name) : null,
+    d.parts > 1 ? WA_CONV.inParts(d.parts) : null,
+  ].filter(Boolean).join('\n');
+  const cls = d.state === 'failed' ? s.dFailed : d.state === 'read' ? s.dRead : d.state === 'delivered' ? s.dDelivered : s.dSent;
+  return (
+    <span className={`${s.delivery} ${cls}`} title={tip}>
+      {d.state === 'failed' ? <IconAlert size={12} /> : d.state === 'sent' ? <IconSend size={12} /> : <IconChecks size={13} />}
+      {word}
+    </span>
   );
 }
 

@@ -137,6 +137,16 @@ export const IconBars = (p: P) => (
 export const IconReceipt = (p: P) => (
   <Svg {...p}><path d="M6 3.5h12v17l-2.4-1.6-2.4 1.6-2.4-1.6-2.4 1.6L6 20.5z" /><path d="M9.5 8.5h5M9.5 12h5M9.5 15.5h3" /></Svg>
 );
+/** A paper plane — a WhatsApp message that left Lybi; sending a template (#1100 / #1101). */
+export const IconSend = (p: P) => (
+  <Svg {...p}><path d="M20.5 3.5L10 14" /><path d="M20.5 3.5l-6.5 17-4-6.5-6.5-4z" /></Svg>
+);
+/** Two ticks — a WhatsApp message delivered / read (#1100). */
+export const IconChecks = (p: P) => (
+  <Svg {...p}><path d="M2.5 12.5l4.5 4.5 9-9.5" /><path d="M12 16l1 1 9-9.5" /></Svg>
+);
+/** A plus — adding a row (#1092). */
+export const IconPlus = (p: P) => (<Svg {...p}><path d="M12 5v14M5 12h14" /></Svg>);
 /** Two sheets — copying a user's personal link (#1067). */
 export const IconCopy = (p: P) => (
   <Svg {...p}><rect x="8.5" y="8.5" width="11" height="11" rx="2" /><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2" /></Svg>

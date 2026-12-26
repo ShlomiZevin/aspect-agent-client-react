@@ -730,3 +730,39 @@
   .side { grid-template-rows: none; }
   .card { max-height: 80vh; }
 }
+
+/* ── WhatsApp (#1100 / #1101) ──────────────────────────────── */
+
+.sendBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--m-lav-200);
+  border-radius: var(--m-radius-sm);
+  background: var(--m-card);
+  color: var(--m-plum);
+  font: inherit;
+  font-size: var(--m-fs-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sendBtn:hover { background: var(--m-lav-100); }
+
+/* Where a message got to: inline in the "who · when" line, so nothing moves. */
+.delivery {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-inline-end: 8px;
+  font-weight: 600;
+  vertical-align: middle;
+  cursor: default;
+}
+
+.dSent { color: var(--m-muted); }
+.dDelivered { color: var(--m-muted); }
+.dRead { color: var(--m-blue-ink); }
+.dFailed { color: var(--m-pink-ink); }

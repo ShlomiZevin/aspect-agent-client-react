@@ -118,6 +118,52 @@ export const CONV_COPY = {
   problemsHere: 'תקלה בתור הזה',
 };
 
+/** A WhatsApp conversation (#1100 / #1101): where each message got to, and sending a template from here. */
+export const WA_CONV = {
+  // Where a message got to — next to the agent's message
+  state: { sent: 'נשלח מ-Lybi', delivered: 'נמסר', read: 'נקרא', failed: 'נכשל' } as Record<string, string>,
+  notSent: 'לא נשלח',
+  stateTip: { sent: 'יצא מ-Lybi לוואטסאפ', delivered: 'הגיע לטלפון של הלקוח', read: 'הלקוח קרא', failed: 'לא הגיע ללקוח' } as Record<string, string>,
+  notSentTip: 'לא יצא לוואטסאפ',
+  asTemplate: (name: string) => `נשלח כתבנית ${name}`,
+  inParts: (n: number) => `נשלח ב-${n} חלקים`,
+
+  // Sending a template
+  sendBtn: 'שליחת תבנית',
+  sendBtnTip: 'שליחת תבנית מאושרת ללקוח בוואטסאפ',
+  title: 'שליחת תבנית בוואטסאפ',
+  to: (phone: string) => `אל ${phone}`,
+  pickTitle: 'בחירת תבנית',
+  fillTitle: 'מילוי פרטים',
+  noBlanks: 'אין פרטים למלא בתבנית הזו',
+  previewTitle: 'תצוגה מקדימה',
+  blank: {
+    header: (name: string) => `בכותרת · ${name}`,
+    body: (name: string) => name,
+    button: (name: string) => `קישור בכפתור · ${name}`,
+  },
+  loading: 'טוען…',
+  noTemplates: 'אין תבניות מאושרות שאפשר למלא מכאן',
+  notFillable: (n: number) => (n === 1 ? 'תבנית אחת עם תמונה או כפתור מיוחד לא נשלחת מכאן' : `${n} תבניות עם תמונה או כפתור מיוחד לא נשלחות מכאן`),
+  metaError: 'לא ניתן לקרוא את התבניות מ-Meta כרגע',
+  notConfigured: 'וואטסאפ עוד לא מוגדר בסביבה הזו',
+  elsewhere: (agent: string) => `המספר הזה נענה עכשיו בסוכן ${agent}, ולכן תשובה של הלקוח לא תגיע לשיחה הזו. אי אפשר לשלוח מכאן.`,
+  noAgent: 'אין כרגע סוכן שעונה למספר הזה, ולכן תשובה של הלקוח לא תגיע לשיחה הזו. אי אפשר לשלוח מכאן.',
+  newer: (id: number) => `ללקוח יש שיחה חדשה יותר (#${id}). אפשר לשלוח משם.`,
+  next: 'המשך לאישור',
+  confirmTitle: 'לשלוח את התבנית?',
+  confirmBody: (name: string, phone: string) => `התבנית ${name} תישלח עכשיו ל-${phone} בוואטסאפ, ותופיע בשיחה כהודעה של הסוכן.`,
+  confirmYes: 'כן, לשלוח',
+  sent: 'התבנית נשלחה',
+  // Refusals
+  valueMissing: 'יש למלא את כל הפרטים',
+  valueBad: 'פרט לא יכול לכלול ירידת שורה, טאב או יותר מ-4 רווחים ברצף',
+  gone: 'התבנית כבר לא זמינה לשליחה. אפשר לסגור ולנסות שוב.',
+  metaRefused: (reason: string) => `Meta לא שלחה את ההודעה: ${reason}`,
+  metaUnreachable: 'לא ניתן להגיע ל-Meta כרגע. אפשר לנסות שוב.',
+  sentNotRecorded: 'ההודעה נשלחה בוואטסאפ, אבל לא נרשמה בשיחה. אין לשלוח שוב.',
+};
+
 /** Each channel's name and its short mark. */
 export const CHANNEL_NAME: Record<ConversationChannel, string> = {
   whatsapp: 'וואטסאפ',
