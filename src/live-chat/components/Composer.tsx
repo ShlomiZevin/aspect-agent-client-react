@@ -1,5 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { Dict } from '../i18n';
+import { EmojiPicker } from './EmojiPicker';
 
 interface Props {
   t: Dict;
@@ -56,6 +57,30 @@ export function Composer({ t, value, busy, uiDir, ctrlEnter, variant = 'bottom',
     if (value) el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
   }, [value]);
 
+  // Emoji button (#566): the chosen emoji goes in at the cursor (over a
+  // selection, if any), and the cursor lands right after it. On a device
+  // with a real keyboard the cursor is put back in the box; a phone's box is
+  // left as it was, so its keyboard never pops open (or folds) by itself.
+  const caretAfter = useRef<number | null>(null);
+  const insertEmoji = (emoji: string) => {
+    const el = ref.current;
+    const start = el ? el.selectionStart : value.length;
+    const end = el ? el.selectionEnd : value.length;
+    caretAfter.current = start + emoji.length;
+    onChange(value.slice(0, start) + emoji + value.slice(end));
+  };
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const at = caretAfter.current;
+    if (!el || at === null) return;
+    caretAfter.current = null;
+    const hasKeyboard = typeof window.matchMedia !== 'function' || window.matchMedia('(pointer: fine)').matches;
+    const inPicker = !!document.activeElement?.closest('.emoji-pop');
+    if (hasKeyboard && !inPicker) el.focus({ preventScroll: true });
+    el.setSelectionRange(at, at);
+  }, [value]);
+  const emoji = <EmojiPicker t={t} onPick={insertEmoji} />;
+
   // Nothing is sent — and nothing typed is lost — while the agent is
   // still answering. After a send the cursor returns to the box, also
   // when Send was clicked with the mouse.
@@ -106,6 +131,7 @@ export function Composer({ t, value, busy, uiDir, ctrlEnter, variant = 'bottom',
             <span>{t.sendCtrlEnter}</span>
           </label>
           <span className="spacer" />
+          {emoji}
           {mic}
           <button className="send-pill" onClick={send} disabled={busy || !value.trim()} type="button">
             {t.send}
@@ -127,6 +153,7 @@ export function Composer({ t, value, busy, uiDir, ctrlEnter, variant = 'bottom',
           onChange={e => { onChange(e.target.value); autoGrow(e.target); }}
           onKeyDown={onKey}
         />
+        {emoji}
         {mic}
         <button className="send-pill" onClick={send} disabled={busy || !value.trim()} type="button">
           {t.send}

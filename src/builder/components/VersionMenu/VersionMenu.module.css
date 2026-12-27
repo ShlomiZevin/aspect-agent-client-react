@@ -347,3 +347,13 @@
   background: rgba(220, 38, 38, 0.06);
   color: #b91c1c;
 }
+
+/* Publish / unpublish confirmation lines (#1093) - inside the shared
+   Confirm modal, which already sets the font and colour. */
+.confirmLine {
+  margin: 0 0 8px;
+}
+
+.confirmLine:last-child {
+  margin-bottom: 0;
+}
