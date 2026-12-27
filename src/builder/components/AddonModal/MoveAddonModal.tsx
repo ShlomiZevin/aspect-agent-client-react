@@ -20,6 +20,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Modal } from '../Modal/Modal';
 import { useBuilder } from '../../state/BuilderContext';
 import { useBuilderSettings } from '../TopBar/BuilderSettings';
+import { usePublishedSaveGuard } from '../../hooks/usePublishedSaveGuard';
 import { AGENT_FORBIDDEN_PLUGINS } from '../AddStepModal/AddStepModal';
 import type { AddonInstance, ID } from '../../types';
 import styles from './MoveAddonModal.module.css';
@@ -43,6 +44,7 @@ const CORTEX_KEY = '__cortex__';
 
 export function MoveAddonModal({ open, onClose, agentId, fromCrewId, instance, onMoved, onDuplicated }: Props) {
   const { doc, moveAddon, duplicateAddon, saveAgentVersion, saveCrewVersion } = useBuilder();
+  const guardPublished = usePublishedSaveGuard();
   const [settings] = useBuilderSettings();
   const agent = doc.agents.find(a => a.id === agentId);
 
@@ -77,25 +79,31 @@ export function MoveAddonModal({ open, onClose, agentId, fromCrewId, instance, o
 
   if (!agent) return null;
 
-  const persistTouched = (movedAway: boolean) => {
+  const persistTouched = async (movedAway: boolean) => {
     if (!settings.autoSave) return;
     // Persist the touched entities — same commit model as the addon
     // modal's Done button. Duplicate touches only the destination.
-    if ((movedAway && fromCrewId === null) || toCrewId === null) saveAgentVersion(agentId);
-    if (movedAway && fromCrewId !== null) saveCrewVersion(agentId, fromCrewId);
-    if (toCrewId !== null && (!movedAway || toCrewId !== fromCrewId)) saveCrewVersion(agentId, toCrewId);
+    const agentTouched = (movedAway && fromCrewId === null) || toCrewId === null;
+    const crews: ID[] = [];
+    if (movedAway && fromCrewId !== null) crews.push(fromCrewId);
+    if (toCrewId !== null && (!movedAway || toCrewId !== fromCrewId)) crews.push(toCrewId);
+    // #1093: into an open PUBLISHED version only after the confirm window;
+    // Cancel saves none of them (the move stays on screen, unsaved).
+    if (!(await guardPublished(agentId, [...(agentTouched ? [null] : []), ...crews], { changed: true }))) return;
+    if (agentTouched) saveAgentVersion(agentId);
+    for (const c of crews) saveCrewVersion(agentId, c);
   };
 
   const move = () => {
     if (isNoop) return;
     moveAddon(agentId, instance.instanceId, { crewId: fromCrewId }, { crewId: toCrewId, lane });
-    persistTouched(true);
+    void persistTouched(true);
     onMoved();
   };
 
   const duplicate = () => {
     duplicateAddon(agentId, instance.instanceId, { crewId: fromCrewId }, { crewId: toCrewId, lane });
-    persistTouched(false);
+    void persistTouched(false);
     onDuplicated();
   };
 

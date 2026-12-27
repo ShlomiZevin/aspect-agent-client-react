@@ -24,6 +24,7 @@ import { Modal } from '../Modal/Modal';
 import { useBuilder } from '../../state/BuilderContext';
 import { useBuilderSettings } from '../TopBar/BuilderSettings';
 import { useConfirm } from '../Confirm/Confirm';
+import { usePublishedSaveGuard } from '../../hooks/usePublishedSaveGuard';
 import { MentionTextarea } from '../MentionTextarea/MentionTextarea';
 import { useMentionOptions } from '../MentionTextarea/useMentionOptions';
 import { SnippetsUsedFooter } from '../Snippets/SnippetsUsedFooter';
@@ -46,6 +47,7 @@ export function PersonaModal({
   open, onClose, agentId, agentSlug, persona, readOnly = false,
 }: Props) {
   const { updateAgent, saveAgentVersion } = useBuilder();
+  const guardPublished = usePublishedSaveGuard();
   const [settings] = useBuilderSettings();
   const confirm = useConfirm();
   const openCreateSnippet = useSnippetCreator();
@@ -68,9 +70,10 @@ export function PersonaModal({
 
   const handleDone = () => {
     if (readOnly) { onClose(); return; }
-    if (settings.autoSave) saveAgentVersion(agentId);
     snapshotRef.current = null;
     onClose();
+    // #1093: into the open PUBLISHED version only after the confirm window.
+    if (settings.autoSave) void guardPublished(agentId, [null]).then(ok => { if (ok) saveAgentVersion(agentId); });
   };
 
   const handleCancel = async () => {

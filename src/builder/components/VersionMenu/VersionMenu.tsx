@@ -13,6 +13,7 @@ import { SaveAttributionModal } from '../SaveAttributionModal/SaveAttributionMod
 import { useConfirm } from '../Confirm/Confirm';
 import { useBuilder } from '../../state/BuilderContext';
 import { useAnyDirty } from '../../hooks/useAutoSave';
+import { usePublishedSaveGuard } from '../../hooks/usePublishedSaveGuard';
 import type { EntityVersionState } from '../../state/useEntityVersion';
 import styles from './VersionMenu.module.css';
 
@@ -47,7 +48,8 @@ export function VersionMenu({ state }: Props) {
   const { pendingAlfredApply, resetToServerState, doc, saveAllVersionsAs, saveAllVersions, selection } = useBuilder();
   // Global dirty flag (whole doc) — drives "Save all", which commits every
   // unsaved agent + crew, independent of which entity is on screen.
-  const { dirty: anyDirty } = useAnyDirty();
+  const { dirty: anyDirty, details: dirtyDetails } = useAnyDirty();
+  const guardPublished = usePublishedSaveGuard();
 
   const {
     entityLabel,
@@ -159,8 +161,19 @@ export function VersionMenu({ state }: Props) {
     if (pendingAlfredApply) {
       setAttributionOpen(true);
     } else {
-      saveAllVersions(agentId);
+      void saveAllGuarded();
     }
+  };
+
+  // #1093: saving into the open PUBLISHED version goes live — ask first.
+  // Targets = what Save all writes: the agent and every dirty crew.
+  const saveAllGuarded = async (opts?: Parameters<typeof saveAllVersions>[1]) => {
+    if (!agentId) return;
+    const targets: (string | null)[] = [
+      ...(dirtyDetails.agents.includes(agentId) ? [null] : []),
+      ...dirtyDetails.crews.filter(c => c.agentId === agentId).map(c => c.crewId),
+    ];
+    if (await guardPublished(agentId, targets)) saveAllVersions(agentId, opts);
   };
 
   const runReset = async () => {
@@ -377,7 +390,7 @@ export function VersionMenu({ state }: Props) {
         variant="save"
         applyHeadline={pendingAlfredApply?.description}
         onChoose={(attribution) => {
-          if (agentId) saveAllVersions(agentId, { attribution });
+          void saveAllGuarded({ attribution });
         }}
       />
     </div>

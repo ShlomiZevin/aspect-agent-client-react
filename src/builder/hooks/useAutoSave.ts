@@ -21,11 +21,15 @@
  *   - Disabled while a pending Alfred Apply is unresolved — auto-save
  *     would silently log Alfred's targets without the user attributing
  *     them through the Save flow.
+ *   - Never writes into the open PUBLISHED version (#1093): that save goes
+ *     live, so it waits for a manual save through the confirm window
+ *     (usePublishedSaveGuard). The entity simply stays unsaved.
  */
 
 import { useEffect, useRef } from 'react';
 import { useBuilder } from '../state/BuilderContext';
 import { useBuilderSettings } from '../components/TopBar/BuilderSettings';
+import { isPublishedOpen } from './usePublishedSaveGuard';
 import type { ID } from '../types';
 
 export function useAutoSave() {
@@ -64,13 +68,13 @@ export function useAutoSave() {
     const d = docRef.current;
     for (const agent of d.agents) {
       try {
-        if (isAgentDirtyRef.current(agent.id)) saveAgentVersionRef.current(agent.id);
+        if (isAgentDirtyRef.current(agent.id) && !isPublishedOpen(d, agent.id, null)) saveAgentVersionRef.current(agent.id);
       } catch (err) {
         console.error('[builder] auto-save agent failed:', err);
       }
       for (const crew of agent.crews) {
         try {
-          if (isCrewDirtyRef.current(agent.id, crew.id)) {
+          if (isCrewDirtyRef.current(agent.id, crew.id) && !isPublishedOpen(d, agent.id, crew.id)) {
             saveCrewVersionRef.current(agent.id, crew.id);
           }
         } catch (err) {

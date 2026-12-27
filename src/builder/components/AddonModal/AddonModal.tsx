@@ -27,6 +27,7 @@ import { useBuilder } from '../../state/BuilderContext';
 import { useAddonMutations } from '../../state/useAddonMutations';
 import { useCrewFields } from '../../state/useCrewFields';
 import { useConfirm } from '../Confirm/Confirm';
+import { usePublishedSaveGuard } from '../../hooks/usePublishedSaveGuard';
 import { useBuilderSettings } from '../TopBar/BuilderSettings';
 import { PromptRepoModal } from '../PromptRepo/PromptRepoModal';
 import { MoveAddonModal } from './MoveAddonModal';
@@ -89,6 +90,12 @@ export function AddonModal({ open, onClose, agentId, crewId, instance, readOnly 
   const persistVersion = () => {
     if (isAgentScope) saveAgentVersion(agentId);
     else if (crewId)  saveCrewVersion(agentId, crewId);
+  };
+  // #1093: into the open PUBLISHED version only after the confirm window.
+  // Cancel leaves the edits unsaved on screen (as with auto-save off).
+  const guardPublished = usePublishedSaveGuard();
+  const persistGuarded = async (changed = false) => {
+    if (await guardPublished(agentId, [isAgentScope ? null : crewId], { changed })) persistVersion();
   };
 
   // Snapshot the editable slice on open. The ref pattern is used over
@@ -162,16 +169,16 @@ export function AddonModal({ open, onClose, agentId, crewId, instance, readOnly 
       if (linkedField) {
         removeField(linkedField.scope, linkedField.ownerCrewId, linkedField.field.id);
       }
-      if (settings.autoSave) persistVersion();
       onClose();
+      if (settings.autoSave) void persistGuarded(true);
     }
   };
 
   const handleDone = () => {
     if (readOnly) { onClose(); return; }
-    if (settings.autoSave) persistVersion();
     snapshotRef.current = null;
     onClose();
+    if (settings.autoSave) void persistGuarded();
   };
 
   const handleCancel = async () => {
