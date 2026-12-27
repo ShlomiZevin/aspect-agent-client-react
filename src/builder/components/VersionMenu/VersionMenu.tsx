@@ -86,6 +86,68 @@ export function VersionMenu({ state }: Props) {
   const agentForRow = agentId ? doc.agents.find(a => a.id === agentId) : undefined;
   const hasCrews = (agentForRow?.crews?.length ?? 0) > 0;
 
+  // #1093: both buttons that move the published pointer say which agent
+  // and which version customers get afterwards. What runs live today is
+  // the published version, or — never published — the active one
+  // (the runtime's published → active fallback).
+  const agentName = agentForRow?.name?.trim() || 'this agent';
+  const numberOf = (id: string | null | undefined) => versions.find(v => v.id === id)?.number;
+  const publishedNumber = numberOf(publishedVersionId);
+  const activeNumber = numberOf(activeVersionId);
+  // Said only when the version customers run really changes.
+  const channelsLine = (
+    <p className={styles.confirmLine}>
+      Live conversations — the site, WhatsApp, links — use it from their next message.
+    </p>
+  );
+
+  const runPublish = async () => {
+    const ok = await confirm({
+      title:        `Publish version ${viewing?.number ?? ''} of “${agentName}”?`,
+      message: (
+        <>
+          <p className={styles.confirmLine}>
+            <strong>Version {viewing?.number}</strong>{customName ? ` (“${customName}”)` : ''} becomes the live version
+            {publishedNumber != null
+              ? <>, instead of version {publishedNumber}.</>
+              : activeNumber !== viewing?.number
+                ? <>, instead of version {activeNumber ?? '?'} (the active one — nothing was published yet).</>
+                : <>. Nothing was published yet, so customers already run it as the active version; from now on they get only what you publish.</>}
+          </p>
+          {(publishedNumber ?? activeNumber) !== viewing?.number && channelsLine}
+          {anyDirty && (
+            <p className={styles.confirmLine}>
+              Unsaved edits are not included. Save first to send them live.
+            </p>
+          )}
+        </>
+      ),
+      confirmLabel: `Publish version ${viewing?.number ?? ''}`,
+    });
+    if (ok) setPublished(viewingVersionId);
+  };
+
+  const runUnpublish = async () => {
+    const ok = await confirm({
+      title:        `Unpublish “${agentName}”?`,
+      message: (
+        <>
+          <p className={styles.confirmLine}>
+            {activeNumber !== publishedNumber
+              ? <>Version {publishedNumber} stops being live. The live version becomes
+                {' '}<strong>version {activeNumber ?? '?'}</strong> (the active one) until you publish again.</>
+              : <><strong>Version {publishedNumber}</strong> stays live as the active version, but until you
+                publish again every version you make active reaches customers at once.</>}
+          </p>
+          {activeNumber !== publishedNumber && channelsLine}
+        </>
+      ),
+      confirmLabel: 'Unpublish',
+      danger:       true,
+    });
+    if (ok) setPublished(null);
+  };
+
   // The primary Save is the WHOLE agent (task #873): the agent plus every
   // crew with unsaved changes, each into its current version. Saving one
   // crew at a time is what made people walk the sidebar crew by crew; it
@@ -200,15 +262,7 @@ export function VersionMenu({ state }: Props) {
           <button
             type="button"
             className={styles.publishedBadge}
-            onClick={async () => {
-              const ok = await confirm({
-                title:        'Unpublish this version?',
-                message:      'Customers will fall back to the active version of the agent and its crews until you publish again.',
-                confirmLabel: 'Unpublish',
-                danger:       true,
-              });
-              if (ok) setPublished(null);
-            }}
+            onClick={runUnpublish}
             title="Customers run this version — click to unpublish"
           >
             🚀 Published
@@ -217,16 +271,7 @@ export function VersionMenu({ state }: Props) {
           <button
             type="button"
             className={styles.publishBtn}
-            onClick={async () => {
-              const ok = await confirm({
-                title:        `Publish version ${viewing?.number ?? ''} to customers?`,
-                message:      anyDirty
-                  ? 'This publishes the last SAVED state of the agent and all its crews. Unsaved edits are NOT included — Save first if you want them live.'
-                  : 'Live customers will run this version of the agent and all its crews. It stays put until you publish another.',
-                confirmLabel: 'Publish',
-              });
-              if (ok) setPublished(viewingVersionId);
-            }}
+            onClick={runPublish}
             title="Make this the version live customers run"
           >
             🚀 Publish
