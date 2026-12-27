@@ -748,3 +748,59 @@
   --voice-muted: var(--text-3);
 }
 .lybi-chat .msg-listen { display: flex; }
+
+/* ---------- emoji button + picker (board #566, concept a-sunburst) ----------
+ * The button sits with the mic / Send; the panel floats over the
+ * conversation, anchored to the composer box (never to the button), so it
+ * fits any width and opening it moves nothing. Two classes on every rule so
+ * they outrank the plain `.lybi-chat button` reset. */
+.lybi-chat .composer-inner,
+.lybi-chat .composer-card { position: relative; }
+.lybi-chat .emoji-btn {
+  flex: none; width: 36px; height: 36px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  color: var(--text-3); background: transparent; border: 1px solid transparent;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.lybi-chat .emoji-btn:hover,
+.lybi-chat .emoji-btn.on { color: var(--mag-ink); background: var(--surface-3); }
+.lybi-chat .emoji-btn:focus-visible,
+.lybi-chat .emoji-tab:focus-visible,
+.lybi-chat .emoji-cell:focus-visible { outline: 2px solid var(--mag); outline-offset: 1px; }
+.lybi-chat[data-embed="1"] .emoji-btn { width: 32px; height: 32px; }
+.lybi-chat .emoji-pop {
+  position: absolute; z-index: 40; bottom: calc(100% + 10px); inset-inline-end: 0;
+  width: min(340px, 100%); padding: 8px 10px 10px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+  box-shadow: var(--shadow); animation: lybiEmojiIn .14s ease-out;
+}
+/* The dark surface is glass — give the floating panel a solid ground. */
+.lybi-chat[data-theme="dark"] .emoji-pop { background: #1d1729; }
+@keyframes lybiEmojiIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.lybi-chat .emoji-tabs {
+  display: flex; gap: 2px; justify-content: space-between;
+  padding-bottom: 6px; border-bottom: 1px solid var(--border);
+}
+.lybi-chat .emoji-tab {
+  flex: 1; height: 34px; max-width: 46px; border-radius: 12px;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  color: var(--text-3); transition: background .15s, color .15s;
+}
+.lybi-chat .emoji-tab:hover { color: var(--text-2); background: var(--surface-2); }
+.lybi-chat .emoji-tab.on { color: var(--mag-ink); background: var(--surface-3); }
+.lybi-chat .emoji-group-name {
+  font-size: 12.5px; font-weight: 700; color: var(--text-2);
+  padding: 8px 4px 4px; text-align: start;
+}
+.lybi-chat .emoji-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+  height: 204px; overflow-y: auto; overscroll-behavior: contain; align-content: start;
+}
+.lybi-chat .emoji-cell {
+  height: 38px; border-radius: 10px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  font-size: 23px; line-height: 1; transition: background .12s, transform .1s;
+}
+.lybi-chat .emoji-cell:hover { background: var(--surface-2); transform: scale(1.12); }
+.lybi-chat .emoji-cell:active { transform: scale(.94); }

@@ -56,6 +56,10 @@ export interface Dict {
   welcomePlaceholder: string;
   /** Send button label (text pill in the welcome card). */
   send: string;
+  /** Emoji button in the composer (#566) — its tooltip / label. */
+  emoji: string;
+  /** Emoji picker group names, in the order of `EMOJI_GROUPS`. */
+  emojiGroups: [string, string, string, string, string, string];
   refresh: string;
   sendCtrlEnter: string;
   /** Live Brain TEXT panel — expand / collapse a clamped body. */
@@ -175,6 +179,8 @@ export const I18N: Record<Lang, Dict> = {
     welcomeIntro: 'אני ליבי. אני מנהלת שיחה, לא טופס.',
     welcomePlaceholder: 'ספרו לי במילים שלכם מה מביא אתכם…',
     send: 'שליחה',
+    emoji: 'אימוג׳י',
+    emojiGroups: ['פרצופים', 'ידיים', 'לבבות וסימנים', 'חגיגה', 'יום־יום', 'טבע ואוכל'],
     refresh: 'רענון',
     sendCtrlEnter: 'שליחה עם Ctrl+Enter',
     showMore: 'הצג עוד',
@@ -290,6 +296,8 @@ export const I18N: Record<Lang, Dict> = {
     welcomeIntro: "I'm Lybi. I run a conversation, not a form.",
     welcomePlaceholder: 'Tell me in your own words what brings you here…',
     send: 'Send',
+    emoji: 'Emoji',
+    emojiGroups: ['Faces', 'Hands', 'Hearts & symbols', 'Celebrate', 'Everyday', 'Nature & food'],
     refresh: 'Refresh',
     sendCtrlEnter: 'Send with Ctrl+Enter',
     showMore: 'Show more',
