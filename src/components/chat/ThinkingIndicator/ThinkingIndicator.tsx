@@ -14,6 +14,8 @@ function localizeStepDescription(description: string, t: (key: string) => string
   // Long run (data-query.service): "Heavy question - ... (up to 75 seconds)"
   const heavy = description.match(/^Heavy question - .*\(up to (\d+) seconds\)$/);
   if (heavy) return t('thinking.heavyQuestion').replace('{n}', heavy[1]);
+  const queued = description.match(/^Waiting in line - (\d+) heavy question\(s\) ahead$/);
+  if (queued) return t('thinking.queued').replace('{n}', queued[1]);
 
   const prefixes: Array<[string, string]> = [
     ['Routing to: ',       'thinking.routingTo'],

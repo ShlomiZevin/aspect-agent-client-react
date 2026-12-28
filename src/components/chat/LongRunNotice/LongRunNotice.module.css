@@ -57,6 +57,21 @@
   transition: width 1s linear;
 }
 
+/* In line: no progress to show yet, only that it is alive */
+.waiting {
+  width: 30%;
+  height: 100%;
+  border-radius: 2px;
+  background-color: var(--primary-color);
+  opacity: 0.6;
+  animation: waiting 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes waiting {
+  from { margin-inline-start: 0; }
+  to { margin-inline-start: 70%; }
+}
+
 @keyframes slideIn {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }

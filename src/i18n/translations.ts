@@ -214,6 +214,9 @@ export const translations: LanguageConfig = {
     'thinking.heavyQuestion': 'Heavy question - takes longer than usual (up to {n} seconds)',
     'longRun.title': 'Heavy question — the answer will take about a minute',
     'longRun.elapsed': '{n}s elapsed',
+    'longRun.queuedTitle': 'Heavy question — waiting in line',
+    'longRun.queuedAhead': '{n} ahead of you',
+    'thinking.queued': 'Waiting in line - {n} heavy question(s) ahead',
 
     // Crew selector / journey
     'crewSelector.crew': 'Crew',
@@ -1615,6 +1618,9 @@ export const translations: LanguageConfig = {
     'thinking.heavyQuestion': 'שאלה כבדה - לוקח יותר זמן מהרגיל (עד {n} שניות)',
     'longRun.title': 'שאלה כבדה — התשובה תגיע תוך כדקה',
     'longRun.elapsed': 'עברו {n} שניות',
+    'longRun.queuedTitle': 'שאלה כבדה — ממתינה בתור',
+    'longRun.queuedAhead': 'לפניך בתור: {n}',
+    'thinking.queued': 'ממתין בתור - לפניך בתור: {n}',
 
     // Crew selector / journey
     'crewSelector.crew': 'צוות',
@@ -2879,6 +2885,9 @@ export const translations: LanguageConfig = {
     'thinking.heavyQuestion': 'Pregunta pesada: tarda más de lo habitual (hasta {n} segundos)',
     'longRun.title': 'Pregunta pesada: la respuesta tardará cerca de un minuto',
     'longRun.elapsed': '{n} s transcurridos',
+    'longRun.queuedTitle': 'Pregunta pesada: en espera',
+    'longRun.queuedAhead': '{n} por delante',
+    'thinking.queued': 'En espera: {n} preguntas pesadas por delante',
 
     // Welcome Section
     'welcome.quickQuestions': 'Preguntas rápidas',
