@@ -211,6 +211,9 @@ export const translations: LanguageConfig = {
     'thinking.fetchingData': 'Fetching data',
     'thinking.accessingKB': 'Accessing knowledge base',
     'thinking.accessingKBNamed': 'Accessing KB',
+    'thinking.heavyQuestion': 'Heavy question - takes longer than usual (up to {n} seconds)',
+    'longRun.title': 'Heavy question — the answer will take about a minute',
+    'longRun.elapsed': '{n}s elapsed',
 
     // Crew selector / journey
     'crewSelector.crew': 'Crew',
@@ -1609,6 +1612,9 @@ export const translations: LanguageConfig = {
     'thinking.fetchingData': 'טוען נתונים',
     'thinking.accessingKB': 'גישה למאגר ידע',
     'thinking.accessingKBNamed': 'גישה למאגר ידע',
+    'thinking.heavyQuestion': 'שאלה כבדה - לוקח יותר זמן מהרגיל (עד {n} שניות)',
+    'longRun.title': 'שאלה כבדה — התשובה תגיע תוך כדקה',
+    'longRun.elapsed': 'עברו {n} שניות',
 
     // Crew selector / journey
     'crewSelector.crew': 'צוות',
@@ -2870,6 +2876,9 @@ export const translations: LanguageConfig = {
     'thinking.fetchingData': 'Obteniendo datos',
     'thinking.accessingKB': 'Accediendo a la base de conocimientos',
     'thinking.accessingKBNamed': 'Accediendo a la base de conocimientos',
+    'thinking.heavyQuestion': 'Pregunta pesada: tarda más de lo habitual (hasta {n} segundos)',
+    'longRun.title': 'Pregunta pesada: la respuesta tardará cerca de un minuto',
+    'longRun.elapsed': '{n} s transcurridos',
 
     // Welcome Section
     'welcome.quickQuestions': 'Preguntas rápidas',

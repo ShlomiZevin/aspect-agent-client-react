@@ -1,0 +1,63 @@
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  margin: var(--spacing-sm) 0;
+  max-width: 520px;
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--primary-color);
+  border-radius: var(--radius-lg);
+  animation: slideIn 0.3s ease;
+  flex-shrink: 0;
+}
+
+/* Same side as the assistant's answer (Message.module.css): start in RTL, end in LTR */
+.notice { align-self: flex-start; }
+
+[dir="ltr"] .notice { align-self: flex-end; }
+
+.icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--primary-color);
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.elapsed {
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  margin-top: var(--spacing-sm);
+  height: 4px;
+  border-radius: 2px;
+  background-color: var(--surface-light);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  background-color: var(--primary-color);
+  transition: width 1s linear;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}

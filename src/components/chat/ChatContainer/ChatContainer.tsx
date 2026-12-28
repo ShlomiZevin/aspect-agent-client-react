@@ -4,6 +4,7 @@ import { useAgentContext } from '../../../context/AgentContext';
 import { useLanguage } from '../../../context/LanguageContext';
 import { Message } from '../Message';
 import { ThinkingIndicator } from '../ThinkingIndicator';
+import { LongRunNotice } from '../LongRunNotice';
 import { WelcomeSection } from '../WelcomeSection';
 import { ChatInput } from '../ChatInput';
 import { SyntheticControlPanel } from '../SyntheticControlPanel';
@@ -325,6 +326,10 @@ export function ChatContainer({ showCrewSelector = false, crewMode = 'journey', 
                         steps={thinkingSteps}
                       />
                     )}
+
+                    {/* Shown to outside users too: restrictedMode hides the
+                        steps panel, not the wait. Gone once the answer streams. */}
+                    {isThinking && <LongRunNotice steps={thinkingSteps} />}
                   </>
                 );
               })()}
