@@ -15,6 +15,7 @@ type KnowledgePage = {
 };
 
 const ALL_PAGES: KnowledgePage[] = [
+  { path: '/lybi-site/inside-an-organization/', icon: '🧩', title: 'איך Lybi נכנסת לארגון שכבר יש לו סוכנים', desc: 'הסוכן של הארגון (למשל Wonderful) ממשיך לדבר, ו-Lybi היא המוח. הסבר פשוט בתמונות, אפשר להוריד כ-PDF', file: true, internal: true },
   { path: '/lybi-site/data-map/', icon: '🗺️', title: 'מה ליבי שומרת – מפה פשוטה', desc: 'איך נשמרות השיחות ותהליכי החשיבה, בלי מונחים טכניים. אפשר להוריד כ-PDF', file: true, internal: true },
   { path: '/lybi-site/data-model/', icon: '🗂️', title: 'הישויות של ליבי – המסמך הפנימי', desc: 'סוכנים, שיחות, תהליך החשיבה, ידע ותקלות, ואיך הכול מתחבר. אפשר להוריד כ-PDF', file: true, internal: true },
   { path: '/lybi-site/models-guide/', icon: '🧭', title: 'איך לעבוד עם כמה מודלים יחד', desc: 'הסוכן שלכן פונה ישירות ל-OpenAI: מפתחות אישיים דרך ה-MCP, ניסוח עם GPT, עיצוב שמתחיל מתמונה, והוצאות', file: true },
