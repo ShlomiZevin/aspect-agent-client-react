@@ -8,7 +8,7 @@
  */
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import type { AlertMinSeverity, ErrorCenterKind, ErrorCenterResponse, ErrorSeverity } from '../../../types/manage';
+import type { AlertMinSeverity, ErrorCenterKind, ErrorCenterResponse, ErrorSeverity, ProblemPeriod } from '../../../types/manage';
 import { manageService, ManageApiError } from '../../../services/manageService';
 import { IconClose } from '../../icons';
 import { COPY } from '../../copy';
@@ -36,11 +36,13 @@ function failText(err: unknown): string {
 interface Props {
   kind: ErrorCenterKind;
   data: ErrorCenterResponse;
+  /** The page's period: a save answers with the overview of it. */
+  period: ProblemPeriod;
   onSaved: (overview: ErrorCenterResponse) => void;
   onClose: () => void;
 }
 
-export function AlertSettingModal({ kind, data, onSaved, onClose }: Props) {
+export function AlertSettingModal({ kind, data, period, onSaved, onClose }: Props) {
   const [text, setText] = useState(kind.alert.recipients.join(', '));
   const [min, setMin] = useState<AlertMinSeverity>(kind.alert.minSeverity);
   const [busy, setBusy] = useState(false);
@@ -71,7 +73,7 @@ export function AlertSettingModal({ kind, data, onSaved, onClose }: Props) {
     const bad = list.find(a => !EMAIL_RE.test(a));
     if (bad) { setError(C.badEmail(bad)); return; }
     if (new Set(list).size > MAX_RECIPIENTS) { setError(C.tooMany); return; }
-    void run(() => manageService.setErrorAlert(kind.id, { recipients: [...new Set(list)], minSeverity: min }));
+    void run(() => manageService.setErrorAlert(kind.id, { recipients: [...new Set(list)], minSeverity: min }, period));
   };
 
   const yesNo = (on: boolean) => <span className={on ? e.yes : e.no}>{on ? C.yes : C.no}</span>;
@@ -118,7 +120,7 @@ export function AlertSettingModal({ kind, data, onSaved, onClose }: Props) {
         <footer className={s.foot}>
           {kind.alert.custom && (
             <button type="button" className={`${s.closeBtn} ${e.resetBtn}`} disabled={busy}
-              onClick={() => void run(() => manageService.resetErrorAlert(kind.id))}>{C.reset}</button>
+              onClick={() => void run(() => manageService.resetErrorAlert(kind.id, period))}>{C.reset}</button>
           )}
           <button type="button" className={s.closeBtn} onClick={onClose} disabled={busy}>{COPY.cancel}</button>
           <button type="submit" className={c.confirm} disabled={busy}>{busy ? COPY.working : C.save}</button>

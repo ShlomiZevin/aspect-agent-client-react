@@ -12,8 +12,6 @@ import { CustomerProblemsPage } from './pages/CustomerProblemsPage/CustomerProbl
 import { ConversationsPage } from './pages/ConversationsPage/ConversationsPage';
 import { UsersPage } from './pages/UsersPage/UsersPage';
 import { GatePage, GATE_MENU_LABEL, IconGate } from './pages/GatePage';
-import { FieldsPage } from './pages/FieldsPage/FieldsPage';
-import { FIELDS_MENU_LABEL } from './pages/FieldsPage/fieldsCopy';
 import { TeamPage } from './pages/TeamPage/TeamPage';
 import { TEAM_COPY } from './pages/TeamPage/teamCopy';
 import { ErrorCenterPage } from './pages/ErrorCenterPage/ErrorCenterPage';
@@ -29,7 +27,7 @@ import { ModelUsagePage } from './pages/ModelUsagePage/ModelUsagePage';
 import { USAGE_MENU_LABEL } from './pages/ModelUsagePage/modelUsageCopy';
 import { BillingPage } from './pages/BillingPage/BillingPage';
 import { BILLING_MENU_LABEL } from './pages/BillingPage/billingCopy';
-import { IconAlert, IconBars, IconBell, IconReceipt, IconChat, IconFields, IconHourglass, IconLive, IconTeam, IconUsers, IconWhatsApp } from './icons';
+import { IconAlert, IconBars, IconBell, IconReceipt, IconChat, IconHourglass, IconLive, IconTeam, IconUsers, IconWhatsApp } from './icons';
 import { COPY } from './copy';
 import type { ManageMe } from '../types/manage';
 
@@ -52,11 +50,14 @@ export interface ManagePageDef {
   allOnly?: boolean;
 }
 
+/** The page a person lands on, wherever it is in the menu (#1118: the home screen is still an open decision). */
+export const LANDING_PATH = 'customer-problems';
+
+/** Field setup ("הגדרת שדות") is not here (#1118): for now it is managed in the Builder only. */
 export const MANAGE_PAGES: ManagePageDef[] = [
-  { path: 'customer-problems', label: COPY.problemsMenu, Icon: IconAlert, Component: CustomerProblemsPage },
   { path: 'conversations', label: COPY.conversationsMenu, Icon: IconChat, Component: ConversationsPage },
+  { path: LANDING_PATH, label: COPY.problemsMenu, Icon: IconAlert, Component: CustomerProblemsPage },
   { path: 'users', label: COPY.usersMenu, Icon: IconUsers, Component: UsersPage },
-  { path: 'fields', label: FIELDS_MENU_LABEL, Icon: IconFields, Component: FieldsPage },
   { path: 'gate', label: GATE_MENU_LABEL, Icon: IconGate, Component: GatePage },
   { path: LIVE_DATA_PATH, label: LIVE_MENU_LABEL, Icon: IconLive, Component: LiveDataPage },
   { path: 'retention', label: RETENTION_MENU_LABEL, Icon: IconHourglass, Component: RetentionPage },

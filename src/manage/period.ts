@@ -50,7 +50,7 @@ function shortDay(d: string, now: Date): string {
 
 /** "היום" · "השבוע" · "1.11–15.11" · "15.11" (one day). */
 export function periodLabel(p: ProblemPeriod, now: Date = new Date()): string {
-  if (p.range !== 'custom') return p.range === 'week' ? COPY.week : COPY.today;
+  if (p.range !== 'custom') return p.range === 'month' ? COPY.month : p.range === 'week' ? COPY.week : COPY.today;
   return p.from === p.to ? shortDay(p.from, now) : `${shortDay(p.from, now)}–${shortDay(p.to, now)}`;
 }
 

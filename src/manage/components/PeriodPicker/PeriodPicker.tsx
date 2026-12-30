@@ -3,7 +3,8 @@
  * היום · השבוע · טווח. "טווח" opens a small window with two days (from, to —
  * Israel days, inclusive, up to MAX_RANGE_DAYS, never past today); once
  * set, that segment shows the days ("1.11–15.11") in a fixed-width slot, so
- * the header never moves.
+ * the header never moves. `withMonth` adds החודש, the calendar month (the
+ * error center, #1118).
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -18,19 +19,22 @@ interface Props {
   period: ProblemPeriod;
   onChange: (p: ProblemPeriod) => void;
   now: Date;
+  withMonth?: boolean;
 }
 
-export function PeriodPicker({ period, onChange, now }: Props) {
+const NAME = { today: COPY.today, week: COPY.week, month: COPY.month };
+
+export function PeriodPicker({ period, onChange, now, withMonth }: Props) {
   const [picking, setPicking] = useState(false);
   const custom = period.range === 'custom';
 
   return (
     <>
       <div className={s.toggle} role="tablist">
-        {(['today', 'week'] as const).map(r => (
+        {(withMonth ? ['today', 'week', 'month'] as const : ['today', 'week'] as const).map(r => (
           <button key={r} type="button" role="tab" aria-selected={period.range === r}
             className={`${s.btn} ${period.range === r ? s.on : ''}`} onClick={() => onChange({ range: r })}>
-            {r === 'today' ? COPY.today : COPY.week}
+            {NAME[r]}
           </button>
         ))}
         <button type="button" role="tab" aria-selected={custom} title={COPY.rangeTitle}

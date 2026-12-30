@@ -8,11 +8,12 @@ import type { LiveRun, LiveSource } from '../builder/types';
 import type { UsageReport } from '../builder/state/builderApi';
 
 /** 'custom' = a from–to period of Israel days (#1001). */
-export type ProblemRange = 'today' | 'week' | 'custom';
+export type ProblemRange = 'today' | 'week' | 'month' | 'custom';
 
 /** What the page asks for: today, this week, or a from–to period ("YYYY-MM-DD", inclusive). */
 export type ProblemPeriod =
-  | { range: 'today' | 'week' }
+  /** 'month' = this calendar month: the error center only (#1118). */
+  | { range: 'today' | 'week' | 'month' }
   | { range: 'custom'; from: string; to: string };
 
 /** The row's picture — chosen by the server from the kind of problem. */
@@ -177,7 +178,7 @@ export type ManageErrorCode =
   // Data retention.
   | 'bad_retention' | 'running' | 'nothing_set' | 'not_ready'
   // The error center (#1046).
-  | 'unknown_kind' | 'bad_severity' | 'bad_recipients' | 'empty_setting'
+  | 'unknown_kind' | 'bad_severity' | 'bad_recipients' | 'empty_setting' | 'no_cases'
   // Live data (#1058) — liveData/service.js LiveDataError codes.
   | 'live_data_missing' | 'agent_not_found' | 'source_not_found' | 'run_not_found'
   // WhatsApp numbers (#1037) — whatsappWebhook/numbers.js NumbersError codes.
@@ -242,7 +243,7 @@ export type ErrorCaseSource = 'customer' | 'builder' | 'simulation' | null;
 
 /** One case behind a kind's count (#1065) — GET /api/manage/error-center/kinds/:kind/cases. */
 export interface ErrorCase {
-  id: number;
+  id: string;
   at: string;
   agentSlug: string | null;
   agentName: string | null;
@@ -252,19 +253,50 @@ export interface ErrorCase {
   conversationId: number | null;
   /** Which part failed and why — the same line as the problems page. */
   detail: string;
-  handling: ProblemHandling;
+  /** null = nobody tracks it ("no reply"). */
+  handling: ProblemHandling | null;
 }
 
+/** The cases behind a row: a kind (or no_reply), an add-on, a trigger at one stage (#1118). */
 export interface ErrorCasesResponse {
   kind: { id: string; name: string; about: string; label: string };
-  days: number;
   /** Every case in the period — `cases` holds the newest (at most 100). */
   total: number;
   cases: ErrorCase[];
 }
 
+/** One agent's add-on that failed in the period (#1118). */
+export interface ErrorCenterAddon {
+  instanceId: string;
+  name: string;
+  agentSlug: string | null;
+  agentName: string | null;
+  /** Why it failed, most frequent first. */
+  reasons: { text: string; count: number }[];
+  total: number;
+  lastSeen: string;
+}
+
+/** One agent's trigger that failed in the period, at one stage (#1118). */
+export interface ErrorCenterTrigger {
+  triggerId: string | null;
+  /** null = it has no name, or the error does not say which trigger. */
+  name: string | null;
+  agentSlug: string | null;
+  agentName: string | null;
+  stage: { id: 'find' | 'fire' | 'send'; name: string };
+  total: number;
+  lastSeen: string;
+}
+
 export interface ErrorCenterResponse {
-  days: number;
+  range: ProblemRange;
+  checkedAt: string;
+  /** A customer left without an answer, with no error recorded (#1118). total null = could not be read. */
+  noReply: { id: 'no_reply'; name: string; about: string; total: number | null; lastSeen: string | null };
+  /** null = could not be read. */
+  addons: ErrorCenterAddon[] | null;
+  triggers: ErrorCenterTrigger[] | null;
   severities: { id: ErrorSeverity; label: string; name: string }[];
   minSeverities: AlertMinSeverity[];
   defaultSetting: { recipients: string[]; minSeverity: AlertMinSeverity };

@@ -47,6 +47,12 @@ const periodQuery = (p: ProblemPeriod) => (p.range === 'custom'
   ? `from=${encodeURIComponent(p.from)}&to=${encodeURIComponent(p.to)}`
   : `range=${p.range}`);
 
+/** Which row's cases: a kind (or 'no_reply'), an agent's add-on, an agent's trigger at one stage (#1118). */
+export type ErrorCasesOf =
+  | { kind: string }
+  | { agentSlug: string | null; addon: string }
+  | { agentSlug: string | null; trigger: string | null; stage: string };
+
 /** The usage report's filters + view (#1068) — empty ones left out. */
 export interface ModelUsageQuery {
   crew?: string;
@@ -193,20 +199,27 @@ export const manageService = {
   changeFieldSetup: (agentSlug: string, body: { token: string; changes: FieldSetupChange[] }) =>
     request<FieldSetupResponse & { saved: boolean }>(`/agents/${encodeURIComponent(agentSlug)}/field-setup`, { method: 'POST', body: JSON.stringify(body) }),
 
-  /** The error center (every-agent grant only): every kind of error, where it shows, who gets the email. */
-  getErrorCenter: () => request<ErrorCenterResponse>('/error-center'),
+  /** The error center (every-agent grant only): every kind of error, where it shows, who gets the email, and what failed in the period (#1118). */
+  getErrorCenter: (period: ProblemPeriod) => request<ErrorCenterResponse>(`/error-center?${periodQuery(period)}`),
 
   /** One kind's alert setting — only what is sent changes. Answers with the whole overview. */
-  setErrorAlert: (kind: string, body: { recipients?: string[]; minSeverity?: AlertMinSeverity }) =>
-    request<ErrorCenterResponse>(`/error-center/kinds/${encodeURIComponent(kind)}`, { method: 'PUT', body: JSON.stringify(body) }),
+  setErrorAlert: (kind: string, body: { recipients?: string[]; minSeverity?: AlertMinSeverity }, period: ProblemPeriod) =>
+    request<ErrorCenterResponse>(`/error-center/kinds/${encodeURIComponent(kind)}?${periodQuery(period)}`, { method: 'PUT', body: JSON.stringify(body) }),
 
-  /** The cases behind one kind's count (#1065): every time it happened in 30 days, newest first. */
-  getErrorCases: (kind: string) =>
-    request<ErrorCasesResponse>(`/error-center/kinds/${encodeURIComponent(kind)}/cases`),
+  /** The cases behind one row's count (#1065, #1118): every time it happened in the period, newest first. */
+  getErrorCases: (of: ErrorCasesOf, period: ProblemPeriod) => {
+    const p = periodQuery(period);
+    if ('kind' in of) return request<ErrorCasesResponse>(`/error-center/kinds/${encodeURIComponent(of.kind)}/cases?${p}`);
+    const q = new URLSearchParams({ agent: of.agentSlug || '' });
+    if ('addon' in of) { q.set('addon', of.addon); return request<ErrorCasesResponse>(`/error-center/addon-cases?${q}&${p}`); }
+    q.set('trigger', of.trigger || '');
+    q.set('stage', of.stage);
+    return request<ErrorCasesResponse>(`/error-center/trigger-cases?${q}&${p}`);
+  },
 
   /** One kind back to the default setting. */
-  resetErrorAlert: (kind: string) =>
-    request<ErrorCenterResponse>(`/error-center/kinds/${encodeURIComponent(kind)}`, { method: 'DELETE' }),
+  resetErrorAlert: (kind: string, period: ProblemPeriod) =>
+    request<ErrorCenterResponse>(`/error-center/kinds/${encodeURIComponent(kind)}?${periodQuery(period)}`, { method: 'DELETE' }),
 
   /** The team page (every-agent grant only): who opens the Builder, who manages every agent. */
   getTeam: () => request<TeamResponse>('/team'),

@@ -15,6 +15,11 @@
 .cEmail { width: 240px; }
 .cActions { width: 72px; text-align: end !important; }
 
+/* By add-on / by trigger (#1118) */
+.cAgent { width: 220px; }
+.cReason { width: 38%; }
+.cStage { width: 200px; }
+
 .row:hover td {
   background: var(--m-row-hover);
 }
@@ -190,7 +195,7 @@
 
 /* The cases window: wide, fixed height (ConversationModal's dialogTall). */
 .casesDialog {
-  max-width: 1040px;
+  max-width: 1160px;
 }
 
 .casesAbout {
@@ -218,6 +223,16 @@
 .kcAgent { width: 150px; }
 .kcWhere { width: 104px; }
 .kcHandling { width: 116px; }
+.kcDone { width: 190px; }
+
+/* The note: two lines, the rest in the tooltip. */
+.done {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--m-fs-sm);
+}
 .kcGo { width: 96px; text-align: end !important; }
 
 .src {

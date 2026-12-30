@@ -40,6 +40,7 @@ export const COPY = {
   problemsMenu: 'תקלות בשיחות',
   today: 'היום',
   week: 'השבוע',
+  month: 'החודש',
   // A custom period (#1001): the toggle's third option + its window.
   range: 'טווח',
   rangeTitle: 'טווח תאריכים',

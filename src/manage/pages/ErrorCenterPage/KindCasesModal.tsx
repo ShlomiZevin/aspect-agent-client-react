@@ -1,19 +1,23 @@
 /**
- * The cases behind one kind's count (#1065, Noa: a click on an error type
- * shows where it really happened). Every time the kind happened in the kept
- * month, the whole environment, newest first (the server keeps 100):
+ * The cases behind one row's count (#1065, Noa: a click on an error type
+ * shows where it really happened; #1118: also an add-on, a trigger, "no
+ * reply"). Every time it happened in the page's period, the whole
+ * environment, newest first (the server gives 100):
  *   מתי · סוכן · איפה (a real / test customer conversation, the Builder's test
- *   chat, a simulation, or no conversation) · מה נכשל ולמה (the problems page's
- *   detail line) · סטטוס טיפול (Admin → Errors' decision) · open the conversation:
+ *   chat, a simulation, or no conversation) · מה השתבש (the problems page's
+ *   detail line) · סטטוס הטיפול (Admin → Errors' decision) · מה נעשה בפועל (its
+ *   note, who and when) · open the conversation:
  *   a customer conversation in the "צפייה" window, any other in the Builder.
  * A fixed-height window: the list scrolls inside, loading never resizes it.
- * Data: GET /api/manage/error-center/kinds/:kind/cases (errorCenterOverview.kindCases).
+ * Data: GET /api/manage/error-center/{kinds/:kind/cases, addon-cases, trigger-cases} (errorCenterOverview).
  * Design: lybi-website/art-source/ui/error-details-1065 (B, sunburst — as a window).
  */
 
 import { useEffect, useRef, useState } from 'react';
-import type { ErrorCase, ErrorCasesResponse, ErrorCenterKind, ErrorCenterResponse } from '../../../types/manage';
-import { manageService } from '../../../services/manageService';
+import type { ErrorCase, ErrorCasesResponse, ErrorCenterResponse, ErrorSeverity, ProblemPeriod } from '../../../types/manage';
+import { manageService, type ErrorCasesOf } from '../../../services/manageService';
+import { COPY } from '../../copy';
+import { periodLabel } from '../../period';
 import { IconClose, IconExternal } from '../../icons';
 import { shortWhen } from '../../when';
 import { builderConversationHref } from '../../links';
@@ -39,8 +43,26 @@ function WhereTag({ c }: { c: ErrorCase }) {
   return <span className={`${e.src} ${e.srcNone}`}>{C.srcNone}</span>;
 }
 
-export function KindCasesModal({ kind, data: overview, now, onClose }: {
-  kind: ErrorCenterKind;
+/** The note kept with the decision, who and when — or "—" when nothing was written down. */
+function WhatWasDone({ c, now }: { c: ErrorCase; now: Date }) {
+  const h = c.handling;
+  if (!h || !h.note) return <span className={e.muted}>—</span>;
+  const who = h.by ? `${COPY.handlingBy(h.by)}${h.at ? ` · ${shortWhen(h.at, now)}` : ''}` : '';
+  return <span className={e.done} dir="auto" title={[h.note, who].filter(Boolean).join('\n')}>{h.note}</span>;
+}
+
+/** The row the window opens for. */
+export interface CasesRow {
+  of: ErrorCasesOf;
+  name: string;
+  about: string;
+  total: number | null;
+  severity?: ErrorSeverity;
+}
+
+export function KindCasesModal({ row, period, data: overview, now, onClose }: {
+  row: CasesRow;
+  period: ProblemPeriod;
   data: ErrorCenterResponse;
   now: Date;
   onClose: () => void;
@@ -51,11 +73,13 @@ export function KindCasesModal({ kind, data: overview, now, onClose }: {
 
   useEffect(() => {
     let alive = true;
-    manageService.getErrorCases(kind.id)
+    manageService.getErrorCases(row.of, period)
       .then(data => { if (alive) setLoaded({ data }); })
       .catch(() => { if (alive) setLoaded({ error: true }); });
     return () => { alive = false; };
-  }, [kind.id]);
+    // The window lives on one row and one period (the page behind it is covered).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (!conv) closeBtn.current?.focus();
@@ -66,19 +90,18 @@ export function KindCasesModal({ kind, data: overview, now, onClose }: {
   }, [onClose, conv]);
 
   const d = loaded?.data;
-  const total = d ? d.total : kind.counts?.total ?? 0;
-  const days = d ? d.days : overview.days;
+  const total = d ? d.total : row.total ?? 0;
 
   return (
     <div className={m.backdrop} data-manage-root dir="rtl" lang="he" onMouseDown={ev => { if (ev.target === ev.currentTarget && !conv) onClose(); }}>
       <div className={`${m.dialog} ${m.dialogTall} ${e.casesDialog}`} role="dialog" aria-modal="true" aria-labelledby="manage-cases-title">
         <header className={m.head}>
           <div className={m.headText}>
-            <h2 id="manage-cases-title" className={m.title}>{kind.name}</h2>
+            <h2 id="manage-cases-title" className={m.title} dir="auto">{row.name}</h2>
             <div className={m.headMeta}>
-              <SeverityChip id={kind.severity} data={overview} />
-              <span>{C.casesCount(total, days)}</span>
-              <span className={e.casesAbout} title={kind.about}>{kind.about}</span>
+              {row.severity && <SeverityChip id={row.severity} data={overview} />}
+              <span>{C.casesCount(total, periodLabel(period, now))}</span>
+              <span className={e.casesAbout} title={row.about}>{row.about}</span>
             </div>
           </div>
           <button ref={closeBtn} type="button" className={m.close} onClick={onClose} aria-label={C.close}>
@@ -92,7 +115,7 @@ export function KindCasesModal({ kind, data: overview, now, onClose }: {
           ) : loaded.error || !d ? (
             <p className={m.quiet}>{C.casesFailed}</p>
           ) : !d.cases.length ? (
-            <p className={m.quiet}>{C.casesEmpty(d.days)}</p>
+            <p className={m.quiet}>{C.casesEmpty}</p>
           ) : (
             <table className={`${p.table} ${e.casesTable}`}>
               <thead>
@@ -102,6 +125,7 @@ export function KindCasesModal({ kind, data: overview, now, onClose }: {
                   <th className={e.kcWhere}>{C.colCaseWhere}</th>
                   <th>{C.colWhy}</th>
                   <th className={e.kcHandling}>{C.colHandling}</th>
+                  <th className={e.kcDone}>{C.colDone}</th>
                   <th className={e.kcGo}><span className={p.srOnly}>{C.view}</span></th>
                 </tr>
               </thead>
@@ -113,6 +137,7 @@ export function KindCasesModal({ kind, data: overview, now, onClose }: {
                     <td className={e.kcWhere}><WhereTag c={c} /></td>
                     <td><span className={p.clip} title={c.detail}>{c.detail}</span></td>
                     <td className={e.kcHandling}><HandlingChip h={c.handling} now={now} /></td>
+                    <td className={e.kcDone}><WhatWasDone c={c} now={now} /></td>
                     <td className={e.kcGo}>
                       {c.conversationId && c.agentSlug && c.source === 'customer' ? (
                         <button type="button" className={p.view}

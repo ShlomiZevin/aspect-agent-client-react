@@ -17,7 +17,7 @@ import { useEffect } from 'react';
 import { Link, Navigate, Route, Routes, useParams } from 'react-router-dom';
 import { ManageShell } from './components/ManageShell/ManageShell';
 import { SignInPage } from './components/SignInPage/SignInPage';
-import { pagesFor } from './pages';
+import { LANDING_PATH, pagesFor } from './pages';
 import { useManageMe } from './useManageMe';
 import { scopePath } from './links';
 import { COPY } from './copy';
@@ -39,7 +39,7 @@ function SignedIn({ me, onSignOut }: { me: ManageMe; onSignOut: () => void }) {
   const fallback = defaultScope(me);
   // An every-agent-only page (pages.ts `allOnly`) is not in the menu or the routes of anyone else.
   const pages = pagesFor(me);
-  const first = pages[0].path;
+  const first = LANDING_PATH;
 
   if (!agentSlug || (agentSlug === 'all' && !me.all)) {
     return fallback ? <Navigate to={scopePath(fallback, first)} replace /> : (
@@ -52,7 +52,7 @@ function SignedIn({ me, onSignOut }: { me: ManageMe; onSignOut: () => void }) {
   const isAll = agentSlug === 'all';
   const scope = isAll ? 'all' : 'agent';
   const slug = isAll ? null : agentSlug;
-  const currentPage = (pages.find(p => rest === p.path || rest.startsWith(`${p.path}/`)) || pages[0]).path;
+  const currentPage = (pages.find(p => rest === p.path || rest.startsWith(`${p.path}/`)) || { path: first }).path;
   // Not one of theirs (the server would refuse it too — this says it plainly).
   const mine = me.all || me.agents.some(a => a.slug === agentSlug);
 
