@@ -17,6 +17,7 @@ type KnowledgePage = {
 const ALL_PAGES: KnowledgePage[] = [
   { path: '/lybi-site/data-map/', icon: '🗺️', title: 'מה ליבי שומרת – מפה פשוטה', desc: 'איך נשמרות השיחות ותהליכי החשיבה, בלי מונחים טכניים. אפשר להוריד כ-PDF', file: true, internal: true },
   { path: '/lybi-site/data-model/', icon: '🗂️', title: 'הישויות של ליבי – המסמך הפנימי', desc: 'סוכנים, שיחות, תהליך החשיבה, ידע ותקלות, ואיך הכול מתחבר. אפשר להוריד כ-PDF', file: true, internal: true },
+  { path: '/lybi-site/models-guide/', icon: '🧭', title: 'איך לעבוד עם כמה מודלים יחד', desc: 'הסוכן שלכן פונה ישירות ל-OpenAI: מפתחות אישיים דרך ה-MCP, ניסוח עם GPT, עיצוב שמתחיל מתמונה, והוצאות', file: true },
   { path: '/lybi/why-lybi', icon: '🧠', title: 'למה Lybi בונה מוח, לא גרף', desc: 'למה מוח, איך הוא עובד, ולמה קשה להעתיק אותו.' },
   { path: '/lybi/technology', icon: '⚙️', title: 'Adaptive Reasoning Runtime — how it works', desc: 'Runtime spec: signal-driven context, the Cortex (thinker→talker), SAG vs RAG, and per-turn prompt synthesis' },
   { path: '/lybi/banking-deck', icon: '🏦', title: 'Banking Deck', desc: 'Hila’s banking deck — all 14 slides, plus notes and a suggested version' },

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>איך לעבוד עם כמה מודלים יחד | Lybi</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --brand:#680662; --ink:#1C1917; --muted:#78716C; --bg:#FAF7F7; --line:#E7E5E4; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:'Heebo',Arial,sans-serif; font-size:17px; line-height:1.75; }
+  header { position:sticky; top:0; background:rgba(250,247,247,.95); backdrop-filter:blur(8px); border-bottom:1px solid rgba(0,0,0,.06); z-index:5; }
+  .bar { max-width:720px; margin:0 auto; padding:12px 24px; display:flex; align-items:center; justify-content:space-between; }
+  .bar img { height:30px; }
+  .bar a.kb { font-size:12px; letter-spacing:.08em; color:var(--brand); background:rgba(104,6,98,.06); padding:4px 10px; border-radius:4px; text-decoration:none; }
+  main { max-width:720px; margin:0 auto; padding:56px 24px 40px; }
+  .tag { color:var(--brand); font-weight:500; font-size:14px; margin-bottom:6px; }
+  h1 { font-size:34px; line-height:1.25; margin:0 0 28px; }
+  h2 { font-size:22px; margin:40px 0 10px; padding-top:20px; border-top:1px solid var(--line); }
+  p { margin:0 0 14px; }
+  p.ex { background:#fff; border:1px solid var(--line); border-right:3px solid var(--brand); border-radius:8px; padding:10px 14px; }
+  b { font-weight:700; }
+  .actions { margin-top:36px; }
+  button { font:inherit; font-size:14px; color:var(--brand); background:none; border:1px solid var(--brand); border-radius:6px; padding:6px 14px; cursor:pointer; }
+  footer { max-width:720px; margin:0 auto; padding:0 24px 60px; color:var(--muted); font-size:13px; }
+  @media print { header, .actions { display:none; } body { background:#fff; font-size:13px; } main { padding-top:0; } }
+</style>
+</head>
+<body>
+<header><div class="bar"><a href="/lybi"><img src="/img/lybi-logo-transparent.png" alt="Lybi"></a><a class="kb" href="/lybi/knowledge">KNOWLEDGE</a></div></header>
+<main>
+<div class="tag">מדריך לצוות</div>
+<h1>איך לעבוד עם כמה מודלים יחד</h1>
+<p>הסוכן שעובד אצלכן במחשב, כמו <bdi>Claude Code</bdi> או <bdi>Codex</bdi>, יכול לפנות בעצמו לשירותים אחרים דרך <bdi>API</bdi>. נותנים לו גישה למפתח, והוא יכול לפנות לשירות ישירות, בלי שתצטרכו להעביר תוכן בין כלים.</p>
+<p>אתן כבר מחוברות ל-<bdi>MCP</bdi> של ליבי. פשוט בקשו מהסוכן מפתחות <bdi>OpenAI</bdi> אישיים דרך ה-<bdi>MCP</bdi> של ליבי: כל אחת תקבל שני מפתחות משלה, אחד לעבודה עם המודלים ומפתח ניהול שמאפשר לסוכן לראות הוצאות. הסוכן ישמור אותם אצלכן במחשב. אם הוא לא יודע איך לקרוא למפתח, ה-<bdi>MCP</bdi> ישאל. אם תבקשו שוב, המפתחות הקודמים יבוטלו ותקבלו חדשים.</p>
+<p class="ex">למשל, <bdi>Claude</bdi> יכול להוביל את העבודה, וכשצריך ניסוח אפשר להיעזר ב-<bdi>GPT</bdi>. הסוכן מעביר לו את ההקשר, מקבל תשובה ומשלב אותה בעבודה.</p>
+<h2>מודל ורמת חשיבה</h2>
+<p>אתן בוחרות באיזה מודל ובאיזו רמת חשיבה (<i><bdi>reasoning effort</bdi></i>) להשתמש. אפשר לציין שם מודל במפורש — למשל <bdi>Sol</bdi>, <bdi>Terra</bdi> או <bdi>Luna</bdi> של <bdi>OpenAI</bdi> — או לבקש בלי שם: ״תבדוק מה המודלים האחרונים ותעבוד עם הבינוני, לא הכי חזק ולא הכי חלש״. אפשר לבקש באותו אופן גם רמת חשיבה בינונית.</p>
+<p>מניסיוני, מודל שטוב יותר בביצוע, בקוד ובמשימות לא תמיד מנסח טוב יותר — גם בתוך משפחת <bdi>GPT</bdi>. באופן דומה, חשיבה עמוקה יותר עשויה להביא רעיונות טובים יותר, אבל לא בהכרח ניסוח טוב יותר. באופן כללי, אני מוצא ש-<bdi>GPT</bdi> טוב בניסוחים.</p>
+<p class="ex">למשל: ״תפנה ל-<bdi>GPT</bdi> דרך ה-<bdi>API</bdi>, תשתמש במודל וברמת החשיבה שבחרנו לניסוח, ותביא הצעה.״</p>
+<p>כשמצאתן שילוב שעובד, אפשר לבקש מהסוכן לשמור אותו כהנחיה קבועה או כסקיל. תמיד אפשר לשנות אחר כך.</p>
+<h2>עיצוב שמתחיל מתמונה</h2>
+<p>היום כמעט כל מודל יכול לבנות מצגת או דף יפים. מה שעובד לי טוב יותר הוא לבקש מהסוכן קודם לדמיין ולעצב את התוצאה כתמונה באמצעות מודל תמונה, ורק אחר כך לבנות לפי התמונה. אפשר להיות יצירתיות בהנחיות לתמונה ולקבל כיווני עיצוב פחות תבניתיים.</p>
+<p class="ex">למשל: ״תיצור קודם תמונה של השקף בסגנון עיצובי לא צפוי, ואז תבנה את השקף לפיה.״</p>
+<p>ל-<bdi>GPT Image</bdi> של <bdi>OpenAI</bdi> יש שתי גרסאות, <b><bdi>sunburst</bdi></b> ו-<b><bdi>flare</bdi></b>. שתיהן טובות בטיפוגרפיה בעברית ובאנגלית ובעיצוב שלם של פוסטר, שקף או מסך. שווה לנסות את שתיהן ולבדוק שהטקסט מדויק בגודל מלא.</p>
+<h2>הוצאות</h2>
+<p>אפשר לשאול את הסוכן כמה המפתח שלכן הוציא בימים האחרונים ועל מה. אפשר גם לשאול כמה עלתה פעולה בודדת, למשל תמונה אחת או ניסוח אחד.</p>
+<p>שימו לב להנחיות שעלולות לעלות הרבה בלי שתשימו לב, למשל שליחת המון מסמכים ארוכים למודל או יצירת עשרות תמונות. אלה עלולים לצרוך הרבה טוקנים.</p>
+<p>אפשר ורצוי לתת לסוכן מגבלה מראש, גם לפעולה בודדת, למשל: ״אל תוציא יותר מ-2 דולר על תמונות במשימה הזו״ או ״עד 5 דולר על ניתוח המסמכים״.</p>
+<p>מפתח ה-<bdi>API</bdi> הוא סוד: שומרים אותו אצלכן, לא שולחים אותו לאחרים ולא שמים אותו בקובץ שעולה לגיט.</p>
+<div class="actions"><button onclick="window.print()">הורדה כ-PDF</button></div>
+</main>
+<footer>Lybi · R&amp;D</footer>
+</body>
+</html>
