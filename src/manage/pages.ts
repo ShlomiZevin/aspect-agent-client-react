@@ -10,6 +10,8 @@
 import type { ComponentType } from 'react';
 import { CustomerProblemsPage } from './pages/CustomerProblemsPage/CustomerProblemsPage';
 import { ConversationsPage } from './pages/ConversationsPage/ConversationsPage';
+import { AgentsPage } from './pages/AgentsPage/AgentsPage';
+import { AGENTS_COPY } from './pages/AgentsPage/agentsCopy';
 import { UsersPage } from './pages/UsersPage/UsersPage';
 import { GatePage, GATE_MENU_LABEL, IconGate } from './pages/GatePage';
 import { TeamPage } from './pages/TeamPage/TeamPage';
@@ -27,7 +29,7 @@ import { ModelUsagePage } from './pages/ModelUsagePage/ModelUsagePage';
 import { USAGE_MENU_LABEL } from './pages/ModelUsagePage/modelUsageCopy';
 import { BillingPage } from './pages/BillingPage/BillingPage';
 import { BILLING_MENU_LABEL } from './pages/BillingPage/billingCopy';
-import { IconAlert, IconBars, IconBell, IconReceipt, IconChat, IconHourglass, IconLive, IconTeam, IconUsers, IconWhatsApp } from './icons';
+import { IconAgent, IconAlert, IconBars, IconBell, IconReceipt, IconChat, IconHourglass, IconLive, IconTeam, IconUsers, IconWhatsApp } from './icons';
 import { COPY } from './copy';
 import type { ManageMe } from '../types/manage';
 
@@ -57,6 +59,7 @@ export const LANDING_PATH = 'customer-problems';
 export const MANAGE_PAGES: ManagePageDef[] = [
   { path: 'conversations', label: COPY.conversationsMenu, Icon: IconChat, Component: ConversationsPage },
   { path: LANDING_PATH, label: COPY.problemsMenu, Icon: IconAlert, Component: CustomerProblemsPage },
+  { path: 'agents', label: AGENTS_COPY.menu, Icon: IconAgent, Component: AgentsPage, allOnly: true },
   { path: 'users', label: COPY.usersMenu, Icon: IconUsers, Component: UsersPage },
   { path: 'gate', label: GATE_MENU_LABEL, Icon: IconGate, Component: GatePage },
   { path: LIVE_DATA_PATH, label: LIVE_MENU_LABEL, Icon: IconLive, Component: LiveDataPage },

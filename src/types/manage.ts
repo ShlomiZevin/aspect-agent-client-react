@@ -265,6 +265,29 @@ export interface ErrorCasesResponse {
   cases: ErrorCase[];
 }
 
+/** One agent on the agents page (#1118). A null part could not be read. */
+export interface ManageAgentRow {
+  id: string;
+  slug: string;
+  name: string;
+  /** What customers get; null = not published. at null = published before dates were kept. */
+  published: { version: number; at: string | null } | null;
+  /** The active version is newer than the published one. */
+  unpublishedChanges: boolean;
+  /** One per number: its default agent, and / or the people routed to this agent on it. */
+  whatsapp: { phoneNumberId: string; phone: string | null; name: string | null; isDefault: boolean; routedPhones: string[] }[] | null;
+  demoUsers: number | null;
+  /** Connected in practice, besides WhatsApp. */
+  channels: ('web' | 'voice')[] | null;
+  lastConversation: { at: string; channel: 'web' | 'whatsapp' | 'voice' } | null;
+}
+
+/** GET /api/manage/agents-overview */
+export interface ManageAgentsResponse {
+  checkedAt: string;
+  agents: ManageAgentRow[];
+}
+
 /** One agent's add-on that failed in the period (#1118). */
 export interface ErrorCenterAddon {
   instanceId: string;

@@ -17,6 +17,9 @@ export const scopePath = (scope: string, page: string) => `${MANAGE_BASE}/${enco
 export const legacyManageRedirect = (pathname: string, search: string, hash: string) =>
   `${MANAGE_BASE}${pathname.replace(/^\/manage(?=\/|$)/, '')}${search}${hash}`;
 
+/** An agent in the Builder. */
+export const builderHref = (agentSlug: string) => `/${encodeURIComponent(agentSlug)}/builder`;
+
 /** The Builder, opened on this conversation — "חקירה ב־Builder" (Lybi team only, new tab). */
 export const builderConversationHref = (agentSlug: string, conversationId: number) =>
   `/${encodeURIComponent(agentSlug)}/builder?c=${conversationId}`;
