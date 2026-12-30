@@ -303,7 +303,9 @@ export function TaskBoardContent({ isActive, onClose, openInDraftsMode, onDrafts
     let result = boardTasksAll;
     if (titleSearch.trim()) {
       const q = titleSearch.trim().toLowerCase();
-      result = result.filter(t => t.title.toLowerCase().includes(q));
+      // A number (with or without #) also finds the task by its number (#1116).
+      const idQuery = /^#?\d+$/.test(q) ? q.replace('#', '') : null;
+      result = result.filter(t => t.title.toLowerCase().includes(q) || (idQuery !== null && String(t.id).startsWith(idQuery)));
     }
     if (myTasksMode && notificationsState.identity) {
       const me = notificationsState.identity.toLowerCase();
@@ -732,7 +734,7 @@ export function TaskBoardContent({ isActive, onClose, openInDraftsMode, onDrafts
   };
 
   const handleIdSearchSubmit = () => {
-    const id = parseInt(idSearch, 10);
+    const id = parseInt(idSearch.trim().replace('#', ''), 10);
     if (!isNaN(id) && id > 0) {
       const task = tasks.find(t => t.id === id);
       if (task) {
