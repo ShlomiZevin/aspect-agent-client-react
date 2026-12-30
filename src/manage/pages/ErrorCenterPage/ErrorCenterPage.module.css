@@ -20,7 +20,11 @@
 .cReason { width: 38%; }
 .cStage { width: 200px; }
 
-.row:hover td {
+.rowOpen {
+  cursor: pointer;
+}
+
+.rowOpen:hover td {
   background: var(--m-row-hover);
 }
 
@@ -187,7 +191,7 @@
   font-weight: 700;
 }
 
-.kindOpen:hover,
+.rowOpen:hover .kindOpen,
 .countOpen:hover .countNum {
   color: var(--m-lav-ink);
   text-decoration: underline;
@@ -222,7 +226,7 @@
 .kcWhen { width: 104px; white-space: nowrap; color: var(--m-muted); font-size: var(--m-fs-sm); font-variant-numeric: tabular-nums; }
 .kcAgent { width: 150px; }
 .kcWhere { width: 104px; }
-.kcHandling { width: 116px; }
+.kcHandling { width: 124px; }
 .kcDone { width: 190px; }
 
 /* The note: two lines, the rest in the tooltip. */
@@ -233,7 +237,8 @@
   overflow: hidden;
   font-size: var(--m-fs-sm);
 }
-.kcGo { width: 96px; text-align: end !important; }
+/* Fits its widest button ("ב־Builder" with its icon), so the table never scrolls sideways. */
+.kcGo { width: 114px; text-align: end !important; }
 
 .src {
   display: inline-block;
@@ -278,6 +283,34 @@
   }
 
   .table td.cActions {
+    margin-inline-start: auto;
+  }
+
+  /* A case: when · agent · where, what went wrong, what was done, then its status and button. */
+  .casesDialog .casesTable.casesTable tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+  }
+
+  .casesDialog .casesTable .kcAgent {
+    flex: 1 1 0;
+  }
+
+  .casesDialog .casesTable .kcWhy,
+  .casesDialog .casesTable .kcDone {
+    flex: 1 0 100%;
+  }
+
+  .casesDialog .casesTable .kcWhy > span {
+    white-space: normal;
+  }
+
+  .casesDialog .casesTable .kcHandling { order: 1; }
+
+  .casesDialog .casesTable .kcGo {
+    order: 1;
     margin-inline-start: auto;
   }
 }

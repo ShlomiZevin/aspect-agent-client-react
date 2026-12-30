@@ -135,7 +135,7 @@ export function KindCasesModal({ row, period, data: overview, now, onClose }: {
                     <td className={e.kcWhen}>{shortWhen(c.at, now)}</td>
                     <td className={e.kcAgent}><span className={p.clip} dir="auto" title={c.agentName || C.noAgent}>{c.agentName || C.noAgent}</span></td>
                     <td className={e.kcWhere}><WhereTag c={c} /></td>
-                    <td><span className={p.clip} title={c.detail}>{c.detail}</span></td>
+                    <td className={e.kcWhy}><span className={p.clip} title={c.detail}>{c.detail}</span></td>
                     <td className={e.kcHandling}><HandlingChip h={c.handling} now={now} /></td>
                     <td className={e.kcDone}><WhatWasDone c={c} now={now} /></td>
                     <td className={e.kcGo}>

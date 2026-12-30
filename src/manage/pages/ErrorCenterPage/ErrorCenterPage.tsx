@@ -16,7 +16,8 @@
  * Views (#1118): by kind · by add-on (its name, the agent, the reason) · by
  * trigger (and the stage it failed in). The period — היום · השבוע · החודש (the
  * default) · טווח — and the view live in the address.
- * A click on a name or its count opens the cases behind it (#1065, KindCasesModal).
+ * A click anywhere on a row opens the cases behind it (#1065, KindCasesModal);
+ * a row with no cases is not clickable. "עריכה" opens only its own window.
  * Every write answers with the whole overview.
  * Data: GET/PUT/DELETE /api/manage/error-center (builder/services/errorCenterOverview.js).
  * Look: the users / team pages' table + ErrorCenterPage.module.css.
@@ -54,13 +55,25 @@ function errorPeriodTo(x: ProblemPeriod, base: URLSearchParams): URLSearchParams
   return sp;
 }
 
-/** How often + when last — a click opens the cases. */
-function Count({ total, lastSeen, now, title, onOpen }: {
-  total: number; lastSeen: string | null; now: Date; title?: string; onOpen: () => void;
-}) {
+/** Nothing happened = nothing to open (an unknown count still opens). */
+const opens = (total: number | null) => total !== 0;
+
+/** The whole row opens the cases: the buttons inside (for the keyboard) have no click of their own, theirs reaches the row. */
+const rowProps = (total: number | null, open: () => void) => (opens(total)
+  ? { className: `${e.row} ${e.rowOpen}`, onClick: open } : { className: e.row });
+
+function RowName({ name, total, auto }: { name: string; total: number | null; auto?: boolean }) {
+  const dir = auto ? 'auto' : undefined;
+  return opens(total)
+    ? <button type="button" className={`${e.kindName} ${e.kindOpen}`} dir={dir} title={auto ? name : C.casesOpenTitle}>{name}</button>
+    : <span className={e.kindName} dir={dir} title={auto ? name : undefined}>{name}</span>;
+}
+
+/** How often + when last. */
+function Count({ total, lastSeen, now, title }: { total: number; lastSeen: string | null; now: Date; title?: string }) {
   if (!total) return <span className={e.muted}>{C.countNone}</span>;
   return (
-    <button type="button" className={`${e.count} ${e.countOpen}`} title={[title, C.casesOpenTitle].filter(Boolean).join('\n')} onClick={onOpen}>
+    <button type="button" className={`${e.count} ${e.countOpen}`} title={[title, C.casesOpenTitle].filter(Boolean).join('\n')}>
       <span className={e.countNum}>{total}</span>
       {lastSeen && <span className={e.muted}>{C.lastSeen(agoText(lastSeen, now))}</span>}
     </button>
@@ -94,9 +107,9 @@ function KindRow({ k, data, now, onEdit, onCases }: {
   const tests = k.severityInTests;
   const c = k.counts;
   return (
-    <tr className={e.row}>
+    <tr {...rowProps(c?.total ?? null, open)}>
       <td className={e.cKind}>
-        <button type="button" className={`${e.kindName} ${e.kindOpen}`} title={C.casesOpenTitle} onClick={open}>{k.name}</button>
+        <RowName name={k.name} total={c?.total ?? null} />
         <span className={e.kindAbout} title={k.about}>{k.about}</span>
       </td>
       <td className={e.cSeverity} data-label={C.colSeverity}>
@@ -112,13 +125,13 @@ function KindRow({ k, data, now, onEdit, onCases }: {
         </span>
       </td>
       <td className={e.cCount} data-label={C.colCount}>
-        {!c ? C.countUnknown : <Count total={c.total} lastSeen={c.lastSeen} now={now} title={C.countTitle(c)} onOpen={open} />}
+        {!c ? C.countUnknown : <Count total={c.total} lastSeen={c.lastSeen} now={now} title={C.countTitle(c)} />}
       </td>
       <td className={e.cEmail} data-label={C.colEmail}>
         <EmailCell k={k} data={data} />
       </td>
       <td className={e.cActions}>
-        <button type="button" className={u.act} onClick={() => onEdit(k)}>{C.edit}</button>
+        <button type="button" className={u.act} onClick={ev => { ev.stopPropagation(); onEdit(k); }}>{C.edit}</button>
       </td>
     </tr>
   );
@@ -129,9 +142,9 @@ function NoReplyRow({ data, now, onCases }: { data: ErrorCenterResponse; now: Da
   const n = data.noReply;
   const open = () => onCases({ of: { kind: n.id }, name: n.name, about: n.about, total: n.total });
   return (
-    <tr className={e.row}>
+    <tr {...rowProps(n.total, open)}>
       <td className={e.cKind}>
-        <button type="button" className={`${e.kindName} ${e.kindOpen}`} title={C.casesOpenTitle} onClick={open}>{n.name}</button>
+        <RowName name={n.name} total={n.total} />
         <span className={e.kindAbout} title={n.about}>{n.about}</span>
       </td>
       <td className={e.cSeverity} data-label={C.colSeverity}><span className={e.muted}>—</span></td>
@@ -139,7 +152,7 @@ function NoReplyRow({ data, now, onCases }: { data: ErrorCenterResponse; now: Da
         <span className={e.where}><span className={e.place}>{C.whereProblems}</span></span>
       </td>
       <td className={e.cCount} data-label={C.colCount}>
-        {n.total == null ? C.countUnknown : <Count total={n.total} lastSeen={n.lastSeen} now={now} onOpen={open} />}
+        {n.total == null ? C.countUnknown : <Count total={n.total} lastSeen={n.lastSeen} now={now} />}
       </td>
       <td className={e.cEmail} data-label={C.colEmail}><span className={e.muted}>—</span></td>
       <td className={e.cActions} />
@@ -166,13 +179,13 @@ function AddonsTable({ data, now, onCases }: { data: ErrorCenterResponse; now: D
           const open = () => onCases({ of: { agentSlug: a.agentSlug, addon: a.instanceId }, name: a.name, about: a.agentName || '', total: a.total });
           const reasons = a.reasons.map(r => (a.reasons.length > 1 ? `\u2068${r.text}\u2069 (${r.count})` : r.text)).join(' · ');
           return (
-            <tr key={`${a.agentSlug}|${a.instanceId}`} className={e.row}>
+            <tr key={`${a.agentSlug}|${a.instanceId}`} {...rowProps(a.total, open)}>
               <td className={e.cKind}>
-                <button type="button" className={`${e.kindName} ${e.kindOpen}`} dir="auto" title={a.name} onClick={open}>{a.name}</button>
+                <RowName name={a.name} total={a.total} auto />
               </td>
               <td className={e.cAgent} data-label={C.colAgent}><span className={p.clip} dir="auto" title={a.agentName || undefined}>{a.agentName || '—'}</span></td>
               <td className={e.cReason} data-label={C.colReason}><span className={p.clip} title={reasons}>{reasons}</span></td>
-              <td className={e.cCount} data-label={C.colCount}><Count total={a.total} lastSeen={a.lastSeen} now={now} onOpen={open} /></td>
+              <td className={e.cCount} data-label={C.colCount}><Count total={a.total} lastSeen={a.lastSeen} now={now} /></td>
             </tr>
           );
         })}
@@ -203,13 +216,13 @@ function TriggersTable({ data, now, onCases }: { data: ErrorCenterResponse; now:
             about: [t.stage.name, t.agentName].filter(Boolean).join(' · '), total: t.total,
           });
           return (
-            <tr key={`${t.agentSlug}|${t.triggerId}|${t.stage.id}`} className={e.row}>
+            <tr key={`${t.agentSlug}|${t.triggerId}|${t.stage.id}`} {...rowProps(t.total, open)}>
               <td className={e.cKind}>
-                <button type="button" className={`${e.kindName} ${e.kindOpen}`} dir="auto" title={name} onClick={open}>{name}</button>
+                <RowName name={name} total={t.total} auto />
               </td>
               <td className={e.cAgent} data-label={C.colAgent}><span className={p.clip} dir="auto" title={t.agentName || undefined}>{t.agentName || '—'}</span></td>
               <td className={e.cStage} data-label={C.colStage}>{t.stage.name}</td>
-              <td className={e.cCount} data-label={C.colCount}><Count total={t.total} lastSeen={t.lastSeen} now={now} onOpen={open} /></td>
+              <td className={e.cCount} data-label={C.colCount}><Count total={t.total} lastSeen={t.lastSeen} now={now} /></td>
             </tr>
           );
         })}
