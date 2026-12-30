@@ -21,7 +21,7 @@ import { COPY } from '../../copy';
 import m from '../../components/ConversationModal/ConversationModal.module.css';
 import c from '../../components/ConfirmModal/ConfirmModal.module.css';
 import f from '../FieldsPage/FieldsPage.module.css';
-import { WA, numberName, templatePill } from './whatsAppCopy';
+import { WA, numberName, phoneDigits, teamPhone, templatePill } from './whatsAppCopy';
 import w from './WhatsAppPage.module.css';
 
 const TONE = { ok: w.toneOk, warn: w.toneWarn, bad: w.toneBad, neutral: w.toneNeutral };
@@ -235,13 +235,17 @@ export function PhoneMatchModal({ number, phone, current, agents, onSave, onClos
   );
 }
 
-/** Our team's phones (#1077): one per line. The server normalizes and checks each; a refusal shows in the reserved line. */
-export function TeamPhonesModal({ phones, onSave, onClose }: {
+/** Our team's phones (#1077), and whose each one is (#1118): one per line. The server normalizes and checks each; a refusal shows in the reserved line. */
+export function TeamPhonesModal({ phones, owners, people, onSave, onClose }: {
   phones: string[];
+  /** phone → address. */
+  owners: Record<string, string>;
+  people: { email: string; name: string }[];
   /** An error to show, or null when saved (the page closes the window). */
-  onSave: (phones: string[]) => Promise<string | null>;
+  onSave: (phones: string[], owners: Record<string, string | null>) => Promise<string | null>;
   onClose: () => void;
 }) {
+  const [whose, setWhose] = useState<Record<string, string>>(owners);
   const [text, setText] = useState(phones.map(p => `+${p}`).join('\n'));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -249,13 +253,15 @@ export function TeamPhonesModal({ phones, onSave, onClose }: {
   useEscape(onClose, busy);
   useEffect(() => { input.current?.focus(); }, []);
 
+  const typed = [...new Set(text.split(/[\n,;]+/).map(phoneDigits).filter((x): x is string => !!x))];
+
   const submit = async () => {
     const list = text.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
     const bad = list.find(x => !/^\+?[\d\s().-]{8,22}$/.test(x));
     if (bad) { setError(WA.teamBad(bad)); return; }
     setBusy(true);
     setError(null);
-    const problem = await onSave(list);
+    const problem = await onSave(list, Object.fromEntries(typed.map(ph => [ph, whose[ph] || null])));
     if (problem) { setError(problem); setBusy(false); }
   };
 
@@ -274,6 +280,20 @@ export function TeamPhonesModal({ phones, onSave, onClose }: {
             <textarea ref={input} className={w.teamInput} dir="ltr" rows={5} spellCheck={false} value={text}
               placeholder={WA.teamPlaceholder} disabled={busy} onChange={e => { setText(e.target.value); setError(null); }} />
           </label>
+          <span className={w.teamLabel}>{WA.teamOwners}</span>
+          {/* A fixed height: typing a phone never resizes the window. */}
+          <ul className={w.ownerList}>
+            {typed.map(ph => (
+              <li key={ph} className={w.ownerRow}>
+                <span>{teamPhone(ph)}</span>
+                <select className={w.ownerPick} value={whose[ph] || ''} disabled={busy} aria-label={`${WA.teamOwners} ${teamPhone(ph)}`}
+                  onChange={e => { const v = e.target.value; setWhose(prev => ({ ...prev, [ph]: v })); }}>
+                  <option value="">{WA.teamNobody}</option>
+                  {people.map(x => <option key={x.email} value={x.email} title={x.email}>{x.name}</option>)}
+                </select>
+              </li>
+            ))}
+          </ul>
           <p className={c.error} role="status">{error || ' '}</p>
         </div>
         <footer className={m.foot}>

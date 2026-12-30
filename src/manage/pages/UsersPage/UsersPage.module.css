@@ -33,6 +33,10 @@ section.card {
   gap: 10px;
 }
 
+.kindsTwo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .kind {
   gap: 3px;
   padding: 11px 14px 10px;
@@ -130,6 +134,7 @@ section.card {
 .cUser { width: auto; }
 .cPhone { width: 118px; }
 .cAgent { width: 128px; }
+.cSide { width: 150px; font-size: var(--m-fs-sm); }
 .cNum { width: 58px; text-align: center !important; font-variant-numeric: tabular-nums; }
 .cWhen { width: 112px; white-space: nowrap; text-overflow: ellipsis; color: var(--m-muted); font-size: var(--m-fs-sm); font-variant-numeric: tabular-nums; }
 .cActions { width: 140px; }

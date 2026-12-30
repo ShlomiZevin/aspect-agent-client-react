@@ -2,9 +2,12 @@
  * "משתמשים" — the management center's second page (tasks #999, #982, #991, #1067).
  * User management only: the people of the agent, in three kinds the page
  * switches between (Noa's #1055) — real users (came by themselves), demo
- * users (we added them, e.g. for a bank) and us and simulations. Nobody
+ * users (anyone we sent a link to) and us and simulations. Nobody
  * marks a kind: the server reads it from what is known (manageUsers.js).
  * Every column fits on screen (no column hides under the actions).
+ *   us       our team as identities, up to two per person (#1118): a click
+ *            opens IdentityPage with all its conversations, and a conversation
+ *            opens the full-page reader. In the address: ?kind=&side=&who=&page=&c=
  *   kinds    three tiles: name, count, one line — the chosen one is the table
  *   row      user (name, email / id) · phone · agent (all only) ·
  *            conversations · created · last active · actions
@@ -20,8 +23,9 @@
  * Design: lybi-website/art-source/ui/manage-users-1067/a-three-kinds-sunburst.jpg.
  */
 
-import { useEffect, useState, type MouseEvent } from 'react';
-import type { ManageUser, ManageUserConversation, ManageUserKind, ManageUsersResponse } from '../../../types/manage';
+import { useCallback, useEffect, useState, type MouseEvent } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import type { ManageTeamIdentity, ManageUser, ManageUserConversation, ManageUserKind, ManageUsersResponse } from '../../../types/manage';
 import { ManageApiError, manageService } from '../../../services/manageService';
 import type { ManagePageProps } from '../../pages';
 import { IconClock, IconPause, IconPlay, IconRefresh, IconTrash } from '../../icons';
@@ -31,6 +35,8 @@ import { ConversationModal } from '../../components/ConversationModal/Conversati
 import { ConfirmModal } from '../../components/ConfirmModal/ConfirmModal';
 import { UserModal } from '../../components/UserModal/UserModal';
 import { AddUserModal } from '../../components/AddUserModal/AddUserModal';
+import { ConversationReader } from '../ConversationsPage/ConversationReader';
+import { IdentityPage } from './IdentityPage';
 import p from '../CustomerProblemsPage/CustomerProblemsPage.module.css';
 import s from './UsersPage.module.css';
 
@@ -141,12 +147,89 @@ function UsersTable({ users, now, showAgent, empty, onOpen, onAction }: {
   );
 }
 
-export function UsersPage({ scope, agentSlug, me }: ManagePageProps) {
+/** Our team (#1118): one line per identity; the ones nobody can be matched to are last. */
+function IdentitiesTable({ identities, now, onOpen }: { identities: ManageTeamIdentity[]; now: Date; onOpen: (i: ManageTeamIdentity) => void }) {
+  return (
+    <div className={p.tableWrap}>
+      <table className={s.table}>
+        <thead>
+          <tr>
+            <th className={s.cUser}>{COPY.colMember}</th>
+            <th className={s.cSide}>{COPY.colIdentity}</th>
+            <th className={s.cNum}>{COPY.colConversations}</th>
+            <th className={s.cWhen}>{COPY.colLastActive}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {identities.length === 0 ? (
+            <tr className={s.emptyRow}><td colSpan={4}>{COPY.kindEmpty.internal}</td></tr>
+          ) : identities.map(i => (
+            <tr key={`${i.side}|${i.email}`} className={s.row} onClick={() => onOpen(i)}>
+              <td className={s.cUser} data-label={COPY.colMember}>
+                <button type="button" className={s.userName} dir="auto" title={i.email ? undefined : COPY.identityNoneTitle}
+                  onClick={e => { e.stopPropagation(); onOpen(i); }}>
+                  {i.email ? i.name || i.email : COPY.identityNone}
+                </button>
+                {i.email && <span className={s.userLine}><span className={s.userSub} dir="ltr" title={i.email}>{i.email}</span></span>}
+              </td>
+              <td className={s.cSide}>{COPY.identitySide[i.side]}</td>
+              <td className={s.cNum} data-label={COPY.colConversations}>{i.conversations.toLocaleString('he-IL')}</td>
+              <td className={s.cWhen} data-label={COPY.colLastActive}>{shortWhen(i.lastActiveAt, now)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The page, one identity, or one of its conversations — by the address. */
+export function UsersPage(props: ManagePageProps) {
+  const [params, setParams] = useSearchParams();
+  const update = useCallback((patch: Record<string, string | null>, replace = false) => {
+    setParams(prev => {
+      const next = new URLSearchParams(prev);
+      for (const [k, v] of Object.entries(patch)) if (v === null) next.delete(k); else next.set(k, v);
+      return next;
+    }, { replace });
+  }, [setParams]);
+
+  // Our team is for every-agent managers only (the server refuses anyone else): no tile, no identity page.
+  const kinds = props.me.all ? KINDS : KINDS.filter(k => k !== 'internal');
+  const side = props.me.all ? params.get('side') : null;
+  if (side === 'builder' || side === 'agent') {
+    const conversationId = Number(params.get('c'));
+    const convAgent = props.scope === 'all' ? params.get('agent') : props.agentSlug;
+    if (Number.isInteger(conversationId) && conversationId > 0 && convAgent) {
+      const turn = params.get('turn');
+      return (
+        <ConversationReader agentSlug={convAgent} conversationId={conversationId} canInvestigate={props.me.all}
+          turn={turn === null ? null : Number(turn)} onTurn={t => update({ turn: String(t) })}
+          onBack={() => update({ c: null, agent: null, turn: null })} />
+      );
+    }
+    return (
+      <IdentityPage agentSlug={props.scope === 'all' ? null : props.agentSlug} side={side} email={params.get('who')}
+        page={Math.max(Number(params.get('page')) || 1, 1)}
+        onPage={n => update({ page: n > 1 ? String(n) : null })}
+        onOpen={(slug, id) => update({ c: String(id), agent: props.scope === 'all' ? slug : null, turn: null })}
+        onBack={() => update({ side: null, who: null, page: null })} />
+    );
+  }
+  const kind = kinds.find(k => k === params.get('kind')) || 'real';
+  return (
+    <UsersList {...props} kinds={kinds} kind={kind} setKind={k => update({ kind: k === 'real' ? null : k }, true)}
+      onIdentity={i => update({ kind: 'internal', side: i.side, who: i.email })} />
+  );
+}
+
+function UsersList({ scope, agentSlug, me, kinds, kind, setKind, onIdentity }: ManagePageProps & {
+  kinds: ManageUserKind[]; kind: ManageUserKind; setKind: (k: ManageUserKind) => void; onIdentity: (i: ManageTeamIdentity) => void;
+}) {
   const [tick, setTick] = useState(0);
   const [now, setNow] = useState(() => new Date());
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [users, setUsers] = useState<ManageUser[] | null>(null);
-  const [kind, setKind] = useState<ManageUserKind>('real');
   const [openUser, setOpenUser] = useState<ManageUser | null>(null);
   const [openConv, setOpenConv] = useState<ManageUserConversation | null>(null);
   const [confirm, setConfirm] = useState<{ user: ManageUser; action: Action } | null>(null);
@@ -183,10 +266,10 @@ export function UsersPage({ scope, agentSlug, me }: ManagePageProps) {
   const shown = list.filter(u => u.kind === kind);
   const showAgent = scope === 'all';
   // Each kind's full number (the server's), moved by the adds / deletes made on this page since.
-  const countOf = (k: ManageUserKind) => (data
+  const countOf = (k: ManageUserKind) => (data && k === 'internal' ? data.identities.length : data
     ? Math.max(0, data.counts[k] + list.filter(u => u.kind === k).length - data.users.filter(u => u.kind === k).length)
     : 0);
-  const cut = !!data && data.truncated && countOf(kind) > shown.length;
+  const cut = !!data && data.truncated && kind !== 'internal' && countOf(kind) > shown.length;
 
   /** The server's answer replaces the row (or removes it). */
   const runAction = async (u: ManageUser, a: Action) => {
@@ -240,8 +323,8 @@ export function UsersPage({ scope, agentSlug, me }: ManagePageProps) {
         <div className={p.message}>{COPY.loading}</div>
       ) : (
         <div className={`${s.sections} ${loading ? p.stale : ''}`}>
-          <div className={s.kinds} role="group" aria-label={COPY.usersMenu}>
-            {KINDS.map(k => (
+          <div className={`${s.kinds} ${kinds.length === 2 ? s.kindsTwo : ''}`} role="group" aria-label={COPY.usersMenu}>
+            {kinds.map(k => (
               <button key={k} type="button" aria-pressed={kind === k} title={COPY.kindTip[k]} onClick={() => setKind(k)}
                 className={`${p.tile} ${p.tileBtn} ${s.kind} ${kind === k ? s.kindOn : ''}`}>
                 <span className={s.kindTop}>
@@ -257,8 +340,10 @@ export function UsersPage({ scope, agentSlug, me }: ManagePageProps) {
             <header className={p.cardHead}>
               <h2 className={p.cardTitle}>{COPY.kindTitle[kind]} <span className={p.count}>({countOf(kind).toLocaleString('he-IL')})</span></h2>
             </header>
-            <UsersTable users={shown} now={rowsNow} showAgent={showAgent} empty={COPY.kindEmpty[kind]}
-              onOpen={setOpenUser} onAction={(user, action) => setConfirm({ user, action })} />
+            {kind === 'internal' ? <IdentitiesTable identities={data.identities} now={rowsNow} onOpen={onIdentity} /> : (
+              <UsersTable users={shown} now={rowsNow} showAgent={showAgent} empty={COPY.kindEmpty[kind]}
+                onOpen={setOpenUser} onAction={(user, action) => setConfirm({ user, action })} />
+            )}
           </section>
 
           {/* Reserved line: switching kinds never moves the page. */}

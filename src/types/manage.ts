@@ -169,7 +169,7 @@ export interface ManageConversation {
 /** The `code` of a refused /api/manage call. */
 export type ManageErrorCode =
   | 'signed_out' | 'no_access' | 'no_agent_access' | 'no_agent' | 'not_all'
-  | 'no_conversation' | 'google_failed' | 'no_user' | 'user_shared' | 'bad_range'
+  | 'no_conversation' | 'google_failed' | 'no_user' | 'no_identity' | 'user_shared' | 'bad_range'
   | 'bad_user' | 'user_exists' | 'already_suspended'
   | 'changed' | 'read_only' | 'bad_change' | 'no_version'
   // The team page — each comes with a Hebrew `error` the page shows as is.
@@ -434,12 +434,25 @@ export interface ManageUser {
   shared: boolean;
 }
 
+/** One line of "אנחנו וסימולציות" (#1118): a teammate has up to two — builder/services/teamIdentities.js. */
+export interface ManageTeamIdentity {
+  side: 'builder' | 'agent';
+  /** null = the conversations not attributed to anybody. */
+  email: string | null;
+  name: string | null;
+  conversations: number;
+  lastActiveAt: string | null;
+}
+
 /** GET /api/manage/agents/:slug/users · GET /api/manage/users */
 export interface ManageUsersResponse {
   scope: 'agent' | 'all';
   agentSlug: string | null;
   filter?: string | null;
+  /** The real and demo users. */
   users: ManageUser[];
+  /** Our team. */
+  identities: ManageTeamIdentity[];
   /** Each kind's full number (a kind lists its `limit` most recently active). */
   counts: Record<ManageUserKind, number>;
   truncated: boolean;
@@ -614,6 +627,8 @@ export interface WhatsAppResponse {
   agents: { id: string; slug: string; name: string }[];
   /** Our team's phones — only they may send the reset command (#1077). */
   team: WhatsAppTeam | null;
+  /** Everyone who has signed in to the Builder — whose a team phone can be (#1118). */
+  people: { email: string; name: string }[];
   /** The WABA's templates + each number's picks for a customer silent over a day (#1094). null = could not be read. */
   templates: WhatsAppTemplates | null;
   /** Customers' phones matched to another agent, by phoneNumberId (#1092). A number with no entry has none. */
@@ -673,6 +688,8 @@ export interface WhatsAppTemplates {
 export interface WhatsAppTeam {
   /** Digits with the country code, as Meta writes them (972501234567). */
   phones: string[];
+  /** Whose phone it is, by phone — a Builder sign-in address (#1118). */
+  owners: Record<string, string>;
   updatedBy: string | null;
   updatedAt: string | null;
   /** The hidden command ("#reset"). */

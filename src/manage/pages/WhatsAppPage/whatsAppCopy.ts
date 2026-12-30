@@ -121,6 +121,8 @@ export const WA = {
   teamEdit: 'עריכה',
   teamEditTitle: 'מספרי הצוות',
   teamField: 'מספר בכל שורה',
+  teamOwners: 'של מי המספר',
+  teamNobody: 'לא משויך',
   teamPlaceholder: '+972 50-123-4567',
   teamBad: (p: string) => `זה לא נראה כמו מספר טלפון: ${p}`,
   teamRefused: 'אחד המספרים לא נראה כמו מספר טלפון, או שיש יותר מ-50 מספרים',
@@ -189,6 +191,14 @@ export function templatePill(status: string | null, rejectedReason?: string | nu
   if (!status) return null;
   const s = TEMPLATE_STATUS[status] || { text: 'אחר', tone: 'neutral' as Tone };
   return { ...s, tip: `הסטטוס ב-Meta: ${status}${rejectedReason ? ` (${rejectedReason})` : ''}` };
+}
+
+/** A phone as the server keeps it (whatsappWebhook/team.js normalizePhone); null when it can't be one. */
+export function phoneDigits(raw: string): string | null {
+  let d = raw.replace(/\D/g, '');
+  if (/^0\d{8,9}$/.test(d)) d = `972${d.slice(1)}`;
+  if (d.startsWith('00')) d = d.slice(2);
+  return /^\d{8,15}$/.test(d) ? d : null;
 }
 
 /** "972501234567" → "+972 501234567" (left to right in a Hebrew line). */

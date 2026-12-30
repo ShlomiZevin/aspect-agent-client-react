@@ -34,6 +34,20 @@ export interface ManageConversationListRow {
   problemIds: string[];
 }
 
+/** A teammate's identity (#1118): 'builder' = test chats + simulations they ran; 'agent' = their chats as a customer. */
+export type ManageIdentitySide = 'builder' | 'agent';
+
+/** GET /api/manage/…/team-identity — one identity, all its conversations, newest first. */
+export interface ManageIdentityPage {
+  /** email null = the conversations not attributed to anybody. */
+  identity: { side: ManageIdentitySide; email: string | null; name: string | null };
+  total: number;
+  page: number;
+  pageSize: number;
+  checkedAt: string;
+  conversations: ManageConversationListRow[];
+}
+
 /** GET /api/manage/…/conversation-list */
 export interface ManageConversationListResponse {
   scope: 'agent' | 'all';

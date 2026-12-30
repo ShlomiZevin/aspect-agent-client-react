@@ -228,7 +228,7 @@ function ConversationList({ scope, agentSlug, me, params, update, setParams }: M
                   </tr>
                 )}
                 {data.conversations.map(c => (
-                  <Row key={c.id} c={c} lead={c.problemIds.length ? problemOf.get(c.problemIds[0]) || null : null}
+                  <ConversationRow key={c.id} c={c} lead={c.problemIds.length ? problemOf.get(c.problemIds[0]) || null : null}
                     now={now} showAgent={showAgent} onOpen={() => open(c)} />
                 ))}
               </tbody>
@@ -256,21 +256,24 @@ function whoOf(c: ManageConversationListRow): string {
   return c.ownerName || c.ownerPhone || (c.channel === 'builder' ? c.ownerUserId || '' : '') || COPY.customerNo(c.id);
 }
 
-function Row({ c, lead, now, showAgent, onOpen }: {
-  c: ManageConversationListRow; lead: CustomerProblem | null; now: Date; showAgent: boolean; onOpen: () => void;
+/** A row of the list; `plain` (a teammate's conversations, #1118) = no real / test mark and no status. */
+export function ConversationRow({ c, lead, now, showAgent, plain = false, onOpen }: {
+  c: ManageConversationListRow; lead: CustomerProblem | null; now: Date; showAgent: boolean; plain?: boolean; onOpen: () => void;
 }) {
   const state = c.status === 'act' ? { text: COPY.convAct, cls: s.statusAct }
     : c.status === 'info' ? { text: COPY.convInfo, cls: s.statusInfo }
       : c.status === 'ok' ? { text: COPY.convOk, cls: s.statusOk } : null;
+  // Whose it is, is the page's title there: the row says which conversation.
+  const title = !plain || c.simulatedBy ? whoOf(c) : c.name || COPY.conversationNo(c.id);
   return (
     <tr className={`${s.row} ${c.status === 'act' ? s.rowAct : ''}`} onClick={onOpen} tabIndex={0}
       onKeyDown={e => { if (e.key === 'Enter') onOpen(); }}>
       <td className={s.cConv}>
-        <span className={s.who} dir="auto" title={whoOf(c)}>{whoOf(c)}</span>
+        <span className={s.who} dir="auto" title={title}>{title}</span>
         <span className={s.sub}>
-          <span className={s.convNo}>{COPY.conversationNo(c.id)}</span>
-          {c.audience === 'real' ? <span className={s.realTag}>{COPY.realCustomer}</span> : <span className={s.testTag}>{COPY.testTag}</span>}
-          {c.name && <span className={s.convName} dir="auto" title={c.name}>{c.name}</span>}
+          {title !== COPY.conversationNo(c.id) && <span className={s.convNo}>{COPY.conversationNo(c.id)}</span>}
+          {!plain && (c.audience === 'real' ? <span className={s.realTag}>{COPY.realCustomer}</span> : <span className={s.testTag}>{COPY.testTag}</span>)}
+          {c.name && c.name !== title && <span className={s.convName} dir="auto" title={c.name}>{c.name}</span>}
         </span>
       </td>
       {showAgent && <td className={s.cAgent}><span className={s.clip} dir="auto" title={c.agentName}>{c.agentName}</span></td>}
@@ -278,11 +281,13 @@ function Row({ c, lead, now, showAgent, onOpen }: {
       <td className={s.cTime}>{shortWhen(c.createdAt, now)}</td>
       <td className={s.cTime}>{shortWhen(c.lastActivityAt, now)}</td>
       <td className={s.cNum}>{c.messageCount.toLocaleString('he-IL')}</td>
-      <td className={s.cStatus}>
-        {state
-          ? <span className={`${s.status} ${state.cls}`} title={lead ? `${lead.title} · ${lead.action.text}` : undefined}>{state.text}</span>
-          : <span className={s.muted} title={CONV_COPY.statusNoneTitle}>{CONV_COPY.statusNone}</span>}
-      </td>
+      {!plain && (
+        <td className={s.cStatus}>
+          {state
+            ? <span className={`${s.status} ${state.cls}`} title={lead ? `${lead.title} · ${lead.action.text}` : undefined}>{state.text}</span>
+            : <span className={s.muted} title={CONV_COPY.statusNoneTitle}>{CONV_COPY.statusNone}</span>}
+        </td>
+      )}
       <td className={s.cGo}><button type="button" className={s.view} onClick={e => { e.stopPropagation(); onOpen(); }}>{CONV_COPY.open}</button></td>
     </tr>
   );

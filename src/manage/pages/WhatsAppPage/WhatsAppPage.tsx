@@ -262,9 +262,9 @@ export function WhatsAppPage(_props: ManagePageProps) {
   };
 
   /** Our team's phones: the server normalizes each and refuses one that can't be a phone. */
-  const saveTeam = async (phones: string[]): Promise<string | null> => {
+  const saveTeam = async (phones: string[], owners: Record<string, string | null>): Promise<string | null> => {
     try {
-      await manageService.setWhatsAppTeam(phones);
+      await manageService.setWhatsAppTeam(phones, owners);
       setEditingTeam(false);
       setNotice({ text: WA.teamSaved });
       reload();
@@ -379,7 +379,11 @@ export function WhatsAppPage(_props: ManagePageProps) {
                 <p className={w.noChanges}>{WA.teamNone}</p>
               ) : (
                 <ul className={w.teamList}>
-                  {data.team.phones.map(ph => <li key={ph} className={w.teamPhone}>{teamPhone(ph)}</li>)}
+                  {data.team.phones.map(ph => {
+                    const email = data.team?.owners?.[ph];
+                    const who = email && (data.people?.find(x => x.email === email)?.name || email);
+                    return <li key={ph} className={w.teamPhone} title={email || undefined}>{teamPhone(ph)}{who ? <> · <bdi>{who}</bdi></> : null}</li>;
+                  })}
                 </ul>
               )}
               {data.team?.updatedAt && <p className={w.teamMeta}>{WA.teamChanged(shortWhen(data.team.updatedAt, now), data.team.updatedBy)}</p>}
@@ -446,6 +450,8 @@ export function WhatsAppPage(_props: ManagePageProps) {
       {editingTeam && data && (
         <TeamPhonesModal
           phones={data.team?.phones || []}
+          owners={data.team?.owners || {}}
+          people={data.people || []}
           onSave={saveTeam}
           onClose={() => setEditingTeam(false)}
         />

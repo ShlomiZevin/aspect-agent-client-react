@@ -20,7 +20,7 @@ import type {
 import type { UsageInteraction } from '../builder/state/builderApi';
 import type { LiveRun } from '../builder/types';
 import type {
-  ConversationChannel, ConversationTileFilter, ManageConversationListResponse, ManageConversationReader, ManageRun,
+  ConversationChannel, ConversationTileFilter, ManageConversationListResponse, ManageConversationReader, ManageIdentityPage, ManageIdentitySide, ManageRun,
   WhatsAppSendOptions, WhatsAppSendResult,
 } from '../types/manageConversations';
 
@@ -175,6 +175,10 @@ export const manageService = {
   /** Every agent's users (every-agent grant only). */
   getAllUsers: () => request<ManageUsersResponse>('/users'),
 
+  /** One identity of our team and all its conversations (#1118); no agent = every agent, no email = not attributed. */
+  getTeamIdentity: (agentSlug: string | null, side: ManageIdentitySide, email: string | null, page: number) =>
+    request<ManageIdentityPage>(`${agentSlug ? `/agents/${encodeURIComponent(agentSlug)}` : ''}/team-identity?${new URLSearchParams({ side, ...(email ? { email } : {}), page: String(page) })}`),
+
   /** One user + their customer conversations on that agent. */
   getUser: (agentSlug: string, userId: number) =>
     request<ManageUserDetail>(`/agents/${encodeURIComponent(agentSlug)}/users/${userId}`),
@@ -280,8 +284,8 @@ export const manageService = {
       { method: 'POST', body: JSON.stringify({ agentId, ...(confirm ? { confirm: true } : {}) }) }),
 
   /** Replace our team's phones (#1077). A phone that can't be one → 400 bad_phone. */
-  setWhatsAppTeam: (phones: string[]) =>
-    request<WhatsAppTeam>('/whatsapp/team', { method: 'PUT', body: JSON.stringify({ phones }) }),
+  setWhatsAppTeam: (phones: string[], owners: Record<string, string | null>) =>
+    request<WhatsAppTeam>('/whatsapp/team', { method: 'PUT', body: JSON.stringify({ phones, owners }) }),
 
   /** The templates a number sends when the customer hasn't written for over a day (#1094) — the whole list. */
   setWhatsAppTemplates: (phoneNumberId: string, templates: { name: string; language: string }[]) =>

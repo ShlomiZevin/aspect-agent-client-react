@@ -721,6 +721,36 @@
   color: var(--m-text);
 }
 
+/* Whose phone (#1118) */
+.ownerList {
+  height: 112px;
+  margin: 0;
+  padding: 4px 10px;
+  border: 1px solid var(--m-line);
+  border-radius: 8px;
+  overflow-y: auto;
+  list-style: none;
+  font-size: var(--m-fs-sm);
+}
+
+.ownerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+}
+
+.ownerPick {
+  width: 180px;
+  height: 26px;
+  border: 1px solid var(--m-line);
+  border-radius: 6px;
+  background: var(--m-card);
+  color: var(--m-text);
+  font: inherit;
+}
+
 /* ─── A customer silent over a day: templates (#1094) ──────────── */
 
 .awayList {
