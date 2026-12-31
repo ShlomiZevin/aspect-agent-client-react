@@ -243,8 +243,11 @@
   min-width: 100%;
 }
 
+/* Fallback colour: a page with no theme class (SuperHist has no theme file)
+   has no --primary-color, which left a transparent header row and the
+   white header text below invisible on the white page (task #137). */
 .markdownContent thead {
-  background: var(--primary-color);
+  background: var(--primary-color, #2563eb);
 }
 
 .markdownContent th,
@@ -261,6 +264,12 @@
   font-weight: 600;
   white-space: nowrap;
   color: white;
+}
+
+/* Every theme's dark-mode --primary-color is a light tint (#7cc0cc,
+   #8fb1ff, #a78bfa…), where white text is unreadable — dark text instead. */
+:global([data-theme='dark']) .markdownContent th {
+  color: #0f172a;
 }
 
 .markdownContent tbody tr:nth-child(even) {
