@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Lybi – בחירת קול להקראה</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf8ff;color:#23182f;font:16px/1.6 "Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:920px;margin:0 auto;padding:40px 20px 60px}h1{font-size:28px;margin:0 0 6px}p{margin:0}
+.texts{background:#fff;border:1px solid #eae4f2;border-radius:14px;padding:16px 20px;margin:20px 0}.texts p+p{margin-top:10px}
+.v{display:grid;grid-template-columns:34px 1fr 280px 280px;gap:14px;align-items:center;background:#fff;border:1px solid #eae4f2;border-radius:14px;padding:14px 18px;margin-bottom:10px}
+.n{font-weight:700;color:#6635d5;font-size:20px}.v b{display:block}.v small{color:#6b5f7d;display:block;line-height:1.4}label{font-size:13px;color:#6b5f7d}audio{width:100%;height:38px;display:block}
+@media(max-width:820px){.v{grid-template-columns:28px 1fr}.v label{grid-column:1/-1}}
+</style></head><body><main>
+<h1>איזה קול יקריא את התשובות?</h1><p>שבעה קולות מקריאים את אותם שני משפטים. מאזינים ובוחרים מספר.</p>
+<div class="texts"><p><b>משפט 1:</b> היי, אני ליבי. אני כאן כדי לעזור לך לפתוח חשבון שמתאים לך. מה הכי חשוב לך בחשבון החדש?</p><p><b>משפט 2:</b> המסלול הזה עולה 19 שקלים ו-90 אגורות בחודש, בלי עמלות נוספות. אפשר לפתוח אותו מהבית, וזה לוקח בערך עשר דקות. רוצה שנתחיל?</p></div>
+<div class="v"><span class="n">1</span><div><b>דנית</b><small>הקול של היום</small></div><label>משפט 1<audio controls preload="metadata" src="/lybi-site/voices/danit-a.mp3"></audio></label><label>משפט 2<audio controls preload="metadata" src="/lybi-site/voices/danit-b.mp3"></audio></label></div>
+<div class="v"><span class="n">2</span><div><b>Marin</b></div><label>משפט 1<audio controls preload="metadata" src="/lybi-site/voices/marin-a.mp3"></audio></label><label>משפט 2<audio controls preload="metadata" src="/lybi-site/voices/marin-b.mp3"></audio></label></div>
+<div class="v"><span class="n">3</span><div><b>Cedar</b></div><label>משפט 1<audio controls preload="metadata" src="/lybi-site/voices/cedar-a.mp3"></audio></label><label>משפט 2<audio controls preload="metadata" src="/lybi-site/voices/cedar-b.mp3"></audio></label></div>
+<div class="v"><span class="n">4</span><div><b>Coral</b></div><label>משפט 1<audio controls preload="metadata" src="/lybi-site/voices/coral-a.mp3"></audio></label><label>משפט 2<audio controls preload="metadata" src="/lybi-site/voices/coral-b.mp3"></audio></label></div>
+<div class="v"><span class="n">5</span><div><b>Sage</b><small>במשפט השני הוסיף מילים שלא היו בטקסט</small></div><label>משפט 1<audio controls preload="metadata" src="/lybi-site/voices/sage-a.mp3"></audio></label><label>משפט 2<audio controls preload="metadata" src="/lybi-site/voices/sage-b.mp3"></audio></label></div>
+<div class="v"><span class="n">6</span><div><b>Shimmer</b></div><label>משפט 1<audio controls preload="metadata" src="/lybi-site/voices/shimmer-a.mp3"></audio></label><label>משפט 2<audio controls preload="metadata" src="/lybi-site/voices/shimmer-b.mp3"></audio></label></div>
+<div class="v"><span class="n">7</span><div><b>Marin, מודל חזק יותר</b><small>אותו קול כמו 2, במודל גדול יותר</small></div><label>משפט 1<audio controls preload="metadata" src="/lybi-site/voices/big-marin-a.mp3"></audio></label><label>משפט 2<audio controls preload="metadata" src="/lybi-site/voices/big-marin-b.mp3"></audio></label></div>
+</main><script>document.addEventListener('play',e=>document.querySelectorAll('audio').forEach(a=>a!==e.target&&a.pause()),true)</script></body></html>
