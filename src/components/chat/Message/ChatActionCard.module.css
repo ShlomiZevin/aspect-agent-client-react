@@ -46,6 +46,9 @@
   font-size: 11.5px;
 }
 
+/* Dark-mode --primary-color is a light tint: white header text is unreadable on it (task #137). */
+:global([data-theme='dark']) .cardTable th { color: #0f172a; }
+
 .cardTable th {
   background: var(--primary-color, #7c3aed);
   color: #ffffff;

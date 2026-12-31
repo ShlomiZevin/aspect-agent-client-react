@@ -116,6 +116,8 @@
 }
 
 .th:hover { filter: brightness(1.08); }
+/* Dark-mode --primary-color is a light tint: white header text is unreadable on it (task #137). */
+:global([data-theme='dark']) .th { color: #0f172a; }
 
 .td {
   padding: 7px 12px;
