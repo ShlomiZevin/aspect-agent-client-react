@@ -661,7 +661,7 @@ export function UserChat() {
         // talker streams a response. Summary writes don't participate
         // — they get picked up by the next refreshConversationMemory.
         if (domainWrites.length > 0) {
-          applyLocalMemoryWrites(domainWrites);
+          applyLocalMemoryWrites(domainWrites, { instanceId: e.instanceId, conversationId: streamConvId });
         }
       }
         // A transition fired — the server already wrote it to

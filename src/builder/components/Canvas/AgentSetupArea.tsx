@@ -216,6 +216,18 @@ export function AgentSetupArea({ agent }: Props) {
           <span className={styles.chipName}>Targeted KB</span>
           <span className={styles.chipCount}>{enumsCount}</span>
         </button>
+
+        {/* Thinking (#1073) — own page; every thinking domain and what it
+            holds in the open chat. No count, on purpose. */}
+        <button
+          type="button"
+          className={styles.chip}
+          onClick={() => navigate(`/${agent.slug}/builder/thinking`)}
+          title="What the agent is thinking, by domain"
+        >
+          <span className={styles.chipIcon}>💭</span>
+          <span className={styles.chipName}>Thinking</span>
+        </button>
       </div>
 
       {sectionOpen && (

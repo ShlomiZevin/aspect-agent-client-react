@@ -5,6 +5,7 @@
  * these reads cleanly.
  */
 
+import type { ThinkingWriters } from './thinkingDomains';
 import type {
   AgentBody,
   AgentDoc,
@@ -1078,6 +1079,8 @@ export interface ConversationMemory {
   retrieval?: Record<string, string>;
   /** Fields that were collected but of which nothing is kept (#1022). */
   collected?: string[];
+  /** Which add-on wrote each thinking domain last (#1073). */
+  thinkingWriters?: ThinkingWriters;
 }
 
 const EMPTY_BRAIN: ConversationMemory = { memory: {}, thinking: {}, summary: {}, retrieval: {} };
@@ -1088,6 +1091,7 @@ function normalizeBrainResponse(res: {
   summary?: SummarySection;
   retrieval?: Record<string, string>;
   collected?: string[];
+  thinkingWriters?: ThinkingWriters;
 }): ConversationMemory {
   return {
     memory:    res.memory    || {},
@@ -1095,6 +1099,7 @@ function normalizeBrainResponse(res: {
     summary:   res.summary   || {},
     retrieval: res.retrieval || {},
     collected: res.collected || [],
+    thinkingWriters: res.thinkingWriters || {},
   };
 }
 
@@ -1110,6 +1115,7 @@ export async function fetchConversationMemory(args: {
     summary?: SummarySection;
     retrieval?: Record<string, string>;
     collected?: string[];
+    thinkingWriters?: ThinkingWriters;
   }>(
     `/api/agents/${args.agentSlug}/conversations/${args.conversationId}/memory?${params}`,
   );

@@ -20,6 +20,7 @@ import { Canvas } from './components/Canvas/Canvas';
 import { PersonasScreen } from './components/PersonasScreen/PersonasScreen';
 import { FieldsScreen } from './components/FieldsScreen/FieldsScreen';
 import { TagsScreen } from './components/TagsScreen/TagsScreen';
+import { ThinkingScreen } from './components/ThinkingScreen/ThinkingScreen';
 import { PinnedFieldsScreen } from './components/PinnedFieldsScreen/PinnedFieldsScreen';
 import { LiveBrainScreen } from './components/LiveBrainScreen/LiveBrainScreen';
 import { ProfilerScreen } from './components/ProfilerScreen/ProfilerScreen';
@@ -289,6 +290,9 @@ function BuilderShell() {
                 read by prompts as {{live:KEY}}. Not in the agent doc. */}
             <Route path="live-data" element={<LiveDataScreen />} />
             <Route path="live-data/:sourceKey" element={<LiveDataScreen />} />
+            {/* Thinking (#1073) — every thinking domain of the agent, with
+                what it holds in the open chat. Read only. */}
+            <Route path="thinking" element={<ThinkingScreen />} />
           </Routes>
           {/* Brain dock drops down from the top-left of the canvas
               (under the TopBar 🧠 button beside the agent name), over

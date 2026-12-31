@@ -1,0 +1,152 @@
+/* ThinkingScreen (#1073). The page is its own scroller, so an open domain's
+   header can stick to its top; scroll anchoring keeps the reader's place
+   when a value above changes its height. */
+
+.screen {
+  flex: 1;
+  min-height: 0;
+  overflow-y: scroll;
+  padding: 0 24px 40px;
+  color: var(--text-primary, #111827);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.screen button { font-family: inherit; }
+
+.back {
+  margin-top: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary, #6b7280);
+  font-size: 13px;
+  cursor: pointer;
+}
+.back:hover { color: var(--text-primary, #111827); }
+
+.h1 { margin: 2px 0 14px; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.none { margin: 0; color: var(--text-tertiary, #9ca3af); }
+
+.tools { display: flex; gap: 8px; margin-bottom: 14px; }
+.search,
+.tool {
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 8px;
+  background: var(--bg-surface, #fff);
+  font-family: inherit;
+  font-size: 13px;
+}
+.search { flex: 1; min-width: 0; padding: 7px 12px; color: inherit; }
+.search:focus { outline: none; border-color: var(--primary-color, #6366f1); }
+.tool { padding: 0 13px; color: var(--text-secondary, #4b5563); cursor: pointer; white-space: nowrap; }
+.tool:hover { border-color: rgba(99, 102, 241, 0.6); }
+
+.group {
+  margin-bottom: 12px;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 12px;
+  background: var(--bg-surface, #fff);
+}
+.groupHead {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  border: 0;
+  background: none;
+  color: var(--text-secondary, #6b7280);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.arrow { flex: none; align-self: center; width: 12px; height: 12px; display: grid; place-items: center; }
+.arrow::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border: solid var(--text-tertiary, #9ca3af);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.arrowOpen { transform: rotate(90deg); }
+
+.row { border-top: 1px solid var(--border-color, #eef0f3); }
+.rowHead {
+  width: 100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 12px 218px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 0 0 12px 12px;
+  background: var(--bg-surface, #fff);
+  color: inherit;
+  font-size: 13px;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.rowHead:hover { background: var(--bg-input, #fafafa); }
+.rowHeadOpen {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-radius: 0;
+  box-shadow: 0 1px 0 var(--border-color, #eef0f3);
+}
+.rowQuiet, .rowQuiet:hover { background: none; cursor: default; }
+
+.label { min-width: 0; }
+.name { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.domain { display: block; color: var(--text-tertiary, #8a92a0); font-size: 11.5px; overflow-wrap: anywhere; }
+.preview,
+.note {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.preview { color: var(--text-secondary, #6b7280); unicode-bidi: plaintext; text-align: start; }
+.note { color: var(--text-tertiary, #9ca3af); }
+
+.rowBody { padding: 6px 16px 16px 38px; }
+
+.field,
+.branchHead {
+  display: grid;
+  grid-template-columns: 206px minmax(0, 1fr);
+  gap: 14px;
+  padding: 7px 0;
+}
+.field + .field, .field + .branch, .branch + .field, .branch + .branch { border-top: 1px solid var(--bg-input, #f3f4f6); }
+.key { color: var(--text-secondary, #6b7280); font-size: 12.5px; text-align: left; overflow-wrap: anywhere; }
+.valueCell { min-width: 0; max-width: 640px; }
+.value { unicode-bidi: plaintext; text-align: start; white-space: pre-line; overflow-wrap: anywhere; }
+.clamped { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.more { padding: 2px 0; border: 0; background: none; color: var(--primary-color, #6366f1); font-size: 12px; cursor: pointer; }
+
+.branchHead {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 13px;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.branchName {
+  display: flex;
+  gap: 7px;
+  margin-left: -19px;
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.branchBody { margin-left: 2px; padding-left: 20px; border-left: 1px solid var(--border-color, #e5e7eb); }

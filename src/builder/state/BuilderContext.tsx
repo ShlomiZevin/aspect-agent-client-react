@@ -8,6 +8,7 @@
  * doesn't lose the draft. Save-to-server lives outside this context.
  */
 
+import type { ThinkingWriters } from './thinkingDomains';
 import {
   createContext,
   useCallback,
@@ -853,6 +854,8 @@ interface BuilderState {
     summary?: Record<string, { text: string; watermark: number; ranAt: number }>;
     /** Collected, though nothing of it is kept (#1022). */
     collected?: string[];
+    /** Which add-on wrote each thinking domain last (#1073). */
+    thinkingWriters?: ThinkingWriters;
   };
   refreshConversationMemory: () => void;
   /**
@@ -875,6 +878,10 @@ interface BuilderState {
    * 'memory'. Used by UserChat to surface fresh writes in the panels
    * before the chain finishes. Reconciled by the post-turn
    * `refreshConversationMemory()` call.
+   *
+   * `from` = the add-on that wrote them and its conversation. Writes of a
+   * conversation that is no longer the open one are dropped: a turn's offline
+   * add-ons still stream after "New chat".
    */
   applyLocalMemoryWrites: (
     writes: Array<{
@@ -883,6 +890,7 @@ interface BuilderState {
       field: string;
       value: unknown;
     }>,
+    from: { instanceId: string; conversationId: number | null },
   ) => void;
 }
 
@@ -1247,6 +1255,7 @@ export function BuilderProvider({ agentSlug, ownerUserId, initialDoc, children }
     summary?: Record<string, { text: string; watermark: number; ranAt: number }>;
     retrieval?: Record<string, string>;
     collected?: string[];
+    thinkingWriters?: ThinkingWriters;
   }>({ memory: {}, thinking: {}, summary: {}, retrieval: {} });
   const refreshConversationMemory = useCallback(() => {
     // No conv yet → nothing to fetch. Deliberately DO NOT reset the
@@ -1263,7 +1272,8 @@ export function BuilderProvider({ agentSlug, ownerUserId, initialDoc, children }
         conversationId: cid,
         ownerUserId,
       })
-        .then(setConversationMemory)
+        // An answer for a conversation that was left meanwhile is not this one's.
+        .then(next => { if (previewConvIdRef.current === cid) setConversationMemory(next); })
         .catch(err => console.warn('[builder] fetchConversationMemory failed:', err));
     });
   }, [agentSlug, ownerUserId]);
@@ -1299,8 +1309,9 @@ export function BuilderProvider({ agentSlug, ownerUserId, initialDoc, children }
           value?: unknown;
           clear?: boolean;
         }
-    >) => {
+    >, from: { instanceId: string; conversationId: number | null }) => {
       if (!Array.isArray(writes) || writes.length === 0) return;
+      if (from.conversationId !== null && from.conversationId !== previewConvIdRef.current) return;
       setConversationMemory(prev => {
         // Spread prev first so untouched sections (summary, retrieval)
         // survive this optimistic memory/thinking merge — otherwise the
@@ -1311,6 +1322,7 @@ export function BuilderProvider({ agentSlug, ownerUserId, initialDoc, children }
           memory:    { ...prev.memory },
           thinking:  { ...prev.thinking },
           retrieval: { ...(prev.retrieval || {}) },
+          thinkingWriters: { ...(prev.thinkingWriters || {}) },
         };
         for (const w of writes) {
           // Retrieval — ephemeral KB slot. Update the Knowledge section
@@ -1337,6 +1349,7 @@ export function BuilderProvider({ agentSlug, ownerUserId, initialDoc, children }
           // (no two-phase "old keys linger, then disappear" flicker).
           if ('replace' in dw && dw.replace === true) {
             next[section][key] = {};
+            if (section === 'thinking') next.thinkingWriters[key] = { instanceId: from.instanceId };
             continue;
           }
           // Narrowed: not a replace marker → value-write shape. Guard
@@ -1370,7 +1383,8 @@ export function BuilderProvider({ agentSlug, ownerUserId, initialDoc, children }
           ownerUserId,
           ...args,
         });
-        setConversationMemory(next);
+        // The answer to an edit does not repeat who wrote the thinking.
+        setConversationMemory(prev => ({ ...next, thinkingWriters: prev.thinkingWriters }));
         return true;
       } catch (err) {
         console.warn('[builder] patchConversationMemory failed:', err);
@@ -1380,13 +1394,11 @@ export function BuilderProvider({ agentSlug, ownerUserId, initialDoc, children }
     [agentSlug, ownerUserId, previewConversationId],
   );
 
-  // Reset / refetch memory whenever the conversation changes.
+  // Reset, then refetch, memory whenever the conversation changes — the
+  // previous chat's values never stand in for the new one's.
   useEffect(() => {
-    if (previewConversationId === null) {
-      setConversationMemory({ memory: {}, thinking: {}, summary: {} });
-    } else {
-      refreshConversationMemory();
-    }
+    setConversationMemory({ memory: {}, thinking: {}, summary: {} });
+    if (previewConversationId !== null) refreshConversationMemory();
   }, [previewConversationId, refreshConversationMemory]);
 
   // ── Project ──
