@@ -6,7 +6,7 @@
  * refusal in place if it fails.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { IconClose } from '../../icons';
 import { COPY } from '../../copy';
 import s from '../ConversationModal/ConversationModal.module.css';
@@ -14,7 +14,7 @@ import c from './ConfirmModal.module.css';
 
 interface Props {
   title: string;
-  body: string;
+  body: ReactNode;
   confirmLabel: string;
   /** Red confirm button (delete). */
   danger?: boolean;
@@ -60,7 +60,7 @@ export function ConfirmModal({ title, body, confirmLabel, danger, onConfirm, onC
           </button>
         </header>
         <div className={s.body}>
-          <p id="manage-confirm-body" className={c.text}>{body}</p>
+          <div id="manage-confirm-body" className={c.text}>{body}</div>
           {/* Reserved line: a failure never resizes the window. */}
           <p className={c.error} role="status">{error || ' '}</p>
         </div>

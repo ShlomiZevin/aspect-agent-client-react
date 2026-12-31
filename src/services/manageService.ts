@@ -13,7 +13,7 @@ import type {
   CustomerProblemsResponse, ManageConversation, ManageErrorCode, ManageMe, ManageSignIn, ProblemPeriod,
   ManageUser, ManageUserDetail, ManageUsersResponse, ManageConversationsResponse,
   FieldSetupChange, FieldSetupResponse, TeamResponse, ErrorCenterResponse, ErrorCasesResponse, AlertMinSeverity,
-  RetentionKind, RetentionPeriod, RetentionStatus, ManageLiveDataResponse, ManageLiveRunStart,
+  RetentionAgentRef, RetentionChange, RetentionCount, RetentionKind, RetentionOverview, RetentionStatus, ManageLiveDataResponse, ManageLiveRunStart,
   WhatsAppResponse, WhatsAppChangeResult, WhatsAppTeam, WhatsAppTemplateChoice, WhatsAppPhoneResult,
   ManageAgentsResponse, ManageModelUsageResponse, ManageModelUsageOverview, ManageBillingResponse,
 } from '../types/manage';
@@ -243,19 +243,26 @@ export const manageService = {
   removeTeamPerson: (email: string) =>
     request<TeamResponse>(`/team/${encodeURIComponent(email)}`, { method: 'DELETE' }),
 
-  /** Data retention of the whole environment — the same in every scope. */
-  getRetention: () => request<RetentionStatus>('/retention'),
+  /** Data retention: every agent's periods (every-agent grant only). */
+  getRetentionOverview: () => request<RetentionOverview>('/retention'),
 
-  /** How many conversations each kind would reach now with these periods (Lybi team only; nothing changes). */
-  previewRetention: (change: Partial<Record<RetentionKind, RetentionPeriod | 'keep'>>) =>
-    request<{ counts: Record<RetentionKind, number> }>('/retention/preview', { method: 'POST', body: JSON.stringify(change) }),
+  /** One agent's periods, last deletions and changes. */
+  getRetention: (agent: RetentionAgentRef) => request<RetentionStatus>(`/retention/agent?${new URLSearchParams(agent)}`),
 
-  /** Change some periods (Lybi team only). Answers with the whole state. */
-  setRetention: (change: Partial<Record<RetentionKind, RetentionPeriod | 'keep'>>) =>
-    request<RetentionStatus>('/retention', { method: 'PUT', body: JSON.stringify(change) }),
+  /** What the next deletion would take with these periods (Lybi team only; nothing changes). */
+  previewRetention: (agent: RetentionAgentRef, change: RetentionChange) =>
+    request<{ counts: Record<RetentionKind, RetentionCount> }>(`/retention/agent/preview?${new URLSearchParams(agent)}`, { method: 'POST', body: JSON.stringify(change) }),
 
-  /** Run the deletion now (Lybi team only). 409 running | nothing_set | not_ready. */
-  runRetention: () => request<RetentionStatus>('/retention/run', { method: 'POST', body: '{}' }),
+  /**
+   * Change some of its periods (Lybi team only). `expected` = the conversations the person saw and agreed to.
+   * More than that now: 409 confirm_needed, with the new counts in `body.counts`, nothing saved.
+   */
+  setRetention: (agent: RetentionAgentRef, periods: RetentionChange, expected: Partial<Record<RetentionKind, number>>) =>
+    request<RetentionStatus>(`/retention/agent?${new URLSearchParams(agent)}`, { method: 'PUT', body: JSON.stringify({ periods, expected }) }),
+
+  /** Delete now, this agent only (Lybi team only). 409 running | nothing_set | not_ready | old_setting. */
+  runRetention: (agent: RetentionAgentRef) =>
+    request<RetentionStatus>(`/retention/agent/run?${new URLSearchParams(agent)}`, { method: 'POST', body: '{}' }),
 
   /** One agent's live sources (with their latest text) + its runs (#1058). */
   getAgentLiveData: (agentSlug: string) =>

@@ -176,7 +176,7 @@ export type ManageErrorCode =
   | 'bad_email' | 'domain_not_email' | 'nothing_chosen' | 'own_switch' | 'not_in_team'
   | 'last_builder' | 'last_manager' | 'person_exists' | 'builder_lock_off'
   // Data retention.
-  | 'bad_retention' | 'running' | 'nothing_set' | 'not_ready'
+  | 'bad_retention' | 'running' | 'nothing_set' | 'not_ready' | 'old_setting'
   // The error center (#1046).
   | 'unknown_kind' | 'bad_severity' | 'bad_recipients' | 'empty_setting' | 'no_cases'
   // Live data (#1058) — liveData/service.js LiveDataError codes.
@@ -333,9 +333,11 @@ export type RetentionKind = 'conversations' | 'fields' | 'context' | 'runs';
 /** Days, or null = keep (never deleted). */
 export type RetentionPeriod = number | null;
 
-/** One automatic deletion (a customer_deletions row, what = 'retention'). */
+/** One automatic deletion of one agent (a customer_deletions row, what = 'retention'). */
 export interface RetentionSweep {
   id: number;
+  agentId: string | null;
+  agentSlug: string | null;
   at: string;
   finishedAt: string | null;
   durationMs: number | null;
@@ -347,24 +349,66 @@ export interface RetentionSweep {
   totals: Record<RetentionKind, number>;
   kinds: Partial<Record<RetentionKind, Record<string, number>>>;
   error: string | null;
+  /** Conversations that could not be deleted and stayed whole. */
+  notDeleted: number[];
 }
 
-export interface RetentionStatus {
+/** One agent's periods, who set them and when. */
+export interface RetentionSettings {
   periods: Record<RetentionKind, RetentionPeriod>;
   changedAt: string | null;
   changedBy: string | null;
+}
+
+/** What is true of the whole environment. */
+export interface RetentionShared {
   kinds: RetentionKind[];
   choices: number[];
-  /** Migration 079 ran — without it no sweep runs. */
+  /** Migrations 079 and 092 ran — without them nothing can be set and no sweep runs. */
   ready: boolean;
+  /** The environment-wide setting of before still holds periods: nothing is deleted until it is removed. */
+  oldSetting: boolean;
   /** This server sweeps by itself (Cloud Run). */
   auto: boolean;
   everyHours: number;
   running: boolean;
+}
+
+/** One agent. */
+export interface RetentionStatus extends RetentionShared, RetentionSettings {
+  agent: { id: string; slug: string | null; name: string; deleted: boolean };
   lastSweep: RetentionSweep | null;
   sweeps: RetentionSweep[];
+  history: Array<RetentionSettings & { id: number; via: 'manage' | 'mcp' }>;
+  /** Conversations at its address that don't say which agent they belong to: never deleted. */
+  unknown: number;
+  /** The longest quiet time one of its published triggers waits for, in days. */
+  triggerWaitDays: number | null;
   canEdit: boolean;
 }
+
+/** Every agent. */
+export interface RetentionOverview extends RetentionShared {
+  agents: Array<RetentionSettings & {
+    id: string; slug: string | null; name: string; archived: boolean; test: boolean; deleted: boolean;
+    lastSweep: RetentionSweep | null;
+  }>;
+}
+
+/** What the next deletion would take of one kind. */
+export interface RetentionCount {
+  conversations: number;
+  /** Of them, of real customers. */
+  real: number;
+  /** The last activity of the oldest and of the newest one. */
+  from: string | null;
+  to: string | null;
+  tables: Record<string, number>;
+}
+export type RetentionCounts = Partial<Record<RetentionKind, RetentionCount>>;
+export type RetentionChange = Partial<Record<RetentionKind, RetentionPeriod | 'keep'>>;
+/** An agent by its address; a deleted one only by its id. */
+export type RetentionAgentRef = { slug: string } | { id: string };
 
 // ─── The team ("צוות") — builder/services/manageTeam.js ──────────
 

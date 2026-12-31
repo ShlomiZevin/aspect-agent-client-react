@@ -73,7 +73,36 @@
   white-space: nowrap;
 }
 
-/* The window. */
+/* All agents: a row opens its agent. */
+.cAgent { width: 26%; }
+.cAgentPeriod { width: 13%; }
+
+.open {
+  cursor: pointer;
+}
+
+.open:hover {
+  background: var(--m-row-hover);
+}
+
+.agentLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.agentLink:hover {
+  text-decoration: underline;
+}
+
+/* The windows. */
+.confirmLine {
+  display: block;
+}
+
+.confirmLine + .confirmLine {
+  margin-top: 6px;
+}
+
 .dialog {
   max-width: 520px;
 }
